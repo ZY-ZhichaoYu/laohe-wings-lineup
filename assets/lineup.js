@@ -215,7 +215,7 @@ let pendingReviewAttachmentFiles = [];
 const pendingReplyAttachmentFiles = new Map();
 const cloudImageUrlCache = new Map();
 const cloudImageFileIdByUrl = new Map();
-const pendingCloudImageRefreshes = new Set();
+const pendingCloudImageRefreshes = new Map();
 
 const poster = document.getElementById('poster');
 const posterStage = document.getElementById('poster-stage');
@@ -463,6 +463,7 @@ function updateEditMode() {
   if (unlockEditBtn) unlockEditBtn.textContent = isCloudBaseSyncHost() ? '解锁编辑' : '编辑本机草稿';
   if (unlockEditBtn) unlockEditBtn.hidden = unlocked;
   if (lockEditBtn) lockEditBtn.hidden = !unlocked;
+  updatePhotoInviteAccess();
   document.querySelectorAll('[contenteditable]').forEach(el => {
     el.contentEditable = unlocked ? 'true' : 'false';
   });
@@ -657,6 +658,51 @@ function persistCloudDraft(snapshot = createSnapshot()) {
   });
 }
 
+function cacheCloudSnapshot(snapshot) {
+  try {
+    localStorageAdapter.writeLastState(snapshot);
+  } catch (error) {
+    // The server read succeeded even when this browser has exhausted its quota.
+    console.warn('Latest cloud lineup could not be cached on this device:', getCloudErrorMessage(error));
+  }
+}
+
+function tacticalImageFields(snapshot) {
+  const people = [...(snapshot.squadData?.starters || []), ...(snapshot.squadData?.bench || []),
+    ...(snapshot.legendsData || []), snapshot.coachData, snapshot.managerData].filter(Boolean);
+  const fields = people.flatMap(person => ['avatar', 'avatarHome', 'avatarAway'].map(field => [person, field]));
+  if (snapshot.teamData) for (const field of ['logo', 'logoHome', 'logoAway']) fields.push([snapshot.teamData, field]);
+  return fields.filter(([item, field]) => /^data:image\/(png|jpeg|webp);base64,/i.test(item[field] || ''));
+}
+
+async function storeInlineTacticalPhotos(fields) {
+  const replacements = new Map();
+  try {
+    for (const [person, field] of fields) {
+      const inline = person[field];
+      if (!replacements.has(inline)) {
+        const image = await (await fetch(inline)).blob();
+        const reference = await uploadImageToCloudStorage(image, { kind: 'portraits', name: person.name, num: person.num, field });
+        if (!reference) throw new Error('旧照片尚未存入云存储，请重试发布');
+        replacements.set(inline, reference);
+      }
+      person[field] = replacements.get(inline);
+    }
+  } finally {
+    // Apply only byte-for-byte matches. A formation edit, substitution, newer
+    // upload or deletion made during a slow upload must survive this conversion.
+    const live = { squadData: SQUAD_DATA, legendsData: LEGENDS_DATA, coachData: COACH_DATA, managerData: MANAGER_DATA, teamData: TEAM_DATA };
+    let changed = false;
+    for (const [person, field] of tacticalImageFields(live)) {
+      if (replacements.has(person[field])) {
+        person[field] = replacements.get(person[field]);
+        changed = true;
+      }
+    }
+    if (changed) renderAll();
+  }
+}
+
 function rememberCloudRecord(record) {
   const snapshot = extractCloudSnapshot(record);
   if (!isCurrentWorkspaceSnapshot(snapshot)) return null;
@@ -682,7 +728,7 @@ async function readCloudSnapshot({ discardDraft = false } = {}) {
   if (!cloudSyncState.localDirty || discardDraft) {
     cloudSyncState.baseUpdatedAt = record.updatedAtText;
     cloudSyncState.remoteSnapshot = clone(record.snapshot);
-    localStorageAdapter.writeLastState(record.snapshot);
+    cacheCloudSnapshot(record.snapshot);
     if (discardDraft) {
       cloudSyncState.localDirty = false;
       localStorage.removeItem(cloudDraftKey());
@@ -745,6 +791,7 @@ function createCloudImageReference(fileID, url = '') {
 
 function parseCloudImageReference(value) {
   const source = String(value || '').trim();
+  if (source.startsWith('cloud://')) return { fileID: source, url: '', refreshedAt: 0 };
   if (!source.startsWith('cloudimg:')) return null;
   try {
     const data = JSON.parse(decodeURIComponent(source.slice('cloudimg:'.length)));
@@ -756,43 +803,39 @@ function parseCloudImageReference(value) {
 
 function isCloudImageUrlFresh(ref) {
   const refreshedAt = Number(ref?.refreshedAt || 0);
-  return Boolean(ref?.url && refreshedAt && Date.now() - refreshedAt < CLOUD_IMAGE_REFERENCE_TTL_MS);
+  return Boolean(ref?.url && refreshedAt && Math.abs(Date.now() - refreshedAt) < CLOUD_IMAGE_REFERENCE_TTL_MS);
 }
 
 function refreshCloudImageUrl(fileID) {
   if (!fileID || pendingCloudImageRefreshes.has(fileID)) return;
-  if (!cloudSyncState.app || typeof cloudSyncState.app.getTempFileURL !== 'function') return;
-  pendingCloudImageRefreshes.add(fileID);
-  cloudSyncState.app.getTempFileURL({ fileList: [fileID] })
-    .then(result => {
-      const url = getTempFileUrlFromResponse(result, fileID);
-      if (url && !url.startsWith('cloud://')) {
-        cloudImageUrlCache.set(fileID, url);
-        cloudImageFileIdByUrl.set(url, fileID);
-        renderAll();
-      }
-    })
+  if (!cloudSyncState.initialized) return;
+  const refresh = getFreshCloudImageUrl(fileID)
+    .then(url => { if (url) renderAll(); })
     .catch(error => {
       console.warn('refresh cloud image URL failed:', fileID, error);
     })
     .finally(() => {
       pendingCloudImageRefreshes.delete(fileID);
     });
+  pendingCloudImageRefreshes.set(fileID, refresh);
 }
 
 async function getFreshCloudImageUrl(fileID) {
   if (!fileID) return '';
-  if (!cloudSyncState.app || typeof cloudSyncState.app.getTempFileURL !== 'function') {
-    return cloudImageUrlCache.get(fileID) || '';
+  let url = '';
+  if (typeof cloudSyncState.app?.getTempFileURL === 'function') {
+    try {
+      const result = await cloudSyncState.app.getTempFileURL({ fileList: [fileID] });
+      const signed = getTempFileUrlFromResponse(result, fileID);
+      if (/^https:\/\//i.test(signed)) url = signed;
+    } catch (error) {
+      console.warn('Cloud storage could not sign this photo in the browser:', getCloudErrorMessage(error));
+    }
   }
-  const result = await cloudSyncState.app.getTempFileURL({ fileList: [fileID] });
-  const url = getTempFileUrlFromResponse(result, fileID);
-  if (url && !url.startsWith('cloud://')) {
-    cloudImageUrlCache.set(fileID, url);
-    cloudImageFileIdByUrl.set(url, fileID);
-    return url;
-  }
-  return cloudImageUrlCache.get(fileID) || '';
+  if (!url) url = await proxyImageAsDataUrl('', { fileID });
+  cloudImageUrlCache.set(fileID, { url, refreshedAt: Date.now() });
+  if (!url.startsWith('data:')) cloudImageFileIdByUrl.set(url, fileID);
+  return url;
 }
 
 async function uploadImageToCloudStorage(file, context = {}) {
@@ -806,20 +849,10 @@ async function uploadImageToCloudStorage(file, context = {}) {
     filePath: file
   });
   const fileID = result?.fileID;
-  if (!fileID) throw new Error('云存储没有返回 fileID');
-  if (typeof cloudSyncState.app.getTempFileURL !== 'function') {
-    throw new Error('当前 SDK 不能获取云存储访问链接');
-  }
-  const urlResult = await cloudSyncState.app.getTempFileURL({
-    fileList: [fileID]
-  });
-  const source = getTempFileUrlFromResponse(urlResult, fileID);
-  if (!source || source.startsWith('cloud://')) {
-    throw new Error('云存储没有返回可直接访问的 HTTPS 图片链接');
-  }
-  cloudImageUrlCache.set(fileID, source);
-  cloudImageFileIdByUrl.set(source, fileID);
-  return createCloudImageReference(fileID, source);
+  if (typeof fileID !== 'string' || !fileID.startsWith('cloud://')) throw new Error('云存储没有返回文件 ID');
+  // The ID identifies the uploaded object. Signing is a separate read and may
+  // fail temporarily or need a different credential on the viewer's device.
+  return createCloudImageReference(fileID);
 }
 
 function readFileAsDataUrl(file) {
@@ -832,17 +865,11 @@ function readFileAsDataUrl(file) {
 }
 
 async function getUploadImageSource(file, context = {}) {
-  if (!/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > 12 * 1024 * 1024) throw new Error('请选择小于 12MB 的 JPG、PNG 或 WebP 照片');
-  file = await prepareReviewImageFileForUpload(file);
-  if (cloudSyncState.initialized && isCloudBaseSyncHost()) {
-    try {
-      const source = await uploadImageToCloudStorage(file, context);
-      if (source) return source;
-    } catch (error) {
-      console.warn('CloudBase image upload failed, falling back to local data URL:', error);
-      updateSyncStatus('error', compactStatusMessage('云存储上传失败', getCloudErrorMessage(error)));
-      alert('云存储上传失败：照片暂时只会保存在当前浏览器。请检查云存储权限后重试。');
-    }
+  file = await preparePortraitFile(file);
+  if (isCloudBaseSyncHost()) {
+    const source = await uploadImageToCloudStorage(file, context);
+    if (!source) throw new Error('云存储尚未连接，请连接后重试');
+    return source;
   }
   return readFileAsDataUrl(file);
 }
@@ -902,7 +929,7 @@ function loadImageElementFromFile(file) {
   });
 }
 
-function canvasToJpegFile(canvas, originalFile) {
+function canvasToJpegFile(canvas, originalFile, quality = 0.9) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => {
       if (!blob) {
@@ -922,8 +949,32 @@ function canvasToJpegFile(canvas, originalFile) {
       }
       blob.name = fileName;
       resolve(blob);
-    }, 'image/jpeg', 0.9);
+    }, 'image/jpeg', quality);
   });
+}
+
+async function preparePortraitFile(file) {
+  if (!file?.size || !/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > 12 * 1024 * 1024) {
+    throw new Error('请选择不超过 12 MB 的 JPG、PNG 或 WebP 照片');
+  }
+  const image = await loadImageElementFromFile(file);
+  const canvas = document.createElement('canvas');
+  for (const maxSide of [1280, 960, 720]) {
+    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const jpeg = await canvasToJpegFile(canvas, file, 0.86);
+    if (jpeg.type === 'image/jpeg' && jpeg.size > 0 && jpeg.size <= 720 * 1024) return jpeg;
+  }
+  throw new Error('图片过大，请裁剪后再上传');
+}
+
+async function prepareMemberPortrait(file) {
+  return readFileAsDataUrl(await preparePortraitFile(file));
 }
 
 async function prepareReviewImageFileForUpload(file) {
@@ -1114,8 +1165,12 @@ async function publishCloudSnapshot(snapshot) {
   cloudSyncState.localDirty = true;
   let saved = false;
   try {
-    persistCloudDraft(submitted);
+    try { persistCloudDraft(submitted); } catch (error) {
+      console.warn('Cloud publish will continue without a local draft copy:', getCloudErrorMessage(error));
+    }
     updateSyncStatus('saving', '保存到云端...');
+    const inlinePhotos = tacticalImageFields(submitted);
+    if (inlinePhotos.length) await storeInlineTacticalPhotos(inlinePhotos);
     const { response, mode } = await callPublishFunction({
       docId: CLOUDBASE_CONFIG.currentDocId,
       snapshot: submitted,
@@ -1130,10 +1185,13 @@ async function publishCloudSnapshot(snapshot) {
     }
     saved = true;
     cloudSyncState.baseUpdatedAt = result.updatedAt;
+    rememberCloudRecord({ snapshot: submitted, updatedAtText: result.updatedAt });
     cloudSyncState.remoteSnapshot = clone(submitted);
     cloudSyncState.localDirty = tacticalSnapshotJson(createSnapshot()) !== tacticalSnapshotJson(submitted);
-    if (cloudSyncState.localDirty) persistCloudDraft();
-    else localStorage.removeItem(cloudDraftKey());
+    try {
+      if (cloudSyncState.localDirty) persistCloudDraft();
+      else localStorage.removeItem(cloudDraftKey());
+    } catch (error) { console.warn('Published, but local draft storage failed:', getCloudErrorMessage(error)); }
     cloudSyncState.lastError = '';
     updateSyncStatus(cloudSyncState.localDirty ? 'ready' : 'synced',
       cloudSyncState.localDirty ? '已发布；之后的新修改仍保留为本机草稿' :
@@ -1171,7 +1229,7 @@ function applyCloudSnapshot(snapshot) {
   try {
     if (!applySnapshot(snapshot, false)) return false;
     mergeMissingBenchPlayers(false);
-    localStorageAdapter.writeLastState(snapshot);
+    cacheCloudSnapshot(snapshot);
     renderPresetSelect('');
     updateSyncStatus('synced', '收到云端更新');
     return true;
@@ -1615,14 +1673,11 @@ function resolveImageSource(value) {
   const cloudRef = parseCloudImageReference(source);
   if (cloudRef) {
     if (cloudRef.url) cloudImageFileIdByUrl.set(cloudRef.url, cloudRef.fileID);
-    if (cloudImageUrlCache.has(cloudRef.fileID)) {
-      const cached = cloudImageUrlCache.get(cloudRef.fileID);
-      cloudImageFileIdByUrl.set(cached, cloudRef.fileID);
-      return cached;
-    }
+    const cached = cloudImageUrlCache.get(cloudRef.fileID);
+    if (isCloudImageUrlFresh(cached)) return cached.url;
     if (isCloudImageUrlFresh(cloudRef)) return cloudRef.url;
     refreshCloudImageUrl(cloudRef.fileID);
-    return cloudRef.url || '';
+    return cached?.url || cloudRef.url || '';
   }
   return source.startsWith('data:') ? source : source.replace(/\\/g, '/');
 }
@@ -2039,10 +2094,12 @@ async function loadPlayerData() {
 }
 
 function saveLastState() {
+  const snapshot = createSnapshot();
+  // Mark edits before caching so a full local store cannot let a watch event
+  // overwrite an unsaved photo or prevent the explicit publish button working.
   try {
-    const snapshot = createSnapshot();
-    localStorageAdapter.writeLastState(snapshot);
     if (cloudSyncState.localDirty || canEdit()) queueCloudPublish(snapshot);
+    localStorageAdapter.writeLastState(snapshot);
   } catch (error) {
     console.warn(`写入当前阵容失败（${activeStorageAdapter.name}）：`, error);
     updateSyncStatus('error', '本机保存失败，请立即导出 JSON 备份');
@@ -2151,7 +2208,7 @@ function renderLineupSwitcher() {
 function setUploadButtonState(button, hasImage, emptyLabel) {
   if (!button) return;
   button.classList.toggle('is-uploaded', Boolean(hasImage));
-  button.textContent = hasImage ? '✓ 已上传' : emptyLabel;
+  button.textContent = hasImage ? '更换照片' : emptyLabel;
 }
 
 function updateControls() {
@@ -2465,8 +2522,8 @@ function renderPhotoManager() {
       ${isLegend ? '<div class="row-note">金色卡</div>' : `<select class="ctrl-select status-select" data-action="update-status" data-list="${list}" data-index="${index}" aria-label="状态">
         ${renderStatusOptions(player.status)}
       </select>`}
-      <button class="ctrl-btn photo-btn ${hasHome ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarHome" ${disabledAttr}>${hasHome ? '✓ 已上传' : '上传主场照'}</button>
-      <button class="ctrl-btn photo-btn ${hasAway ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarAway" ${disabledAttr}>${hasAway ? '✓ 已上传' : '上传客场照'}</button>
+      <button class="ctrl-btn photo-btn ${hasHome ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarHome" ${disabledAttr}>${hasHome ? '更换主场照' : '上传主场照'}</button>
+      <button class="ctrl-btn photo-btn ${hasAway ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarAway" ${disabledAttr}>${hasAway ? '更换客场照' : '上传客场照'}</button>
       <button class="ctrl-btn photo-btn" data-action="clear-photo" data-list="${list}" data-index="${index}" ${hasHome || hasAway ? disabledAttr : 'disabled'}>清除</button>
     `;
     if (!isLegend && !canEdit()) {
@@ -3581,17 +3638,22 @@ function uploadPhoto(list, index, field) {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      item[field] = await getUploadImageSource(file, {
+      const source = await getUploadImageSource(file, {
         kind: list === 'legends' ? 'legends' : 'players',
         num: item.num,
         name: item.name,
         field
       });
+      if (!canEdit()) throw new Error('编辑已锁定，请解锁后重试');
+      const people = list === 'legends' ? LEGENDS_DATA : [...SQUAD_DATA.starters, ...SQUAD_DATA.bench];
+      const current = people.find(person => item.id && person.id ? person.id === item.id : item.name === person.name && String(item.num) === String(person.num));
+      if (!current) throw new Error('球员已离开名单，请刷新后重试');
+      current[field] = source;
       renderAll();
       saveLastState();
     } catch (error) {
       console.warn('photo upload failed:', error);
-      alert('照片上传失败，请稍后重试。');
+      alert('照片未更新：' + getCloudErrorMessage(error));
     }
   }, { once: true });
   input.click();
@@ -4697,6 +4759,9 @@ async function prepareImagesForExport(root, options = {}) {
 }
 
 async function capturePosterCanvas(options = {}) {
+  // The first render can still show the previous card while an uploaded
+  // portrait is resolving. Each pending job rerenders it before settling.
+  await Promise.all([...pendingCloudImageRefreshes.values()]);
   const restoreExportImages = await prepareImagesForExport(poster, options);
   try {
     await new Promise(resolve => requestAnimationFrame(resolve));

@@ -10,6 +10,9 @@ function setMobileWorkspaceView(view) {
 
 function syncWorkspaceNavigation() {
   const url = new URL(location.href);
+  // Pasting a personal link into an existing tab can be a fragment-only
+  // navigation. Give it the same clean initialization as a newly opened link.
+  if (url.hash.startsWith('#photo-invite=')) { location.reload(); return; }
   document.querySelectorAll('.workspace-nav a[data-workspace]').forEach(link => {
     url.searchParams.set('team', link.dataset.workspace);
     link.href = url.href;
@@ -87,8 +90,9 @@ function setupWorkspaceShell() {
   });
   const roster = document.createElement('details');
   roster.className = 'control-section roster-section';
-  roster.innerHTML = '<summary>完整名单与照片</summary><input type="search" class="ctrl-input roster-search" id="roster-search" aria-label="按姓名或号码搜索名单" placeholder="搜索姓名或号码"><div id="workspace-roster" class="roster-list"></div><button type="button" class="ctrl-btn" id="manage-roster-photos">补充球员照片</button><p class="help">缺照片先保留空位。解锁编辑后可在球员管理中上传主、客场照。</p>';
+  roster.innerHTML = '<summary>完整名单与照片</summary><input type="search" class="ctrl-input roster-search" id="roster-search" aria-label="按姓名或号码搜索名单" placeholder="搜索姓名或号码"><div id="workspace-roster" class="roster-list"></div><button type="button" class="ctrl-btn" id="manage-roster-photos">管理球员照片</button><p class="help">队员可向领队索取个人换照链接，自行上传主场照和客场照。</p>';
   panel.insertBefore(roster, advanced);
+  setupMemberPhotoUI(roster);
   document.getElementById('roster-search').addEventListener('input', renderWorkspaceSummary);
   const help = panel.querySelector(':scope > .help');
   if (help && help.id !== 'draft-notice') advanced.lastElementChild.appendChild(help);
@@ -133,6 +137,7 @@ function setupWorkspaceShell() {
 function renderWorkspaceSummary() {
   const roster = [...SQUAD_DATA.starters, ...SQUAD_DATA.bench];
   const missing = roster.filter(p => !(p.avatar || p.avatarHome || p.avatarAway));
+  refreshPhotoInvitePlayers(roster);
   document.getElementById('workspace-team-title').textContent = `${ACTIVE_PROFILE.name} · ${PLAYER_COUNT} 人制`;
   const captains = roster.filter(p=>p.captain).map(p=>p.name).join('、') || '待指定';
   document.getElementById('workspace-team-meta').textContent = `队长 ${captains} · 领队 ${MANAGER_DATA.name}`;

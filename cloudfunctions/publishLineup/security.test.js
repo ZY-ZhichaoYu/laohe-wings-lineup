@@ -56,11 +56,11 @@ function fakeDatabase(initial = {}) {
   };
   return { db, records, directWrites: () => directWrites, setFailCommit: value => { failCommit = value; } };
 }
-function backend(database, editSecret = 'server-test-secret') {
+function backend(database, editSecret = 'server-test-secret', storage = {}) {
   const exports = {};
   const sandbox = {
     require: name => name === '@cloudbase/node-sdk'
-      ? { init: () => ({ database: () => database }) }
+      ? { init: () => ({ database: () => database, ...storage }) }
       : name === './security' ? security : require(name),
     exports, process: { env: { EDIT_SECRET: editSecret } }, Buffer, URL,
     setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }
@@ -71,6 +71,40 @@ function backend(database, editSecret = 'server-test-secret') {
 const request = (patch = {}) => ({
   action: 'publishLineup', workspaceId: 'wings-8', docId: 'current-wings-8',
   editToken: 'server-test-secret', baseUpdatedAt: '', snapshot: snapshot(), ...patch
+});
+
+test('personal link replaces a single photo and validates team, expiry, version and retry', async () => {
+  const photo = { id: 'player-test', num: '1', name: 'Player 1', avatarHome: 'original-home', avatarAway: '' };
+  const board = snapshot();
+  board.squadData.starters[0] = photo;
+  const fake = fakeDatabase({ 'current-wings-8': { snapshot: board } });
+  const uploaded = [];
+  const main = backend(fake.db, 'server-test-secret', { uploadFile: async ({ cloudPath }) => {
+    uploaded.push(cloudPath);
+    return { fileID: 'cloud://laohe-wings-lineup-d3cz65831519b.bucket/' + cloudPath };
+  } });
+  const call = (action, fields) => main({ action, docId: 'current-wings-8', workspaceId: 'wings-8', ...fields });
+  assert.equal((await call('createPhotoInvite', { playerId: photo.id })).code, 'EDIT_SECRET_REQUIRED');
+  const { token } = await call('createPhotoInvite', { playerId: photo.id, editToken: 'server-test-secret' });
+  const read = await call('readPhotoInvite', { token });
+  assert.equal(read.player.name, photo.name);
+  assert.equal((await call('readPhotoInvite', { token: token + 'a' })).code, 'INVALID_INVITE');
+  assert.equal((await main({ action: 'readPhotoInvite', workspaceId: 'zhiyin-8', token })).code, 'INVALID_INVITE');
+  const expired = Buffer.from(JSON.stringify(['wings-8', photo.id, 1000])).toString('base64url');
+  const sig = require('node:crypto').createHmac('sha256','server-test-secret').update('member-portrait-v1.' + expired).digest('base64url');
+  assert.equal((await call('readPhotoInvite', { token: expired + '.' + sig })).code, 'INVITE_EXPIRED');
+  const image = 'data:image/jpeg;base64,' + Buffer.from('ffd8ffc0000b080010001001011100ffda0008010100003f001234ffd9','hex').toString('base64');
+  const fields = { token, kit: 'away', expectedPhotoVersion: read.photoVersions.away, imageData: image };
+  assert.equal((await call('updateMemberPhoto', { ...fields, imageData:'data:image/jpeg;base64,YmFk' })).code, 'INVALID_IMAGE');
+  assert.equal((await call('updateMemberPhoto', { ...fields, expectedPhotoVersion:'outdated' })).code, 'PHOTO_CHANGED');
+  assert.equal(uploaded.length, 0);
+  assert.equal((await call('updateMemberPhoto', fields)).ok, true);
+  const updated = fake.records['current-wings-8'].snapshot.squadData.starters[0];
+  assert.match(updated.avatarAway, /^cloud:\/\//);
+  assert.equal(updated.avatarHome, 'original-home');
+  assert.equal((await call('updateMemberPhoto', fields)).ok, true);
+  assert.equal(uploaded.length, 1);
+  assert.equal(JSON.stringify(fake.records).includes(token), false);
 });
 
 test('workspace routing preserves legacy and rejects cross-team documents', () => {

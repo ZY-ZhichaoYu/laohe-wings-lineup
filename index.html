@@ -16,6 +16,30 @@
   <a href="?team=zhiyin-8" data-workspace="zhiyin-8"><strong>老和山只因</strong><span>8 人制 · 18 人</span></a>
   <a href="?team=legacy-11" data-workspace="legacy-11"><strong>11 人制阵容</strong><span>阵容与预设</span></a>
 </nav>
+<section class="member-photo-panel" id="member-photo-panel" aria-labelledby="member-photo-title" hidden>
+  <div class="member-photo-heading">
+    <div><h2 id="member-photo-title" tabindex="-1">我的球员照片</h2><p id="member-photo-name"></p></div>
+    <button type="button" class="ctrl-btn" id="member-photo-close">返回阵容</button>
+  </div>
+  <form id="member-photo-form" hidden>
+    <fieldset class="member-photo-kits">
+      <legend>要更新哪套球衣？</legend>
+      <label><input type="radio" name="member-kit" value="home" checked> 主场 · 红</label>
+      <label><input type="radio" name="member-kit" value="away"> 客场 · 蓝</label>
+    </fieldset>
+    <div class="member-photo-files">
+      <div class="member-photo-inputs">
+        <label for="member-photo-file">选择球员照片</label>
+        <input type="file" id="member-photo-file" accept="image/*" aria-describedby="member-photo-hint">
+        <p class="help" id="member-photo-hint">请选与球衣颜色对应的照片。确认上传后，队友即可在这支球队的阵容中看到。</p>
+      </div>
+      <img id="member-photo-preview" alt="待上传的球员照片" hidden>
+    </div>
+    <button class="ctrl-btn export" id="member-photo-submit" type="submit" disabled>确认上传</button>
+  </form>
+  <p class="help member-photo-message" id="member-photo-status" role="status"></p>
+  <button type="button" class="ctrl-btn" id="member-photo-retry" hidden>重新验证链接</button>
+</section>
 <section class="team-overview" aria-live="polite"><div><h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p></div><div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a></div></section>
 <nav class="mobile-view-switch" aria-label="比赛日快捷操作">
   <a href="#poster-stage" data-mobile-view="lineup">看阵容</a>
@@ -327,6 +351,7 @@
 <script src="./assets/competition.js"></script>
 <script src="./assets/defaults.js"></script>
 <script src="./assets/ui-icons.js"></script>
+<script src="./assets/member-photo.js"></script>
 <script src="./assets/app-ui.js"></script>
 <script src="./assets/lineup.js"></script>
 

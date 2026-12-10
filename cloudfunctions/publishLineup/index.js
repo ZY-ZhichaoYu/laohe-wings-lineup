@@ -2,6 +2,7 @@ const cloudbase = require('@cloudbase/node-sdk');
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const { handlePhotoAction } = require('./member-photos');
 const dns = require('dns');
 const { resolveWorkspace, validateSnapshot, isPrivateIpv4, imageHostAllowlist, validateImageUrl, isOwnCloudFileId } = require('./security');
 
@@ -22,7 +23,7 @@ const MAX_ATTENDANCE_RECORDS = 200;
 const MAX_MVP_VOTES = 400;
 const ATTENDANCE_STATUS_SET = new Set(['in', 'out', 'maybe']);
 const REVIEW_IP_HASH_SALT = process.env.REVIEW_IP_HASH_SALT || 'laohe-wings-review';
-const FUNCTION_VERSION = '20261029-teams-security';
+const FUNCTION_VERSION = '20261210-member-photos';
 
 // 编辑秘钥：只从环境变量读取，绝不硬编码进代码/前端。
 // 未配置时，所有"需授权写入"（全量发布 publishLineup、队内身份 team_edit 评论）一律拒绝（fail-closed）。
@@ -1349,7 +1350,8 @@ exports.main = async (event = {}, context = {}) => {
   if (input.action === 'proxyImage') {
     return proxyImage(input, app);
   }
-  const allowedActions = ['publishLineup', 'submitAttendance', 'submitMvpVote', 'submitReview', 'replyReview', 'deleteReview', 'deleteReply'];
+  const photoActions = ['createPhotoInvite', 'readPhotoInvite', 'updateMemberPhoto'];
+  const allowedActions = ['publishLineup', 'submitAttendance', 'submitMvpVote', 'submitReview', 'replyReview', 'deleteReview', 'deleteReply', ...photoActions];
   if (input.action && !allowedActions.includes(input.action)) {
     return { ok: false, code: 'INVALID_ACTION', message: 'unsupported action' };
   }
@@ -1358,6 +1360,18 @@ exports.main = async (event = {}, context = {}) => {
   input.docId = workspace.docId;
   input.workspaceId = workspace.workspaceId;
   const db = app.database();
+  if (photoActions.includes(input.action)) {
+    return handlePhotoAction({
+      input, workspace, secret: EDIT_SECRET, isAdmin: hasValidEditSecret(input),
+      getSnapshot: async () => extractDatabaseRecord(await db.collection(COLLECTION).doc(workspace.docId).get())?.snapshot,
+      upload: async (cloudPath, fileContent) => {
+        const result = await app.uploadFile({ cloudPath, fileContent });
+        if (!isOwnCloudFileId(result.fileID)) throw new Error('Upload unconfirmed');
+        return result.fileID;
+      },
+      mutate: callback => withDocumentMutation(db, workspace.docId, callback, { updatedBy: 'member-photo' })
+    });
+  }
   if (input.action === 'submitAttendance') {
     return submitAttendance(db, input, context, event);
   }

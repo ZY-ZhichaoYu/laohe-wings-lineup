@@ -82,7 +82,7 @@ function fixture() {
   });
   const api = vm.runInContext(syncSource + '\n({readInitialState, readCloudSnapshot, startCloudWatch, publishCloudSnapshot, queueSaveLastState, saveLastState, queueCloudPublish})', context);
   return {
-    state, values, status, api, events, timers, doc,
+    state, values, status, api, events, timers, doc, context, storage,
     disconnect() { onWatchError(new Error('offline')); },
     get current() { return current; },
     set current(value) { current = clone(value); },
@@ -298,4 +298,51 @@ test('clean initial load accepts the current server snapshot', async () => {
   assert.equal(initial.formation, '8-331');
   assert.equal(f.state.baseUpdatedAt, version(2));
   assert.equal(f.state.localDirty, false);
+});
+
+test('full local storage cannot prevent a fresh device displaying cloud photos or another device publishing them', async () => {
+  const editor = fixture(), viewer = fixture();
+  const id = 'cloud://team.bucket/uploads/portraits/2-away.jpg';
+  editor.current.squadData.starters[1].avatarAway = id;
+  editor.storage.writeJson = editor.storage.writeLastState = () => { throw Error('QuotaExceededError'); };
+  viewer.storage.writeLastState = editor.storage.writeLastState;
+  editor.api.saveLastState();
+  assert.equal(editor.state.localDirty, true);
+  editor.publish = async payload => {
+    viewer.remote = editor.remote = { snapshot: payload.snapshot, updatedAtText: version(2) };
+    return { response: { ok: true, updatedAt: version(2) }, mode: 'http' };
+  };
+  await editor.api.publishCloudSnapshot(editor.current);
+  const fromServer = await viewer.api.readInitialState();
+  assert.equal(fromServer.squadData.starters[1].avatarAway, id);
+  assert.equal(editor.state.localDirty, false);
+  assert.equal(viewer.state.baseUpdatedAt, version(2));
+});
+
+test('publishing an old browser draft sends compact file IDs once per photo and keeps edits made during storage upload', async () => {
+  const f = fixture();
+  const inline = 'data:image/jpeg;base64,cGhvdG8=';
+  const id = 'cloud://team.bucket/uploads/portraits/old.jpg';
+  const p = f.current.squadData.starters[2];
+  p.avatarAway = p.avatarHome = inline;
+  Object.assign(f.context, {
+    SQUAD_DATA: f.current.squadData, LEGENDS_DATA: [], COACH_DATA: {}, MANAGER_DATA: {}, TEAM_DATA: {},
+    renderAll() {}, fetch, uploadImageToCloudStorage: async image => {
+      assert.equal(await image.text(), 'photo');
+      p.avatarHome = 'https://example.test/changed-during-upload.jpg';
+      return id;
+    }
+  });
+  let published;
+  f.publish = async payload => {
+    published = payload.snapshot;
+    f.remote = { snapshot: published, updatedAtText: version(2) };
+    return { response: { ok: true, updatedAt: version(2) }, mode: 'http' };
+  };
+  await f.api.publishCloudSnapshot(f.current);
+  assert.equal(published.squadData.starters[2].avatarAway, id);
+  assert.equal(published.squadData.starters[2].avatarHome, id);
+  assert.equal(f.current.squadData.starters[2].avatarHome, 'https://example.test/changed-during-upload.jpg');
+  assert.equal(f.current.squadData.starters[2].avatarAway, id);
+  assert.equal(f.state.localDirty, true);
 });
