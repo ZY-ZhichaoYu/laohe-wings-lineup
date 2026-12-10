@@ -540,6 +540,11 @@ body:not(.readonly-mode) .staff-item[data-swap-value] {touch-action:none}
 .member-photo-heading h2 { margin: 0 0 4px; font-size: 22px; }
 .member-photo-heading p { color: var(--club-muted); font-size: 14px; }
 .member-photo-heading button { flex: none; }
+#member-photo-recovery { display: grid; gap: 8px; max-width: 32rem; margin-top: 16px; }
+#member-photo-recovery p { color: var(--club-muted); font-size: 14px; line-height: 1.65; }
+#member-photo-recovery label { font-size: 14px; font-weight: 700; }
+#member-photo-recovery .ctrl-input { min-width: 0; width: 100%; font-size: 16px; }
+#member-photo-recovery button { justify-self: start; }
 .member-photo-kits { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 20px 0 16px; }
 .member-photo-kits legend, .member-photo-inputs > label, .member-invite-admin > label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
 .member-photo-kits label { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--club-line); border-radius: 6px; cursor: pointer; }
