@@ -527,5 +527,35 @@ body:not(.readonly-mode) .staff-item[data-swap-value] {touch-action:none}
 .bench-avatar .missing-photo small {font-size:10px}
 #draft-notice {font-size:12px}
 .side-tools > .team-play-tool { padding: 0; margin: 0; border: 0; }
+.member-photo-panel {
+  width: min(760px,100%);
+  padding: clamp(16px,3vw,28px);
+  color: var(--club-ink);
+  background: #fff;
+  border: 1px solid var(--club-line);
+  border-top: 3px solid var(--club-blue);
+  border-radius: 12px;
+}
+.member-photo-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.member-photo-heading h2 { margin: 0 0 4px; font-size: 22px; }
+.member-photo-heading p { color: var(--club-muted); font-size: 14px; }
+.member-photo-heading button { flex: none; }
+.member-photo-kits { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 20px 0 16px; }
+.member-photo-kits legend, .member-photo-inputs > label, .member-invite-admin > label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
+.member-photo-kits label { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--club-line); border-radius: 6px; cursor: pointer; }
+.member-photo-kits label:has(:checked) { background: #edf4fb; border-color: var(--club-blue); }
+.member-photo-files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.member-photo-inputs { flex: 1 1 220px; min-width: 0; }
+#member-photo-file { width: 100%; font: inherit; font-size: 14px; }
+#member-photo-file::file-selector-button { margin-right: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--club-line); border-radius: 6px; background: var(--club-paper); color: var(--club-navy); }
+#member-photo-preview { width: 96px; height: 128px; border-radius: 6px; background: var(--club-paper); object-fit: contain; }
+#member-photo-submit { margin-top: 12px; }
+.member-photo-inputs .help { margin: 8px 0 12px; }
+.member-photo-message { margin-top: 12px; }
+.member-invite-admin { margin: 12px; padding: 16px 0 4px; border-top: 1px solid var(--club-line); }
+.member-invite-admin .ctrl-select, .member-invite-admin .ctrl-input { width: 100%; min-width: 0; margin-bottom: 8px; }
+.member-invite-admin .help { margin: 6px 0; }
+.member-invite-admin output { display: block; }
+.member-invite-admin input[readonly] { font-size: 13px; }
 @media(max-width:1219px){.side-tools > .draw-tool { margin: 24px 0 0; padding-top: 20px; border-top: 1px solid var(--club-line); }}
 @media(max-width:820px){.club-community-link{display:none}.side-tools .match-field input,.side-tools .match-field select {font-size:16px}.side-tools .team-play-form .ctrl-btn {min-height:44px}}

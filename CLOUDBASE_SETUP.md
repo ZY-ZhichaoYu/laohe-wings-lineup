@@ -54,7 +54,7 @@ npm.cmd run build
 
 ## 3. 部署完整云函数
 
-将整个 `cloudfunctions/publishLineup/` 目录作为 `publishLineup` 函数部署，包括 `index.js`、`security.js` 和 `package.json`。单独覆盖 `index.js` 会漏掉安全模块。部署后确认依赖安装、函数入口和 Node.js 运行环境可用。
+部署 `publishLineup` 时包含 `index.js`、`security.js`、`member-photos.js` 和 `package.json`。沿用已有环境变量。部署后核对依赖安装和函数入口，再发布静态页面。
 
 `@cloudbase/node-sdk` 的直接版本为 `3.18.3`。当前未提供传递依赖锁定，不能保证不同时间安装得到完全相同的依赖树。生产部署应保存实际安装结果并验证所用 SDK 的事务能力。
 
