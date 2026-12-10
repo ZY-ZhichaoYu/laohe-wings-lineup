@@ -36,8 +36,8 @@
     <div class="member-photo-files">
       <div class="member-photo-inputs">
         <label for="member-photo-file">选择球员照片</label>
-        <input type="file" id="member-photo-file" accept="image/*" aria-describedby="member-photo-hint">
-        <p class="help" id="member-photo-hint">请选与球衣颜色对应的照片。确认上传后，队友即可在这支球队的阵容中看到。</p>
+        <input type="file" id="member-photo-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="member-photo-hint">
+        <p class="help" id="member-photo-hint">请选择对应球衣的 JPG、PNG 或 WebP 照片，最大 12 MB。上传后队友即可查看。</p>
       </div>
       <img id="member-photo-preview" alt="待上传的球员照片" hidden>
     </div>

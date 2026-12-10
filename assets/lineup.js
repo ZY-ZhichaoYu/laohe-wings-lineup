@@ -953,11 +953,36 @@ function canvasToJpegFile(canvas, originalFile, quality = 0.9) {
   });
 }
 
+async function portraitImageType(file) {
+  const header = file.slice(0, 12);
+  let buffer;
+  if (typeof header.arrayBuffer === 'function') buffer = await header.arrayBuffer();
+  else buffer = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('照片读取失败，请重新选择'));
+    reader.readAsArrayBuffer(header);
+  });
+  const bytes = new Uint8Array(buffer);
+  const starts = (...signature) => signature.every((byte, i) => bytes[i] === byte);
+  if (starts(0xFF, 0xD8, 0xFF)) return 'image/jpeg';
+  if (starts(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return 'image/png';
+  if (starts(0x52, 0x49, 0x46, 0x46) && String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP') return 'image/webp';
+  return '';
+}
+
 async function preparePortraitFile(file) {
-  if (!file?.size || !/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > 12 * 1024 * 1024) {
+  if (!file?.size || file.size > 12 * 1024 * 1024) {
     throw new Error('请选择不超过 12 MB 的 JPG、PNG 或 WebP 照片');
   }
-  const image = await loadImageElementFromFile(file);
+  const type = await portraitImageType(file);
+  if (!type) throw new Error('无法识别照片格式，请选择 JPG、PNG 或 WebP');
+  // Some mobile document providers return a blank or generic MIME type.
+  // Use the detected type for the browser decoder without copying the file.
+  const photo = file.type === type ? file : file.slice(0, file.size, type);
+  let image;
+  try { image = await loadImageElementFromFile(photo); }
+  catch { throw new Error('无法读取这张照片，请检查文件是否完整'); }
   const canvas = document.createElement('canvas');
   for (const maxSide of [1280, 960, 720]) {
     const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
