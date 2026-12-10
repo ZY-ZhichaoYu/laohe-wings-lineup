@@ -65,6 +65,43 @@ test('a missing referenced image fails before replacing the previously valid pub
   assert.ok(fs.existsSync(path.join(root,'dist/index.html')));
 });
 
+test('the stadium banner selects one efficient WebP with the PNG as a browser fallback', t => {
+  const { root, put } = fixture(t);
+  const src = 'assets/stadium-night-banner.png';
+  const original = fs.readFileSync(path.resolve(__dirname, '..', src));
+  put(src, original);
+  put('index.html', '<link rel="stylesheet" href="./assets/app-shell.css">');
+  put('assets/app-shell.css', '.club-header { background: url("./stadium-night-banner.png"); }');
+  const manifest = buildSite(root);
+  const preview = manifest.files.find(file => file.path.endsWith('.webp'));
+  assert.ok(preview.bytes < original.length / 5);
+  const css = fs.readFileSync(path.join(root, 'dist/assets/app-shell.css'));
+  assert.ok(css.toString().includes(`image-set(url("./${preview.path.slice(7)}") type("image/webp"), url("./stadium-night-banner.png") type("image/png"))`));
+  const version = crypto.createHash('sha256').update(css).digest('hex').slice(0, 12);
+  assert.ok(fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8').includes(`assets/app-shell.css?v=${version}`));
+});
+
+test('the release maps only published portraits to smaller WebP files and keeps their exact originals', t => {
+  const { root, put } = fixture(t);
+  const src = 'assets/players/9-李炳灿-away-v2.png';
+  const photo = fs.readFileSync(path.resolve(__dirname, '..', src));
+  put(src, photo);
+  put('assets/players/retired.png', photo);
+  put('assets/players-data.js', 'window.LAOHE_PLAYER_DATA = {};');
+  put('index.html', '<script src="./assets/players-data.js"></script>');
+  put('data/players.json', JSON.stringify({ competitionPlayers: [{ avatarAway: src }] }));
+  const manifest = buildSite(root, { sourceCommit: 'test' });
+  const context = { window: {} };
+  require('node:vm').runInNewContext(fs.readFileSync(path.join(root, 'dist/assets/players-data.js'), 'utf8'), context);
+  const previews = context.window.LAOHE_PORTRAIT_PREVIEWS;
+  assert.deepEqual(Object.keys(previews), [src]);
+  const rendition = fs.readFileSync(path.join(root, 'dist', previews[src]));
+  assert.equal(rendition.toString('ascii', 8, 12), 'WEBP');
+  assert.ok(rendition.length < photo.length / 10);
+  assert.ok(manifest.files.some(file => file.path === previews[src] && file.bytes === rendition.length));
+  assert.deepEqual(fs.readFileSync(path.join(root, 'dist', src)), photo);
+});
+
 test('public asset paths reject attempts to include credentials outside the assets tree', t => {
   const { root, put } = fixture(t);
   put('.credential', 'not public');

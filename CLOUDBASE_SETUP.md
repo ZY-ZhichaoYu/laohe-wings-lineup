@@ -30,6 +30,7 @@
 在项目根目录运行：
 
 ```powershell
+python -m pip install -r scripts/requirements-build.txt
 npm.cmd run check
 npm.cmd test
 npm.cmd run build

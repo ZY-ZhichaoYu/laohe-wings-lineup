@@ -1181,25 +1181,86 @@ function applyCloudSnapshot(snapshot) {
 }
 
 function startCloudWatch() {
-  if (!cloudSyncState.documentRef || typeof cloudSyncState.documentRef.watch !== 'function') return;
-  if (cloudSyncState.watcher && typeof cloudSyncState.watcher.close === 'function') {
-    cloudSyncState.watcher.close();
+  const ref = cloudSyncState.documentRef;
+  if (!ref || cloudSyncState.followingDocument === ref) return;
+  cloudSyncState.followingDocument = ref;
+  let fallback = false;
+  let pending = false;
+  let timer;
+  let interval = 30000;
+
+  function scheduleRead() {
+    window.clearTimeout(timer);
+    if (fallback && !pending && !document.hidden && navigator.onLine !== false) {
+      timer = window.setTimeout(refresh, interval);
+    }
+  }
+
+  async function refresh() {
+    if (pending || document.hidden || navigator.onLine === false) return;
+    pending = true;
+    window.clearTimeout(timer);
+    try {
+      const record = await fetchLatestCloudRecord();
+      if (record) {
+        reconcileLatestCloudRecord();
+        if (fallback && !cloudSyncState.localDirty && !cloudSyncState.publishing) {
+          updateSyncStatus('synced', '云端已连接，定时刷新中');
+        }
+      }
+      interval = 30000;
+    } catch (error) {
+      if (fallback) {
+        interval = Math.min(interval * 2, 120000);
+        if (!cloudSyncState.localDirty && !cloudSyncState.publishing) {
+          updateSyncStatus('error', '暂时无法获取云端阵容，稍后自动重试');
+        }
+      }
+    } finally {
+      pending = false;
+      scheduleRead();
+    }
+  }
+
+  function usePolling() {
+    if (fallback) return;
+    fallback = true;
+    if (!cloudSyncState.localDirty && !cloudSyncState.publishing) {
+      updateSyncStatus('ready', '实时连接中断，正在检查云端阵容');
+    }
+    refresh();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) window.clearTimeout(timer);
+    else refresh();
+  });
+  window.addEventListener('online', refresh);
+  if (typeof ref.watch !== 'function') {
+    usePolling();
+    return;
   }
   try {
-    cloudSyncState.watcher = cloudSyncState.documentRef.watch({
+    cloudSyncState.watcher = ref.watch({
       onChange(snapshot) {
         const record = extractCloudRecord(snapshot);
         if (!rememberCloudRecord(record)) return;
+        const recovered = fallback;
+        fallback = false;
+        window.clearTimeout(timer);
         reconcileLatestCloudRecord();
+        if (recovered && !cloudSyncState.localDirty && !cloudSyncState.publishing) {
+          updateSyncStatus('synced', '实时同步已恢复');
+        }
       },
       onError(error) {
         console.warn('CloudBase watch failed:', error);
-        updateSyncStatus('error', '云端监听断开，本地可用');
+        usePolling();
       }
     });
   } catch (error) {
     console.warn('CloudBase watch init failed:', error);
-    updateSyncStatus('error', '云端监听不可用，本地可用');
+    usePolling();
   }
 }
 
@@ -1589,12 +1650,20 @@ function getDefaultPlayerAvatar(player) {
   return resolveImageSource(avatar);
 }
 
+function getPortraitPreview(source) {
+  const previews = window.LAOHE_PORTRAIT_PREVIEWS;
+  return location.protocol !== 'file:' && previews && Object.hasOwn(previews, source) ? previews[source] : '';
+}
+
 function renderImageTag(className, source, fallback = '', alt = '') {
   if (!source && !fallback) return '';
+  const original = source || fallback;
+  const preview = getPortraitPreview(original);
+  const fullSizeAttr = preview ? ` data-portrait-original="${escapeAttr(original)}"` : '';
   const classAttr = className ? ` class="${escapeAttr(className)}"` : '';
   const fallbackAttr = fallback && fallback !== source ? ` data-fallback-src="${escapeAttr(fallback)}"` : '';
   const loading = className === 'player-avatar-img' ? 'eager' : 'lazy';
-  return `<img${classAttr} src="${escapeAttr(source || fallback)}"${fallbackAttr} alt="${escapeAttr(alt)}" loading="${loading}" decoding="async">`;
+  return `<img${classAttr} src="${escapeAttr(preview || original)}"${fullSizeAttr}${fallbackAttr} alt="${escapeAttr(alt)}" loading="${loading}" decoding="async">`;
 }
 
 function applyImageFallback(image) {
@@ -1637,6 +1706,12 @@ function tryProxiedImageFallback(image, fileID = '', currentSource = '') {
 function handleImageError(event) {
   const image = event.target?.closest?.('img');
   if (!image || image.dataset.fallbackApplied === 'true') return;
+  if (image.dataset.portraitOriginal) {
+    const original = image.dataset.portraitOriginal;
+    delete image.dataset.portraitOriginal;
+    image.src = original;
+    return;
+  }
   const currentSource = image.currentSrc || image.src || image.getAttribute('src') || '';
   const fileID = image.dataset.cloudFileId || getCloudImageFileID(currentSource);
   if (fileID && image.dataset.cloudRefreshTried !== 'true') {
@@ -2458,6 +2533,7 @@ function getReviewablePlayers() {
 
 function findReviewablePlayer(value) {
   const key = String(value ?? '').trim();
+  if (!key) return null;
   return getReviewablePlayers().find(player =>
     player.reviewKey === key || String(player.num) === key
   ) || null;
@@ -2641,13 +2717,11 @@ function renderTeamPlayTool() {
   const attendancePlayers = getAttendancePlayers();
   const previousAttendance = attendancePlayerSelect?.value || getTeamPlayIdentity().attendancePlayerNum || '';
   if (attendancePlayerSelect) {
-    attendancePlayerSelect.innerHTML = attendancePlayers.map(player => (
+    attendancePlayerSelect.innerHTML = '<option value="">选择球员</option>' + attendancePlayers.map(player => (
       `<option value="${escapeAttr(player.num)}">#${escapeHtml(player.num)} ${escapeHtml(player.name)}</option>`
     )).join('');
     if (attendancePlayers.some(player => String(player.num) === previousAttendance)) {
       attendancePlayerSelect.value = previousAttendance;
-    } else if (attendancePlayers[0]) {
-      attendancePlayerSelect.value = String(attendancePlayers[0].num);
     }
   }
   if (attendanceSubmitBtn) attendanceSubmitBtn.disabled = !attendancePlayers.length;
@@ -2655,13 +2729,11 @@ function renderTeamPlayTool() {
   const mvpTargets = getReviewablePlayers();
   const previousMvpTarget = mvpTargetSelect?.value || '';
   if (mvpTargetSelect) {
-    mvpTargetSelect.innerHTML = mvpTargets.map(player => (
+    mvpTargetSelect.innerHTML = '<option value="">选择候选人</option>' + mvpTargets.map(player => (
       `<option value="${escapeAttr(player.reviewKey)}">${player.reviewType === 'player' ? '#' : ''}${escapeHtml(player.num)} ${escapeHtml(player.name)}</option>`
     )).join('');
     if (mvpTargets.some(player => player.reviewKey === previousMvpTarget)) {
       mvpTargetSelect.value = previousMvpTarget;
-    } else if (mvpTargets[0]) {
-      mvpTargetSelect.value = String(mvpTargets[0].reviewKey);
     }
   }
   if (mvpSubmitBtn) mvpSubmitBtn.disabled = !mvpTargets.length;
@@ -2674,6 +2746,7 @@ async function submitAttendance() {
   const player = findAttendancePlayer(attendancePlayerSelect?.value || '');
   if (!player) {
     setTeamPlayStatus(attendanceStatus, '请选择要报名的球员。', true);
+    attendancePlayerSelect?.focus();
     return;
   }
   const status = ATTENDANCE_STATUS_META[attendanceStatusSelect?.value] ? attendanceStatusSelect.value : 'in';
@@ -2731,6 +2804,7 @@ async function submitMvpVote() {
   const target = findReviewablePlayer(mvpTargetSelect?.value || '');
   if (!target) {
     setTeamPlayStatus(mvpStatus, '请选择 MVP 球员。', true);
+    mvpTargetSelect?.focus();
     return;
   }
   const reviewerNum = String(mvpFamiliarNumInput?.value || '').trim();
@@ -4139,7 +4213,7 @@ function renderDrawCard(player) {
         : (player.role || player.pos || '老和山之翼');
   drawCard.innerHTML = `
     <div class="draw-avatar">
-      ${avatar ? `<img src="${escapeAttr(avatar)}" alt="">` : fallbackAvatar}
+      ${avatar ? renderImageTag('', avatar, '', player.name) : fallbackAvatar}
     </div>
     <div>
       ${isLegend ? '<div class="draw-tag">HALL OF FAME</div>' : ''}
@@ -4582,7 +4656,7 @@ async function prepareImagesForExport(root, options = {}) {
       else image.setAttribute('crossorigin', originalCrossOrigin);
     };
     try {
-      let exportSource = renderedSrc;
+      let exportSource = image.dataset.portraitOriginal || renderedSrc;
       if (!forcePlaceholder) {
         const cloudFileID = cloudImageFileIdByUrl.get(renderedSrc) || cloudImageFileIdByUrl.get(originalSrc) || '';
         if (cloudFileID) {
@@ -4605,11 +4679,12 @@ async function prepareImagesForExport(root, options = {}) {
       restores.push(restore);
       image.removeAttribute('crossorigin');
       let fallbackSource = '';
-      if (!forcePlaceholder && image.dataset.fallbackSrc) {
+      const fallback = image.dataset.portraitOriginal ? renderedSrc : image.dataset.fallbackSrc;
+      if (!forcePlaceholder && fallback) {
         try {
-          fallbackSource = await getExportSafeImageSource(image.dataset.fallbackSrc);
+          fallbackSource = await getExportSafeImageSource(fallback);
         } catch (fallbackError) {
-          console.warn('export fallback image skipped:', image.dataset.fallbackSrc, fallbackError);
+          console.warn('export fallback image skipped:', fallback, fallbackError);
         }
       }
       image.setAttribute('src', fallbackSource || getExportPlaceholderImage());

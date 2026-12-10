@@ -36,9 +36,47 @@ function readSiteFiles(root) {
   return files;
 }
 
+function addImagePreviews(root, files) {
+  const originals = [...files.keys()].filter(file =>
+    /^assets\/(players|legends|staff|alumni|special)\/[^/]+\.(png|jpe?g|webp)$/i.test(file));
+  const sizes = Object.fromEntries(originals.map(file => [file, [320, 440]]));
+  const banner = 'assets/stadium-night-banner.png';
+  const shellCss = 'assets/app-shell.css';
+  if (files.has(banner) && files.has(shellCss)) sizes[banner] = [1920, 720];
+  if (!Object.keys(sizes).length) return;
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  const encoded = execFileSync(python, [path.join(__dirname, 'image-previews.py')], {
+    cwd: root, input: JSON.stringify(sizes), encoding: 'utf8', maxBuffer: 32 * 1024 * 1024
+  });
+  const previews = {};
+  for (const [original, base64] of Object.entries(JSON.parse(encoded))) {
+    if (!base64) continue;
+    const bytes = Buffer.from(base64, 'base64');
+    if (bytes.length >= files.get(original).length) continue;
+    const name = original.slice('assets/'.length);
+    const preview = `assets/previews/${name}.${digest(bytes).slice(0, 12)}.webp`;
+    files.set(preview, bytes);
+    if (original === banner) {
+      // Older browsers keep the original CSS background. Modern browsers fetch
+      // only their chosen image-set candidate from the final computed style.
+      const webp = JSON.stringify('./' + path.posix.relative('assets', preview));
+      const png = JSON.stringify('./' + path.posix.basename(banner));
+      const css = `\n.club-header { background-image: image-set(url(${webp}) type("image/webp"), url(${png}) type("image/png")); }\n`;
+      files.set(shellCss, Buffer.concat([files.get(shellCss), Buffer.from(css)]));
+    } else {
+      previews[original] = preview;
+    }
+  }
+  if (Object.keys(previews).length) {
+    const bundle = 'assets/players-data.js';
+    files.set(bundle, Buffer.concat([files.get(bundle), Buffer.from(`window.LAOHE_PORTRAIT_PREVIEWS = ${JSON.stringify(previews)};\n`)]));
+  }
+}
+
 function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
   root = path.resolve(root);
   const files = readSiteFiles(root);
+  addImagePreviews(root, files);
   const out = path.resolve(root, 'dist');
   if (path.dirname(out) !== root || path.basename(out) !== 'dist' || (fs.existsSync(out) && fs.lstatSync(out).isSymbolicLink())) throw new Error('Refusing to replace an unexpected build directory');
   let html = files.get('index.html').toString('utf8');
