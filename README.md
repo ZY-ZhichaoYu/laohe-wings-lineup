@@ -45,6 +45,8 @@
 
 云端版本发生变化时，发布会被拒绝并提示版本冲突，本机草稿会保留。先导出 JSON 备份，再点击“重新载入云端”，核对最新内容并重新应用所需修改。刷新页面会恢复未发布草稿，不等于丢弃草稿。
 
+重新打开比赛页面或从后台切回时，会检查云端最新阵容。实时监听断开后，页面会在前台定时刷新，保留未发布的本机草稿。
+
 ## 本地开发与检查
 
 使用 Node.js 20 或更高版本。根项目不依赖打包框架；在 Windows PowerShell 中使用 `npm.cmd`，避免脚本执行策略拦截：
@@ -56,6 +58,7 @@ npm.cmd start
 打开 [本机预览](http://127.0.0.1:8765/)。通过查询参数分别检查三种工作区，例如 [只因 8 人制](http://127.0.0.1:8765/?team=zhiyin-8)。本地服务器只绑定 `127.0.0.1`，不会启用线上同步。
 
 ```powershell
+python -m pip install -r scripts/requirements-build.txt
 npm.cmd run check
 npm.cmd test
 npm.cmd run build
@@ -63,7 +66,7 @@ npm.cmd run build
 
 - `check` 检查前端 JavaScript 语法及球员数据生成副本的一致性。
 - `test` 运行名单与照片映射、换人后刷新、云同步状态、云函数权限与事务等回归测试。
-- `build` 生成球员浏览器数据，将页面实际引用的静态文件复制到 `dist/`，并为本地脚本和样式添加内容版本号。旧素材仍保留在源目录，未引用的图片和开发文件不进入发布目录。
+- `build` 使用 Python 3.10+ 和 Pillow 为内置球员照片生成 WebP 缩略图，将缩略图、海报导出所用的原图和页面依赖写入 `dist/`。运行 `npm.cmd start` 后打开 `http://127.0.0.1:8765/dist/index.html` 可检查发布版本。
 - `dist/release.json` 记录构建提交、时间及每个发布文件的 SHA-256，可在部署后检查是否更新完整。
 - 修改 `data/players.json` 后也可单独运行 `npm.cmd run build:data`。
 
@@ -107,11 +110,11 @@ npm.cmd run build
 - 报名、MVP 和朋友评价采用游客自报身份；号码、昵称、设备标识不是实名或成员身份认证。
 - 照片通过浏览器 SDK 直传云存储，存储权限需独立配置；界面上的编辑开关不能替代存储端权限与配额控制。
 - `@cloudbase/node-sdk` 直接依赖固定为 `3.18.3`，尚未锁定完整传递依赖，不能称为完全可复现部署。
-- 前端 CloudBase SDK 仍从 `latest` 地址加载；`html2canvas` 和 `qrcodejs` 有 SRI，CloudBase SDK 尚未固定构建及完整性校验。
+- 海报导出使用随站点发布的 html2canvas 1.4.1，战报二维码使用 qrcodejs 1.0.0。前端 CloudBase SDK 仍从 `latest` 地址加载。
 - 本版没有独立成员账号、细粒度队伍权限、照片审核或完整的防滥用系统。上线前应在真实环境完成部署验收。
 
 ## English overview
 
 A lightweight lineup workspace for two eight-a-side teams, with the original eleven-a-side squad retained. Each team has separate local drafts and cloud documents. Default lineups follow the user's supplied screenshots: Wings uses 3-2-2 and Zhiyin uses 3-3-1. Existing portraits are matched by identity; 23 players have photos and 10 retain empty placeholders. Later edits remain local drafts until explicitly published.
 
-Use Node.js 20+, then `npm.cmd start`, `npm.cmd run check`, `npm.cmd test`, and `npm.cmd run build`. Upload the contents of `dist/` to static hosting and deploy the complete cloud-function directory separately. Cloud deployment and real-device behavior require their own acceptance checks; passing local tests does not prove production readiness.
+Use Node.js 20+ for the site and Python 3.10+ with `pip install -r scripts/requirements-build.txt` for the release build. Run `npm.cmd start`, `npm.cmd run check`, `npm.cmd test`, and `npm.cmd run build`. Upload the contents of `dist/` to static hosting and deploy the complete cloud-function directory separately. Cloud deployment and real-device behavior require their own acceptance checks; passing local tests does not prove production readiness.

@@ -5,21 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LAOHE WINGS · 阵容生成器</title>
 <link rel="icon" href="./assets/team/logo-home.jpg">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="./cloudbase-config.js"></script>
 <link rel="stylesheet" href="./assets/lineup.css">
 <link rel="stylesheet" href="./assets/app-shell.css">
 </head>
 <body>
 <header class="club-header"><img class="club-mark" src="assets/team/logo-away.jpg" alt="老和山之翼队徽"><div class="club-heading"><h1>老和山足球</h1><p>2026 浙大星辰杯 · 双队出征<br>老和山之翼 / 老和山只因</p></div><a class="club-community-link" href="#team-play-tool">赛前报名与互动</a></header>
-<nav class="workspace-nav" aria-label="选择球队与赛制"><button type="button" data-workspace="wings-8"><strong>老和山之翼</strong><span>8 人制 · 15 人</span></button><button type="button" data-workspace="zhiyin-8"><strong>老和山只因</strong><span>8 人制 · 18 人</span></button><button type="button" data-workspace="legacy-11"><strong>11 人制阵容</strong><span>原有阵容与预设</span></button></nav>
+<nav class="workspace-nav" aria-label="选择球队与赛制">
+  <a href="?team=wings-8" data-workspace="wings-8"><strong>老和山之翼</strong><span>8 人制 · 15 人</span></a>
+  <a href="?team=zhiyin-8" data-workspace="zhiyin-8"><strong>老和山只因</strong><span>8 人制 · 18 人</span></a>
+  <a href="?team=legacy-11" data-workspace="legacy-11"><strong>11 人制阵容</strong><span>阵容与预设</span></a>
+</nav>
 <section class="team-overview" aria-live="polite"><div><h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p></div><div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a></div></section>
-<div class="mobile-view-switch" role="group" aria-label="切换查看和调整阵容"><button type="button" data-mobile-view="lineup" aria-pressed="true">查看阵容</button><button type="button" data-mobile-view="controls" aria-pressed="false">调整阵容</button><button type="button" id="mobile-export-btn">导出海报</button></div>
+<nav class="mobile-view-switch" aria-label="比赛日快捷操作">
+  <a href="#poster-stage" data-mobile-view="lineup">看阵容</a>
+  <a href="#lineup-controls" data-mobile-view="controls">调整</a>
+  <a href="#team-play-tool" data-mobile-view="community">互动</a>
+  <button type="button" id="mobile-export-btn" aria-label="导出阵容海报">导出</button>
+</nav>
 <main class="app-layout">
 
 <!-- 控制台 -->
-<div class="control-panel">
+<div class="control-panel" id="lineup-controls" tabindex="-1" role="region" aria-label="排阵工作台">
   <h2>排阵工作台</h2>
   <p class="help" id="draft-notice">默认阵容已按本场安排设置，可继续换人或调整站位。</p>
 
@@ -168,7 +175,7 @@
 </div>
 
 <!-- 海报本体 -->
-<div class="poster-stage" id="poster-stage">
+<div class="poster-stage" id="poster-stage" tabindex="-1" role="region" aria-label="阵容海报">
 <div class="poster" id="poster" data-kit="home">
 
   <div class="poster-head">
@@ -217,52 +224,54 @@
 
 </main>
 <div class="side-tools" id="draw-panel">
-  <section class="draw-tool" aria-label="球员抽卡">
-  <h2>🎴 随机抽卡</h2>
-  <div class="control-row">
-    <label></label>
-    <button class="ctrl-btn export" id="random-draw-btn">抽一张球员卡</button>
-  </div>
-  <div class="draw-card" id="draw-card">
-    <div class="draw-avatar">🦅</div>
-    <div>
-      <div class="draw-name">等待抽卡</div>
-      <div class="draw-meta">首发、替补与绝版人物都会进入卡池</div>
-      <div class="draw-intro">点击按钮，随机抽出一位老和山之翼成员。</div>
-    </div>
-  </div>
-  </section>
-  <div class="team-play-tool" id="team-play-tool">
-    <h2>🎮 赛前互动</h2>
+  <section class="team-play-tool" id="team-play-tool" tabindex="-1" aria-labelledby="team-play-title">
+    <header class="team-play-heading">
+      <h2 id="team-play-title">比赛日互动</h2>
+      <p id="team-play-context"></p>
+    </header>
     <div class="team-play-grid">
       <section class="team-play-card" aria-labelledby="attendance-title">
         <h3 id="attendance-title">到场报名</h3>
         <div class="team-play-form">
-          <select class="ctrl-select" id="attendance-player-select" aria-label="选择报名球员"></select>
-          <select class="ctrl-select" id="attendance-status-select" aria-label="选择到场状态">
+          <div class="match-field"><label for="attendance-player-select">报名球员</label><select class="ctrl-select" id="attendance-player-select"></select></div>
+          <div class="match-field"><label for="attendance-status-select">到场状态</label><select class="ctrl-select" id="attendance-status-select">
             <option value="in">到场</option>
             <option value="maybe">待定</option>
             <option value="out">请假</option>
-          </select>
-          <input class="ctrl-input is-wide" id="attendance-nickname-input" type="text" maxlength="18" autocomplete="nickname" placeholder="昵称（可选）">
+          </select></div>
+          <div class="match-field is-wide"><label for="attendance-nickname-input">昵称（选填）</label><input class="ctrl-input" id="attendance-nickname-input" type="text" maxlength="18" autocomplete="nickname"></div>
           <button class="ctrl-btn export is-wide" id="attendance-submit-btn" type="button">提交报名</button>
         </div>
-        <div class="team-play-status" id="attendance-status"></div>
+        <div class="team-play-status" id="attendance-status" role="status"></div>
         <div class="team-play-summary" id="attendance-summary"></div>
       </section>
       <section class="team-play-card" aria-labelledby="mvp-title">
         <h3 id="mvp-title">本场 MVP</h3>
         <div class="team-play-form">
-          <select class="ctrl-select" id="mvp-target-select" aria-label="选择 MVP 球员"></select>
-          <input class="ctrl-input" id="mvp-familiar-num-input" type="number" min="1" step="1" inputmode="numeric" placeholder="熟悉号码">
-          <input class="ctrl-input is-wide" id="mvp-nickname-input" type="text" maxlength="18" autocomplete="nickname" placeholder="昵称 / 微信昵称">
+          <div class="match-field"><label for="mvp-target-select">MVP 候选人</label><select class="ctrl-select" id="mvp-target-select"></select></div>
+          <div class="match-field"><label for="mvp-familiar-num-input">熟悉球员的号码</label><input class="ctrl-input" id="mvp-familiar-num-input" type="number" min="1" step="1" inputmode="numeric"></div>
+          <div class="match-field is-wide"><label for="mvp-nickname-input">你的昵称</label><input class="ctrl-input" id="mvp-nickname-input" type="text" maxlength="18" autocomplete="nickname"></div>
           <button class="ctrl-btn export is-wide" id="mvp-submit-btn" type="button">投 MVP</button>
         </div>
-        <div class="team-play-status" id="mvp-status"></div>
+        <div class="team-play-status" id="mvp-status" role="status"></div>
         <div class="team-play-summary" id="mvp-summary"></div>
       </section>
     </div>
-  </div>
+  </section>
+  <section class="draw-tool" aria-label="球员抽卡">
+    <h2>认识队友</h2>
+    <div class="control-row">
+      <button class="ctrl-btn export" id="random-draw-btn">抽一张球员卡</button>
+    </div>
+    <div class="draw-card" id="draw-card">
+      <div class="draw-avatar"></div>
+      <div>
+        <div class="draw-name">等待抽卡</div>
+        <div class="draw-meta"></div>
+        <div class="draw-intro">抽一张卡，看看这次是谁。</div>
+      </div>
+    </div>
+  </section>
   <div class="review-tool" id="review-tool">
     <h2>⭐ 球员评价</h2>
     <div class="review-mode-tabs" role="group" aria-label="评价身份类型">
@@ -312,6 +321,8 @@
 </section>
 
 <footer class="club-footer">老和山足球队 · 两队阵容分别保存</footer>
+<script src="./assets/vendor/qrcode-1.0.0.min.js"></script>
+<script src="./assets/vendor/html2canvas-1.4.1.min.js"></script>
 <script src="./assets/players-data.js"></script>
 <script src="./assets/competition.js"></script>
 <script src="./assets/defaults.js"></script>

@@ -1,34 +1,65 @@
 /* Workspace presentation. Lineup state is owned by lineup.js. */
 function setMobileWorkspaceView(view) {
-  document.body.dataset.mobileView = view === 'controls' ? 'controls' : 'lineup';
-  document.querySelectorAll('button[data-mobile-view]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.mobileView === document.body.dataset.mobileView));
+  document.body.dataset.mobileView = view;
+  document.querySelectorAll('.mobile-view-switch a[data-mobile-view]').forEach(link => {
+    if (link.dataset.mobileView === view) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
   });
   requestAnimationFrame(updatePosterPreviewScale);
+}
+
+function syncWorkspaceNavigation() {
+  const url = new URL(location.href);
+  document.querySelectorAll('.workspace-nav a[data-workspace]').forEach(link => {
+    url.searchParams.set('team', link.dataset.workspace);
+    link.href = url.href;
+  });
+  if (!url.hash) {
+    setMobileWorkspaceView('lineup');
+    return;
+  }
+  const target = document.getElementById(url.hash.slice(1));
+  if (!target) return;
+  const view = target.closest('#draw-panel') ? 'community'
+    : target.closest('#lineup-controls') ? 'controls'
+    : target.closest('#poster-stage') ? 'lineup' : '';
+  if (!view) return;
+  setMobileWorkspaceView(view);
+  // Back/forward and shared links can point into a previously hidden mobile pane.
+  if (window.matchMedia('(max-width: 820px)').matches) {
+    requestAnimationFrame(() => {
+      if (location.hash === url.hash) target.scrollIntoView({ block: 'start' });
+    });
+  }
 }
 
 function setupWorkspaceShell() {
   document.title = `${ACTIVE_PROFILE.name} · 阵容工作台`;
   document.body.dataset.workspace = ACTIVE_PROFILE.id;
   setMobileWorkspaceView('lineup');
-  document.querySelectorAll('button[data-mobile-view]').forEach(button => {
-    const view = button.dataset.mobileView;
-    button.innerHTML = uiIcon(view === 'lineup' ? 'users-round' : 'sliders-horizontal') + (view === 'lineup' ? '看阵容' : '调整');
-    button.addEventListener('click', () => setMobileWorkspaceView(view));
+  const viewIcons = { lineup: 'users-round', controls: 'sliders-horizontal', community: 'trophy' };
+  document.querySelectorAll('.mobile-view-switch a[data-mobile-view]').forEach(link => {
+    const view = link.dataset.mobileView;
+    link.insertAdjacentHTML('afterbegin', uiIcon(viewIcons[view]));
+    link.addEventListener('click', event => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) setMobileWorkspaceView(view);
+    });
   });
   document.getElementById('mobile-export-btn').innerHTML = uiIcon('download') + '导出';
   document.getElementById('mobile-export-btn').addEventListener('click', exportPoster);
-  document.querySelectorAll('.workspace-nav button[data-workspace]').forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.workspace === ACTIVE_PROFILE.id));
-    button.addEventListener('click', () => {
-      if (button.dataset.workspace === ACTIVE_PROFILE.id) return;
+  document.querySelectorAll('.workspace-nav a[data-workspace]').forEach(link => {
+    if (link.dataset.workspace === ACTIVE_PROFILE.id) link.setAttribute('aria-current', 'page');
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (link.dataset.workspace === ACTIVE_PROFILE.id) {
+        event.preventDefault();
+        return;
+      }
       saveLastState();
-      const target = new URL(location.href);
-      target.searchParams.set('team', button.dataset.workspace);
-      // Full navigation gives each team its own listeners, pending requests and storage.
-      location.assign(target.href);
     });
   });
+  syncWorkspaceNavigation();
+  window.addEventListener('hashchange', syncWorkspaceNavigation);
   const formationRow = document.querySelector('.formation-btn').parentElement;
   formationRow.querySelectorAll('button').forEach(button => button.remove());
   Object.entries(FORMATIONS).filter(([,value]) => value.slots.length === PLAYER_COUNT).forEach(([key,value]) => {
@@ -89,8 +120,7 @@ function setupWorkspaceShell() {
     document.querySelector('.legends').hidden = true;
   }
   document.querySelector('.control-panel h2').innerHTML = uiIcon('sliders-horizontal') + '排阵工作台';
-  document.querySelector('#team-play-tool > h2').innerHTML = uiIcon('trophy') + '赛前互动';
-  document.querySelector('.draw-tool > h2').textContent = '认识队友';
+  document.getElementById('team-play-context').textContent = `${ACTIVE_PROFILE.name} · ${PLAYER_COUNT} 人制`;
   document.querySelector('#review-tool > h2').textContent = '球员评价';
   document.querySelector('#draw-card .draw-meta').textContent = `${ACTIVE_PROFILE.name} · 球员与球队成员`;
   document.querySelector('#draw-card .draw-intro').textContent = '抽一张卡，看看这次是谁。';
@@ -150,7 +180,9 @@ function renderAlumniArchive() {
       link.href = source; link.target = '_blank'; link.rel = 'noopener';
       link.setAttribute('aria-label', `查看${person.name}的${label}原图`);
       const img = node('img', 'alumni-photo-img');
-      img.src = source; img.alt = `${person.name} · ${label}`;
+      const preview = getPortraitPreview(source);
+      if (preview) img.dataset.portraitOriginal = source;
+      img.src = preview || source; img.alt = `${person.name} · ${label}`;
       img.loading = 'lazy'; img.width = 150; img.height = 200;
       link.appendChild(img);
       figure.append(link, node('figcaption', 'alumni-photo-label', label));

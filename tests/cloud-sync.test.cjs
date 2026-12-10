@@ -30,6 +30,11 @@ function fixture() {
   let remote = { snapshot: snapshot(), updatedAtText: version(1) };
   let editing = true;
   let listener;
+  let onWatchError;
+  const events = {};
+  const timers = new Map();
+  let timerId = 0;
+  const doc = { hidden: false, addEventListener: (name, fn) => { events[name] = fn; } };
   let publishImpl = async () => ({ response: { ok: true, updatedAt: version(2) }, mode: 'http' });
   const values = new Map();
   const status = [];
@@ -39,7 +44,7 @@ function fixture() {
     publishing: false, lastError: '', app: { callFunction() {} },
     documentRef: {
       get: async () => clone(remote),
-      watch(callbacks) { listener = callbacks.onChange; return { close() {} }; }
+      watch(callbacks) { listener = callbacks.onChange; onWatchError = callbacks.onError; return { close() {} }; }
     }
   };
   const storage = {
@@ -67,12 +72,18 @@ function fixture() {
     getCloudErrorMessage: error => error.message,
     compactStatusMessage: (message, detail) => message + ': ' + detail,
     editToken: 'test-secret', saveTimer: null,
-    window: { clearTimeout() {}, setTimeout: () => 1 },
+    document: doc, navigator: { onLine: true },
+    window: {
+      addEventListener: (name, fn) => { events[name] = fn; },
+      clearTimeout: id => timers.delete(id),
+      setTimeout: (run, ms) => { timers.set(++timerId, { run, ms }); return timerId; }
+    },
     console: { warn() {}, log() {}, error() {} }
   });
   const api = vm.runInContext(syncSource + '\n({readInitialState, readCloudSnapshot, startCloudWatch, publishCloudSnapshot, queueSaveLastState, saveLastState, queueCloudPublish})', context);
   return {
-    state, values, status, api,
+    state, values, status, api, events, timers, doc,
+    disconnect() { onWatchError(new Error('offline')); },
     get current() { return current; },
     set current(value) { current = clone(value); },
     set remote(value) { remote = clone(value); },
@@ -81,6 +92,63 @@ function fixture() {
     watch(record) { listener(clone(record)); }
   };
 }
+
+test('a disconnected watch polls while visible and stops polling on watch recovery', async () => {
+  const f = fixture();
+  f.api.startCloudWatch();
+  f.remote = { snapshot: snapshot('8-331'), updatedAtText: version(2) };
+  f.disconnect();
+  await new Promise(setImmediate);
+  assert.equal(f.current.formation, '8-331');
+  assert.deepEqual([...f.timers.values()].map(timer => timer.ms), [30000]);
+  f.doc.hidden = true;
+  f.events.visibilitychange();
+  assert.equal(f.timers.size, 0);
+  f.doc.hidden = false;
+  f.events.visibilitychange();
+  await new Promise(setImmediate);
+  assert.equal(f.timers.size, 1);
+  f.watch({ snapshot: snapshot('8-322'), updatedAtText: version(3) });
+  assert.equal(f.current.formation, '8-322');
+  assert.equal(f.timers.size, 0);
+});
+
+test('fallback reads are single-flight and preserve a conflicting local draft', async () => {
+  const f = fixture();
+  f.current = snapshot('8-322');
+  f.api.queueCloudPublish(f.current);
+  let calls = 0, finish;
+  f.state.documentRef.get = () => {
+    calls++;
+    return new Promise(resolve => { finish = resolve; });
+  };
+  delete f.state.documentRef.watch;
+  f.api.startCloudWatch();
+  f.api.startCloudWatch();
+  f.events.online();
+  assert.equal(calls, 1);
+  finish({ snapshot: snapshot('8-331'), updatedAtText: version(3) });
+  await new Promise(setImmediate);
+  assert.equal(f.current.formation, '8-322');
+  assert.equal(f.state.baseUpdatedAt, version(1));
+  assert.equal(f.status.at(-1).kind, 'error');
+  assert.equal(f.values.get('laohe-wings-8-draft').snapshot.formation, '8-322');
+});
+
+test('failed fallback reads back off and return to normal after a successful read', async () => {
+  const f = fixture();
+  const originalGet = f.state.documentRef.get;
+  f.state.documentRef.get = async () => { throw new Error('timeout'); };
+  f.api.startCloudWatch();
+  f.disconnect();
+  await new Promise(setImmediate);
+  assert.deepEqual([...f.timers.values()].map(timer => timer.ms), [60000]);
+  await [...f.timers.values()][0].run();
+  assert.deepEqual([...f.timers.values()].map(timer => timer.ms), [120000]);
+  f.state.documentRef.get = originalGet;
+  await f.events.online();
+  assert.deepEqual([...f.timers.values()].map(timer => timer.ms), [30000]);
+});
 
 test('saved draft restores its original base before reading a newer cloud version', async () => {
   const f = fixture();
