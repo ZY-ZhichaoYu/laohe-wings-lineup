@@ -21,6 +21,12 @@
     <div><h2 id="member-photo-title" tabindex="-1">我的球员照片</h2><p id="member-photo-name"></p></div>
     <button type="button" class="ctrl-btn" id="member-photo-close">返回阵容</button>
   </div>
+  <form id="member-photo-recovery" hidden>
+    <p id="member-photo-recovery-help">首次确认访问后，请回到微信，再点一次领队发来的原链接。也可以把完整链接粘贴到这里。</p>
+    <label for="member-photo-original-link">个人换照链接</label>
+    <input type="text" class="ctrl-input" id="member-photo-original-link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="member-photo-recovery-help">
+    <button class="ctrl-btn" type="submit">验证链接</button>
+  </form>
   <form id="member-photo-form" hidden>
     <fieldset class="member-photo-kits">
       <legend>要更新哪套球衣？</legend>

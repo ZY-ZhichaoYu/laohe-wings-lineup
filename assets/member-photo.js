@@ -1,8 +1,26 @@
 /* The private link never becomes a team navigation URL or a saved lineup field. */
 let memberPhotoToken = '';
-if (location.hash.startsWith('#photo-invite=')) {
-  memberPhotoToken = location.hash.slice('#photo-invite='.length);
-  history.replaceState(history.state, '', location.pathname + location.search);
+let memberPhotoRequested = false;
+{
+  const entry = new URL(location.href);
+  const hasFragment = entry.hash.startsWith('#photo-invite=');
+  memberPhotoRequested = hasFragment || entry.searchParams.get('open') === 'member-photo';
+  if (memberPhotoRequested) {
+    if (hasFragment) memberPhotoToken = entry.hash.slice('#photo-invite='.length);
+    entry.searchParams.delete('open');
+    entry.hash = '';
+    history.replaceState(history.state, '', entry.pathname + entry.search);
+  }
+}
+
+function tokenFromPersonalPhotoLink(text, page, team) {
+  let url;
+  try { url = new URL(text.trim()); } catch { return ''; }
+  if (url.origin !== page.origin || url.pathname !== page.pathname ||
+      url.username || url.password || url.searchParams.getAll('team').length !== 1 ||
+      url.searchParams.get('team') !== team) return '';
+  const match = /^#photo-invite=([A-Za-z0-9_-]{1,800}\.[A-Za-z0-9_-]{43})$/.exec(url.hash);
+  return match ? match[1] : '';
 }
 
 async function callPhotoAction(action, fields) {
@@ -77,6 +95,7 @@ function setupMemberPhotoUI(roster) {
       if (select.value !== playerId || !canEdit()) return;
       const share = new URL(location.pathname, location.origin);
       share.searchParams.set('team', ACTIVE_PROFILE.id);
+      share.searchParams.set('open', 'member-photo');
       share.hash = 'photo-invite=' + encodeURIComponent(result.token);
       linkInput.value = share.href;
       output.hidden = false;
@@ -98,7 +117,7 @@ function setupMemberPhotoUI(roster) {
     }
   });
   updatePhotoInviteAccess();
-  if (memberPhotoToken) openMemberPhotoForm();
+  if (memberPhotoRequested) openMemberPhotoForm();
 }
 
 function openMemberPhotoForm() {
@@ -111,6 +130,8 @@ function openMemberPhotoForm() {
   const submit = document.getElementById('member-photo-submit');
   const retry = document.getElementById('member-photo-retry');
   const close = document.getElementById('member-photo-close');
+  const recovery = document.getElementById('member-photo-recovery');
+  const originalLink = document.getElementById('member-photo-original-link');
   let portrait = '';
   let photoVersions;
   let selection = 0;
@@ -146,8 +167,34 @@ function openMemberPhotoForm() {
     }
   }
   retry.addEventListener('click', () => verify(Boolean(portrait)));
+  function useOriginalLink(text) {
+    originalLink.value = '';
+    const token = tokenFromPersonalPhotoLink(text, location, ACTIVE_PROFILE.id);
+    if (!token) {
+      status.textContent = '请复制领队发来的本队完整换照链接，包括井号后面的内容。';
+      originalLink.focus();
+      return;
+    }
+    memberPhotoToken = token;
+    recovery.hidden = true;
+    document.getElementById('member-photo-title').focus({ preventScroll: true });
+    verify();
+  }
+  recovery.addEventListener('submit', event => {
+    event.preventDefault();
+    useOriginalLink(originalLink.value);
+  });
+  originalLink.addEventListener('paste', event => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (text) {
+      event.preventDefault();
+      useOriginalLink(text);
+    }
+  });
   close.addEventListener('click', () => {
     memberPhotoToken = '';
+    memberPhotoRequested = false;
+    originalLink.value = '';
     clearSelection();
     panel.hidden = true;
     setMobileWorkspaceView('lineup');
@@ -207,5 +254,9 @@ function openMemberPhotoForm() {
       submit.disabled = !portrait || !photoVersions;
     }
   });
-  verify();
+  if (memberPhotoToken) verify();
+  else {
+    recovery.hidden = false;
+    name.textContent = ACTIVE_PROFILE.name;
+  }
 }
