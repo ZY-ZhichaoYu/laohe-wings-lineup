@@ -38,7 +38,7 @@ function readSiteFiles(root) {
 
 function addImagePreviews(root, files) {
   const originals = [...files.keys()].filter(file =>
-    /^assets\/(players|legends|staff|alumni|special)\/[^/]+\.(png|jpe?g|webp)$/i.test(file));
+    /^assets\/(players|legends|staff|alumni|special|cup26)\/[^/]+\.(png|jpe?g|webp)$/i.test(file));
   const sizes = Object.fromEntries(originals.map(file => [file, [320, 440]]));
   const banner = 'assets/stadium-night-banner.png';
   const shellCss = 'assets/app-shell.css';
@@ -104,6 +104,7 @@ function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
   return manifest;
 }
 if (require.main === module) {
+  require('./prepare-cup.cjs');
   require('./build-player-data.cjs');
   const manifest = buildSite();
   const total = manifest.files.reduce((sum, file) => sum + file.bytes, 0);

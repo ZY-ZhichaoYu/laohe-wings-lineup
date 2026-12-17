@@ -147,8 +147,8 @@ test('name-only legacy players keep their photo edits and do not duplicate when 
   assert.equal(players.find(player => player.name === '张天乐').avatarHome, zhang.avatarHome);
 });
 
-test('revision 2 to 6 still updates the old bundled home portrait without reapplying injuries or lineup defaults', () => {
-  assert.equal(defaults.revision, 6);
+test('revision 2 to 7 still updates the old bundled home portrait without reapplying injuries or lineup defaults', () => {
+  assert.equal(defaults.revision, 7);
   for (const id of ['wings-8', 'legacy-11']) {
     const profile = competition.profiles[id];
     const seed = seedFor(id);
@@ -208,7 +208,7 @@ test('photo revision preserves custom cloud, data, HTTPS, and already updated ho
   }
 });
 
-test('revision 3 to 6 changes only Zhang Zichong exact old away path and preserves lineup, recovery, and interactions', () => {
+test('revision 3 to 7 changes only Zhang Zichong exact old away path and preserves lineup, recovery, and interactions', () => {
   for (const id of ['wings-8', 'legacy-11']) {
     const profile = competition.profiles[id];
     const seed = seedFor(id);
@@ -257,7 +257,7 @@ test('revision 4 upgrades both bundled v2 portraits without changing saved lineu
   all(snapshot.squadData).find(player => player.name === '蒋天鸿').status = 'fit';
   const before = copy(snapshot);
   const expected = copy(snapshot);
-  expected.defaultsRevision = 6;
+  expected.defaultsRevision = defaults.revision;
   const updated = all(expected.squadData).find(player => player.name === '张子冲');
   updated.avatarHome = 'assets/players/20-张子冲-home-v4.png';
   updated.avatarAway = 'assets/players/20-张子冲-away-v4.png';
@@ -311,7 +311,7 @@ test('revision 5 refreshes every bundled new-card pair while retaining the match
     }
     const before = copy(snapshot);
     const expected = copy(snapshot);
-    expected.defaultsRevision = 6;
+    expected.defaultsRevision = defaults.revision;
     for (const p of all(expected.squadData)) {
       const t = targets[p.name];
       if (t) for (const kit of ['Home','Away']) p['avatar'+kit] = `assets/players/${t[0]}-${p.name}-${kit.toLowerCase()}-${t[1]}.png`;
@@ -335,6 +335,6 @@ test('style revision respects uploaded and cleared photos even for players with 
   Object.assign(shen, { useDefaultPhotos: false, avatar: '', avatarHome: '', avatarAway: '' });
   const xu = players.find(p => p.name === '徐文浩');
   Object.assign(xu, { useDefaultPhotos: false, avatarHome: 'assets/players/21-徐文浩-home.png', avatarAway: 'data:image/png;base64,cGVyc29uYWw=' });
-  const expected = { ...copy(snapshot), defaultsRevision: 6 };
+  const expected = { ...copy(snapshot), defaultsRevision: defaults.revision };
   assert.deepEqual(defaults.upgrade(snapshot, profile, seed, competition.formations8), expected);
 });

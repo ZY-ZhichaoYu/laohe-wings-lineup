@@ -5,6 +5,61 @@
       "name": "李炳灿",
       "avatarHome": "assets/players/9-李炳灿-home-v2.png",
       "avatarAway": "assets/players/9-李炳灿-away-v2.png"
+    },
+    {
+      "num": 11,
+      "name": "田子玉",
+      "avatarAway": "assets/cup26/blue-11.webp"
+    },
+    {
+      "num": 14,
+      "name": "范小睿",
+      "avatarAway": "assets/cup26/blue-14.webp"
+    },
+    {
+      "num": 35,
+      "name": "徐潇",
+      "avatarAway": "assets/cup26/blue-35.webp"
+    },
+    {
+      "num": 77,
+      "name": "汪昌强",
+      "avatarAway": "assets/cup26/blue-77.webp"
+    },
+    {
+      "num": 82,
+      "name": "徐粟一",
+      "avatarAway": "assets/cup26/blue-82.webp"
+    },
+    {
+      "num": 86,
+      "name": "黎兆荣",
+      "avatarAway": "assets/cup26/blue-86.webp"
+    },
+    {
+      "num": 17,
+      "name": "徐正昊",
+      "avatarAway": "assets/cup26/blue-17.webp"
+    },
+    {
+      "num": 29,
+      "name": "孙一凡",
+      "avatarAway": "assets/cup26/blue-29.webp"
+    },
+    {
+      "num": 33,
+      "name": "梁之恒",
+      "avatarAway": "assets/cup26/blue-33.webp"
+    },
+    {
+      "num": 41,
+      "name": "王宇畅",
+      "avatarAway": "assets/cup26/blue-41.webp"
+    },
+    {
+      "num": 83,
+      "name": "张宏飞",
+      "avatarAway": "assets/cup26/blue-83.webp"
     }
   ],
   "starters": [
@@ -671,5 +726,26 @@
     "logo": "",
     "logoHome": "assets/team/logo-home.jpg",
     "logoAway": "assets/team/logo-away.jpg"
+  },
+  "cupFinal": {
+    "coach": "assets/cup26/coach.webp",
+    "posters": [
+      {
+        "name": "航空版画",
+        "src": "assets/cup26/final-01.webp"
+      },
+      {
+        "name": "银泉冬阳",
+        "src": "assets/cup26/final-02.webp"
+      },
+      {
+        "name": "雨夜球场",
+        "src": "assets/cup26/final-03.webp"
+      },
+      {
+        "name": "西湖冬韵",
+        "src": "assets/cup26/final-04.webp"
+      }
+    ]
   }
 }

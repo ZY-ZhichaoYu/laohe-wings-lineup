@@ -2,15 +2,39 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LAOHE WINGS · 阵容生成器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#102f59">
+<title>老和山足球 · 2026 浙大星辰杯决赛</title>
+<meta name="description" content="老和山之翼出战，老和山只因助威。查看星辰杯两队阵容和 33 张球员蓝卡，猜队友、收藏决赛海报、报名和投票。">
 <link rel="icon" href="./assets/team/logo-home.jpg">
 <script src="./cloudbase-config.js"></script>
 <link rel="stylesheet" href="./assets/lineup.css">
 <link rel="stylesheet" href="./assets/app-shell.css">
+<link rel="stylesheet" href="./assets/cup.css">
 </head>
 <body>
-<header class="club-header"><img class="club-mark" src="assets/team/logo-away.jpg" alt="老和山之翼队徽"><div class="club-heading"><h1>老和山足球</h1><p>2026 浙大星辰杯 · 双队出征<br>老和山之翼 / 老和山只因</p></div><a class="club-community-link" href="#team-play-tool">赛前报名与互动</a></header>
+<header class="club-header cup-header">
+  <div class="club-heading">
+    <div class="cup-brand"><img class="club-mark" src="assets/team/logo-away.jpg" alt="">老和山足球<span>2026</span></div>
+    <h1>浙大星辰杯决赛</h1>
+    <p>老和山之翼出战 · 老和山只因助威</p>
+    <p class="cup-ground">浙江大学紫金港校区 · 银泉足球场</p>
+  </div>
+  <div id="cup-deck" aria-hidden="true"></div>
+  <div class="cup-actions">
+    <button type="button" data-cup="album" hidden>球员图鉴</button>
+    <button type="button" data-cup="quiz" hidden>猜队友</button>
+    <button type="button" data-cup="poster">全队海报</button>
+    <a href="#team-play-tool" class="club-community-link">报名与互动</a>
+  </div>
+</header>
+<dialog id="cup-dialog" aria-labelledby="cup-heading">
+  <div class="cup-bar">
+    <h2 id="cup-heading" tabindex="-1"></h2>
+    <button type="button" id="cup-close" aria-label="关闭">关闭</button>
+  </div>
+  <div id="cup-body"></div>
+</dialog>
 <nav class="workspace-nav" aria-label="选择球队与赛制">
   <a href="?team=wings-8" data-workspace="wings-8"><strong>老和山之翼</strong><span>8 人制 · 15 人</span></a>
   <a href="?team=zhiyin-8" data-workspace="zhiyin-8"><strong>老和山只因</strong><span>8 人制 · 18 人</span></a>
@@ -70,8 +94,8 @@
 
   <div class="control-row">
     <label>球衣</label>
-    <button class="ctrl-btn kit-btn active" data-kit="home">🔴 主场（红）</button>
-    <button class="ctrl-btn kit-btn" data-kit="away">🔵 客场（蓝）</button>
+    <button class="ctrl-btn kit-btn active" data-kit="home">主场红</button>
+    <button class="ctrl-btn kit-btn" data-kit="away">客场蓝</button>
   </div>
 
   <div class="control-row edit-row">
@@ -359,6 +383,7 @@
 <script src="./assets/ui-icons.js"></script>
 <script src="./assets/member-photo.js"></script>
 <script src="./assets/app-ui.js"></script>
+<script src="./assets/cup.js"></script>
 <script src="./assets/lineup.js"></script>
 
 </body>

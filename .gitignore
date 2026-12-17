@@ -1,4 +1,5 @@
 node_modules/
 dist/
+assets/cup26/*.webp
 .playwright-mcp/
 *.log

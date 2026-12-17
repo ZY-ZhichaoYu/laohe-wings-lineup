@@ -14,6 +14,8 @@ function syncWorkspaceNavigation() {
   // navigation. Give it the same clean initialization as a newly opened link.
   if (url.hash.startsWith('#photo-invite=')) { location.reload(); return; }
   document.querySelectorAll('.workspace-nav a[data-workspace]').forEach(link => {
+    url.searchParams.delete('cup');
+    url.searchParams.delete('card');
     url.searchParams.set('team', link.dataset.workspace);
     link.href = url.href;
   });
@@ -37,7 +39,8 @@ function syncWorkspaceNavigation() {
 }
 
 function setupWorkspaceShell() {
-  document.title = `${ACTIVE_PROFILE.name} · 阵容工作台`;
+  document.title = PLAYER_COUNT === 8 ? `${ACTIVE_PROFILE.name} · 2026 浙大星辰杯` : '老和山之翼 · 11 人制阵容';
+  setupCup();
   document.body.dataset.workspace = ACTIVE_PROFILE.id;
   setMobileWorkspaceView('lineup');
   const viewIcons = { lineup: 'users-round', controls: 'sliders-horizontal', community: 'trophy' };
@@ -125,6 +128,16 @@ function setupWorkspaceShell() {
   }
   document.querySelector('.control-panel h2').innerHTML = uiIcon('sliders-horizontal') + '排阵工作台';
   document.getElementById('team-play-context').textContent = `${ACTIVE_PROFILE.name} · ${PLAYER_COUNT} 人制`;
+  if (location.hostname === 'zy-zhichaoyu.github.io' && !isCloudBaseSyncHost()) {
+    const notice = document.createElement('p');
+    notice.className = 'cup-local-notice';
+    notice.textContent = '这里的报名、投票和评价只保存在当前浏览器。';
+    const live = document.createElement('a');
+    live.href = `https://${CLOUDBASE_CONFIG.cloudHosts[0]}/?team=${ACTIVE_PROFILE.id}#team-play-tool`;
+    live.textContent = '去球队正式站参与互动';
+    notice.append(live);
+    document.querySelector('.team-play-heading').after(notice);
+  }
   document.querySelector('#review-tool > h2').textContent = '球员评价';
   document.querySelector('#draw-card .draw-meta').textContent = `${ACTIVE_PROFILE.name} · 球员与球队成员`;
   document.querySelector('#draw-card .draw-intro').textContent = '抽一张卡，看看这次是谁。';
@@ -136,12 +149,14 @@ function setupWorkspaceShell() {
 
 function renderWorkspaceSummary() {
   const roster = [...SQUAD_DATA.starters, ...SQUAD_DATA.bench];
-  const missing = roster.filter(p => !(p.avatar || p.avatarHome || p.avatarAway));
+  const home = roster.filter(p => p.avatarHome || p.avatar).length;
+  const away = roster.filter(p => p.avatarAway).length;
   refreshPhotoInvitePlayers(roster);
   document.getElementById('workspace-team-title').textContent = `${ACTIVE_PROFILE.name} · ${PLAYER_COUNT} 人制`;
   const captains = roster.filter(p=>p.captain).map(p=>p.name).join('、') || '待指定';
-  document.getElementById('workspace-team-meta').textContent = `队长 ${captains} · 领队 ${MANAGER_DATA.name}`;
-  document.getElementById('workspace-roster-note').textContent = `${roster.length} 人名单 · ${missing.length} 人待补照片`;
+  document.getElementById('workspace-team-meta').textContent = `队长 ${captains} · ${MANAGER_DATA.role} ${MANAGER_DATA.name}`;
+  document.getElementById('workspace-roster-note').textContent = `蓝卡 ${away}/${roster.length} · 红卡 ${home}/${roster.length}`;
+  renderCupDeck();
   const list = document.getElementById('workspace-roster');
   if (!list) return;
   list.replaceChildren();
@@ -152,7 +167,9 @@ function renderWorkspaceSummary() {
     const number = document.createElement('strong'); number.textContent = `#${player.num}`;
     const name = document.createElement('span'); name.textContent = player.name + (player.captain ? ' C' : '');
     const status = document.createElement('small'); status.className = player.status === 'injured' ? 'status-pill' : '';
-    status.textContent = player.status === 'injured' ? '受伤' : missing.includes(player) ? '待补照片' : '已有照片';
+    const kits = [player.avatarAway && '蓝', (player.avatar || player.avatarHome) && '红'].filter(Boolean);
+    const health = { injured: '受伤', suspended: '停赛', red: '红牌', yellow: '黄牌' }[player.status];
+    status.textContent = [health, kits.length ? kits.join(' / ') + '卡' : '待补照片'].filter(Boolean).join(' · ');
     row.append(number,name,status); list.append(row);
   });
   if (!list.children.length) { const empty = document.createElement('p'); empty.className = 'help'; empty.textContent = '没有匹配的队员，请换一个姓名或号码。'; list.appendChild(empty); }

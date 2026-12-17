@@ -45,7 +45,7 @@ test('photo reuse matches identities, never a recycled shirt number', () => {
   for (const name of ['范小睿', '王宇畅']) {
     const player = roster.find(item => item.name === name);
     assert.equal(player.avatarHome, '');
-    assert.equal(player.avatarAway, '');
+    assert.equal(player.avatarAway, `assets/cup26/blue-${player.num}.webp`);
   }
   const li = roster.find(player => player.name === '李炳灿');
   assert.equal(li.avatarHome, 'assets/players/9-李炳灿-home-v2.png');
@@ -59,13 +59,13 @@ test('photo reuse matches identities, never a recycled shirt number', () => {
   }
 });
 
-test('23 players have existing photo files and 10 retain empty placeholders', () => {
+test('all 33 have blue cards while the 10 missing red cards remain empty', () => {
   const wings = all(build('wings-8'));
   const zhiyin = all(build('zhiyin-8'));
   assert.equal(wings.filter(player => player.avatarHome).length, 10);
   assert.equal(zhiyin.filter(player => player.avatarHome).length, 13);
-  assert.equal(wings.filter(player => player.avatarAway).length, 10);
-  assert.equal(zhiyin.filter(player => player.avatarAway).length, 13);
+  assert.equal(wings.filter(player => player.avatarAway).length, 15);
+  assert.equal(zhiyin.filter(player => player.avatarAway).length, 18);
   assert.equal([...wings, ...zhiyin].filter(player => !player.avatarHome).length, 10);
   const lai = zhiyin.find(player => player.name === '赖飞扬');
   assert.equal(lai.avatarHome, 'assets/players/47-赖飞扬-home.png');
@@ -82,7 +82,7 @@ test('captains, staff and match statistics are isolated per competition', () => 
     const data = build(id);
     assert.deepEqual(all(data).filter(player => player.captain).map(player => player.name), [competition.profiles[id].captain]);
     assert.equal(data.manager.name, competition.profiles[id].manager);
-    assert.equal(data.manager.role, '领队');
+    assert.equal(data.manager.role, id === 'wings-8' ? '领队' : '教练');
     assert.equal(data.coach.show, false);
     assert.deepEqual(data.legends, []);
     all(data).forEach(player => {
@@ -90,7 +90,8 @@ test('captains, staff and match statistics are isolated per competition', () => 
       assert.deepEqual(player.stats, { goals: 0, assists: 0, appearances: 0 });
     });
   }
-  assert.equal(build('zhiyin-8').manager.avatarHome, 'assets/players/25-孟红历-home.png');
+  assert.equal(build('zhiyin-8').manager.avatarHome, 'assets/cup26/coach.webp');
+  assert.equal(build('zhiyin-8').manager.avatarAway, 'assets/cup26/coach.webp');
 });
 
 test('current injury updates cover Jiang Tianhong and coach Chen Xuan without copying old discipline into eight-a-side', () => {

@@ -22,6 +22,7 @@ const code = [
 
 function fixture() {
   const benchGrid = {
+    dataset: {},
     children: [],
     set innerHTML(value) { this.children = []; },
     appendChild(item) { this.children.push(item); }

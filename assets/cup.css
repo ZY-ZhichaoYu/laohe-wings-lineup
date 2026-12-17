@@ -1,0 +1,206 @@
+/* Match centre. The poster itself keeps its fixed export dimensions. */
+.cup-header {
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  gap: 20px 12px;
+  padding: 28px 40px 32px;
+  isolation: isolate;
+  background-position: center 64%;
+}
+.cup-header::before { background: linear-gradient(100deg,#061e3ff7 5%,#08294ecc 49%,#0a2c4b37 92%); }
+.cup-header .club-heading { align-self: end; }
+.cup-brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+.cup-brand span { color: #ffda88; font-variant-numeric: tabular-nums; letter-spacing: .1em; }
+.cup-header .club-mark { display: block; border-radius: 50%; height: 36px; width: 36px; flex-basis: 36px; }
+.cup-header h1 { margin: 12px 0 8px; font-size: clamp(32px,3.4vw,48px); letter-spacing: .02em; line-height: 1.2; }
+.cup-header p { color: #f6f8ff; font-size: 16px; line-height: 1.65; }
+.cup-header .cup-ground { color: #c1d7ef; font-size: 13px; }
+.cup-actions { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; align-self: start; width: max-content; }
+.cup-actions button, .cup-actions a, #cup-dialog button, #cup-dialog a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 16px;
+  min-height: 44px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.cup-actions button, .cup-actions a { background: #0b315bda; color: white; border: 1px solid #7093b8; }
+.cup-actions a { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 5px; }
+.cup-actions button:first-child { color: #10253e; background: #f5d28a; border-color: #ffe2a6; }
+.cup-actions :is(button, a):hover { color: var(--club-navy); background: #fff; }
+.cup-actions :focus-visible, .readonly-mode #poster [role=button]:focus-visible { outline: 3px solid #ffdb8b; outline-offset: 3px; }
+#cup-deck {
+  position: absolute; z-index: 0; right: 5%; bottom: 0;
+  width: min(46%, 540px); height: 100%;
+  pointer-events: none;
+}
+#cup-deck img {
+  position: absolute; height: 86%; bottom: -9%; left: 6%;
+  aspect-ratio: 3 / 4;
+  border-radius: 4% / 3%;
+  transform: rotate(-12deg);
+  box-shadow: 0 8px 24px #020e25a6;
+}
+#cup-deck img:nth-child(2) { z-index: 1; height: 98%; left: 50%; bottom: -7%; transform: translateX(-50%); }
+#cup-deck img:nth-child(3) { left: auto; right: 6%; transform: rotate(12deg); }
+body[data-workspace="legacy-11"] .cup-header { grid-template-columns: 1fr; }
+.readonly-mode:not([data-workspace="legacy-11"]) #poster :is(.player-card,.bench-item) { cursor: zoom-in; touch-action: auto; }
+.control-panel .kit-btn::before { content: ""; height: 10px; width: 10px; border-radius: 50%; background: #c44439; }
+.control-panel .kit-btn[data-kit="away"]::before { background: #1559a6; }
+.cup-team-info { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+.cup-team-info strong { color: #f6d28b; font-size: 22px; }
+.cup-team-info p { margin-top: 6px; font-size: 14px; color: #d9ebfd; }
+.cup-local-notice { padding: 12px; margin: 12px 0; background: #fff3d8; color: #714909; line-height: 1.7; font-size: 14px; }
+.cup-local-notice a { color: var(--club-blue); display: inline-block; font-weight: 700; text-underline-offset: 3px; }
+.cup-qr { width: 124px; height: 124px; padding: 12px; background: white; border-radius: 6px; }
+.cup-qr img, .cup-qr canvas { width: 100px; height: 100px; }
+body:not([data-workspace="legacy-11"]) .bench-grid[data-count="7"] { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 8px; }
+body:not([data-workspace="legacy-11"]) .bench-grid[data-count="10"] { grid-template-columns: repeat(5,minmax(0,1fr)); }
+body:not([data-workspace="legacy-11"]) .bench-item { justify-content: flex-start; }
+body:not([data-workspace="legacy-11"]) .bench-avatar { height: 96px; }
+#cup-dialog button:disabled[data-result="right"] { color: #085138; background: #d4f4e6; border-color: #308163; }
+#cup-dialog button:disabled[data-result="wrong"] { color: #8b2621; background: #ffe5df; border-color: #bb534d; }
+body:has(#cup-dialog[open]) { overflow: hidden; }
+#cup-dialog {
+  background: var(--club-paper);
+  color: var(--club-ink);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  width: min(880px, 96vw);
+  max-width: none;
+  max-height: 94vh;
+  max-height: 94dvh;
+  text-align: left;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 12px 70px #020e254d;
+  overflow: hidden;
+}
+#cup-dialog[open] { display: flex; flex-direction: column; }
+#cup-dialog::backdrop { background: #03172dda; }
+#cup-dialog[data-view=card] { width: min(720px,96vw); }
+#cup-dialog:is([data-view=quiz],[data-view=result],[data-view=poster]) { width: min(480px,96vw); }
+.cup-bar, .cup-filter, .cup-progress, .cup-steps, .cup-links, .cup-buttons, .cup-profile {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.cup-bar { flex: none; min-height: 60px; background: var(--club-navy); color: white; padding: 8px 12px 8px 20px; }
+.cup-bar h2 { font-size: 18px; line-height: 1.4; font-weight: 750; outline: none; }
+#cup-body { padding: 16px 20px 20px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#cup-dialog button, #cup-dialog a, .cup-copy, .cup-search { color: var(--club-navy); background: white; border: 1px solid #becfe1; }
+#cup-dialog button:disabled { cursor: default; color: #4d6477; background: #eaf0f6; }
+#cup-dialog button[aria-pressed=true], #cup-dialog .cup-primary { color: #fff; background: var(--club-blue); border-color: var(--club-blue); }
+#cup-dialog #cup-close { color: white; background: transparent; border-color: #728ba3; }
+#cup-dialog :is(button, a):not(:disabled):hover { background: #dbeafb; color: var(--club-navy); border-color: #7196bd; }
+#cup-dialog #cup-close:hover { background: #274c75; }
+#cup-dialog :is(button,a,input):focus-visible { outline: 3px solid #0d70d1; outline-offset: 2px; }
+#cup-dialog #cup-close:focus-visible { outline-color: #f5d28a; }
+.cup-copy, .cup-search { display: block; font: inherit; font-size: 16px; padding: 12px; border-radius: 8px; width: 100%; margin-top: 12px; }
+.cup-search::placeholder { color: #536b83; }
+.cup-filter { font-size: 15px; }
+#cup-dialog .cup-filter a { color: var(--club-blue); background: transparent; padding: 4px; border: none; text-decoration: underline; text-underline-offset: 4px; }
+.cup-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px 12px; margin-top: 20px; }
+#cup-dialog .cup-tile { flex-direction: column; padding: 0 0 8px; gap: 8px; border: 0; box-shadow: 0 2px 5px #102f5912; }
+.cup-thumb,.cup-empty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; display: block; }
+.cup-empty { display: grid; place-items: center; background: #d8e4f0; }
+.cup-tile b { color: #1559a6; padding-right: 4px; }
+.cup-tile em { display: inline-block; font-style: normal; font-size: 11px; padding: 2px 4px; background: #fff0c7; color: #784000; border-radius: 4px; margin-left: 4px; }
+.cup-detail { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 24px; }
+.cup-picture, .cup-print { display: grid; place-items: center; color: white; border-radius: 10px; background: #081d37; min-height: 120px; }
+.cup-full { max-width: 100%; max-height: 58vh; max-height: 58dvh; border-radius: 8px; display: block; object-fit: contain; }
+.cup-profile { justify-content: start; gap: 12px; margin-bottom: 8px; color: var(--club-navy); }
+.cup-profile h3 { font-size: 28px; overflow-wrap: anywhere; }
+.cup-profile b { font-size: 36px; color: var(--club-blue); }
+.cup-caption p, .cup-credits, .cup-score p { color: #4d6379; font-size: 14px; line-height: 1.6; }
+.cup-buttons, .cup-links, .cup-steps, .cup-credits { margin-top: 12px; }
+.cup-buttons > *, .cup-links > *, .cup-steps > * { flex: 1; }
+.cup-steps { padding-top: 16px; border-top: 1px solid #ccdce8; }
+.cup-credits { text-align: center; font-size: 13px; }
+.cup-editions { margin-top: 12px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+#cup-dialog .cup-editions button { padding: 6px 2px; font-size: 13px; }
+.cup-print { background: transparent; }
+.cup-print .cup-full { max-height: 58vh; max-height: min(58dvh, 760px); }
+.cup-progress { font-size: 14px; color: var(--club-blue); }
+.cup-question { width: min(60%, 27vh, 212px); width: min(60%, 27dvh, 212px); margin: 12px auto; }
+#cup-dialog[data-view=quiz], #cup-dialog[data-view=result] { text-align: center; }
+.cup-options { margin-top: 16px; gap: 8px; display: grid; grid-template-columns: 1fr 1fr; }
+#cup-dialog .cup-options button { font-size: 16px; }
+.cup-feedback:not(:empty) { font-size: 15px; font-weight: 700; margin: 12px 0; }
+.cup-next { width: 100%; }
+.cup-score { padding: 16px 0; }
+.cup-score .ui-icon { width: 44px; height: 44px; color: #a06b0d; }
+.cup-score strong { display: block; font-size: 48px; color: var(--club-navy); margin: 4px 0 12px; }
+.cup-score p { margin-top: 4px; }
+.cup-missed { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.cup-missed > div { width: 28%; font-size: 13px; }
+.cup-missed img { margin-bottom: 4px; }
+@media(max-width:1219px) {
+  .cup-header { padding: 24px; }
+  #cup-deck { width: 43%; right: 2%; }
+  #cup-deck img { height: 68%; bottom: 8%; left: 0; }
+  #cup-deck img:nth-child(3) { right: 0; }
+  #cup-deck img:nth-child(2) { height: 84%; bottom: 5%; }
+  .cup-actions a { background: #08264a; }
+  .app-layout .poster-stage { grid-row: 1; }
+}
+@media(max-width:820px) {
+  .cup-header { padding: 16px; gap: 12px 0; grid-template-columns: 1fr; min-height: 0; }
+  .cup-header .club-mark { height: 28px; width: 28px; flex-basis: 28px; }
+  .cup-header h1 { font-size: 26px; margin: 8px 0 4px; }
+  .cup-header .cup-brand { font-size: 14px; gap: 8px; }
+  .cup-header p, .cup-header .cup-ground { font-size: 12px; }
+  .cup-actions { width: 100%; }
+  .cup-actions button { flex: 1; padding: 8px 4px; font-size: 14px; }
+  .cup-actions .club-community-link { display: none; }
+  .cup-header #cup-deck { right: 2%; bottom: 68px; height: calc(100% - 80px); width: min(40%,230px); }
+  #cup-deck img { height: min(86%, 16vw); bottom: 12%; left: 0; }
+  #cup-deck img:nth-child(2) { height: 100%; bottom: 0; }
+  #cup-deck img:nth-child(3) { right: 0; }
+  .cup-header #cup-deck img:nth-child(2) { height: min(100%, 20vw); bottom: 6%; }
+  .team-overview { align-items: center; }
+  .team-overview-links { gap: 0 12px; justify-content: flex-end; }
+  .cup-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:600px) {
+  .cup-brand { gap: 6px; }
+  #cup-body { padding: 12px; }
+  .cup-bar { min-height: 52px; padding: 4px 8px 4px 12px; }
+  .cup-bar h2 { font-size: 16px; }
+  .cup-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 8px; }
+  #cup-dialog .cup-tile { font-size: 13px; }
+  .cup-tile em { font-size: 10px; margin-left: 2px; padding-inline: 2px; }
+  .cup-detail { display: block; }
+  .cup-profile { margin: 8px 0 0; justify-content: center; }
+  .cup-profile b { font-size: 26px; }
+  .cup-profile h3 { font-size: 22px; }
+  .cup-caption { text-align: center; }
+  .cup-picture { background: transparent; color: var(--club-muted); }
+  .cup-picture img { max-height: 45vh; max-height: 45dvh; }
+  .cup-steps { margin-top: 8px; padding-top: 8px; }
+  #cup-dialog button, #cup-dialog a { padding: 8px; }
+  .cup-filter { font-size: 14px; }
+  .team-overview-links { flex-direction: column; align-items: flex-end; gap: 0; }
+}
+@media(max-width:380px) {
+  .cup-header { padding: 12px; }
+  .cup-header h1 { font-size: 23px; }
+  .cup-header p, .cup-header .cup-ground { font-size: 11px; }
+  .cup-header #cup-deck { right: 2%; bottom: 64px; height: calc(100% - 80px); width: 35%; }
+  .cup-header #cup-deck img:nth-child(2) { height: 100%; bottom: 0; }
+  #cup-deck img:not(:nth-child(2)) { display: none; }
+  .cup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #cup-dialog .cup-editions button { font-size: 12px; }
+  .team-overview h2 { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cup-dialog *, .cup-actions * { transition: none; }
+}
