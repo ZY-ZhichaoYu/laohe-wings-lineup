@@ -117,7 +117,11 @@
       const matches = byName.get(cleanName(member.name)) || [];
       // Only compare numbers AFTER matching the person's name. This also picks
       // the existing #1 Wu You portrait instead of his historical #90 card.
-      const source = matches.find(item => String(item.num) === String(member.num)) || matches[0] || {};
+      const original = matches.find(item => String(item.num) === String(member.num)) || matches[0] || {};
+      // A tournament card can replace just one kit, keeping the other kit and positions.
+      const cupCard = (master.competitionPlayers || []).find(item =>
+        cleanName(item.name) === cleanName(member.name) && String(item.num) === String(member.num));
+      const source = { ...original, ...cupCard };
       return {
         ...clone(source), id: playerId(member.name), playerId: playerId(member.name),
         num: member.num, name: member.name, pos: '', role: '',
@@ -137,17 +141,26 @@
     const bench = players.filter(player => !chosen.includes(player.num));
     const staff = [master.manager, master.coach, ...sources].filter(Boolean);
     const managerSource = staff.find(person => cleanName(person.name) === cleanName(selected.manager)) || {};
+    const isCoach = selected.id === 'zhiyin-8';
+    const coachCard = isCoach && master.cupFinal?.coach;
     const intros = {};
     [...players.map(player => player.name), selected.manager].forEach(name => {
       if (master.intros && typeof master.intros[name] === 'string') intros[name] = master.intros[name];
     });
+    if (isCoach) {
+      intros[selected.manager] = '老和山只因教练，和队员一起为老和山之翼加油。';
+      intros['王开来'] = '37 号，本届星辰杯代表老和山只因出战。';
+    } else {
+      intros['黄焜宇'] = '84 号，本届星辰杯为老和山之翼把守球门。';
+    }
     return {
       starters, bench,
       coach: { ...(clone(master.coach || {})), show: false },
       manager: {
         ...clone(managerSource), show: true, name: selected.manager, num: '·',
-        posLabel: 'MGR', role: '领队', avatar: managerSource.avatar || '',
-        avatarHome: managerSource.avatarHome || '', avatarAway: managerSource.avatarAway || ''
+        posLabel: isCoach ? 'COACH' : 'MGR', role: isCoach ? '教练' : '领队',
+        avatar: managerSource.avatar || '',
+        avatarHome: coachCard || managerSource.avatarHome || '', avatarAway: coachCard || managerSource.avatarAway || ''
       },
       team: { ...clone(master.team || {}), name: selected.name },
       legends: [], alumni: clone(master.alumni || []), intros,

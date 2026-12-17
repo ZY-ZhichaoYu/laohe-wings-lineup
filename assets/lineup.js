@@ -469,6 +469,14 @@ function updateEditMode() {
   });
   document.querySelectorAll('.player-card, [data-swap-value]').forEach(card => {
     card.draggable = unlocked;
+    if (PLAYER_COUNT !== 8 || !card.matches('.player-card, .bench-item')) return;
+    if (unlocked) {
+      for (const attr of ['role', 'aria-label', 'tabindex']) card.removeAttribute(attr);
+    } else {
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+      card.setAttribute('aria-label', '查看球员卡 ' + card.querySelector('.player-name, .bench-name').textContent);
+    }
   });
   if (!unlocked) {
     document.querySelectorAll('.photo-manager input, .photo-manager select, .photo-manager button').forEach(el => {
@@ -2373,6 +2381,7 @@ function renderBench() {
     return Number.isFinite(na) ? -1 : Number.isFinite(nb) ? 1 : 0;
   });
   benchGrid.innerHTML = '';
+  benchGrid.dataset.count = String(sortedBench.length);
   sortedBench.forEach(({ player, index }) => {
     const avatar = getCurrentAvatar(player);
     const fallbackAvatar = getDefaultPlayerAvatar(player);
@@ -2409,7 +2418,7 @@ function renderStaffSection() {
   section.innerHTML = '';
   const title = document.createElement('div');
   title.className = 'staff-section-title';
-  title.textContent = '▌ 教练与领队 · COACH & MANAGER';
+  title.textContent = PLAYER_COUNT === 8 ? '▌ 球队信息' : '▌ 教练与领队 · COACH & MANAGER';
   section.appendChild(title);
   const grid = document.createElement('div');
   grid.className = 'staff-grid';
@@ -2438,6 +2447,7 @@ function renderStaffSection() {
     }
     grid.appendChild(item);
   });
+  if (PLAYER_COUNT === 8 && staff.length === 1) appendCupInfo(grid);
   section.appendChild(grid);
 }
 
@@ -4297,7 +4307,7 @@ function renderDrawCard(player) {
       ? `${player.role || '教练与领队'} · 紫卡`
       : isUnbelievable
         ? `${player.role || '隐藏人物'} · UNBELIEVABLE`
-        : (player.role || player.pos || '老和山之翼');
+        : (player.role || player.pos || ACTIVE_PROFILE.name);
   drawCard.innerHTML = `
     <div class="draw-avatar">
       ${avatar ? renderImageTag('', avatar, '', player.name) : fallbackAvatar}
@@ -4908,6 +4918,7 @@ async function init() {
     }
   }
   renderPresetSelect(initialState ? '' : DEFAULT_PRESET_NAME);
+  openRequestedCupView();
   startCloudWatch();
 }
 

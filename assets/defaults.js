@@ -4,7 +4,7 @@
   else root.LaoheDefaults = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const revision = 6;
+  const revision = 7;
   // Exact bundled files only. Custom uploads and intentionally cleared photos
   // are never treated as assets that the application may replace.
   const photoUpdates = {
@@ -61,6 +61,26 @@
         if (update[kit].includes(player[field])) {
           player[field] = update[kit][0].replace('.png', `-v${update.version}.png`);
         }
+      }
+    }
+    // v7 only touches the eight-a-side bundles. The new players' previously
+    // empty fields inherit their cards in mergeSavedPhotoFields on read.
+    if (profile.id === 'wings-8') {
+      const original = seed.starters.find(p => p.name === '汪昌强');
+      for (const player of players) {
+        if (original?.avatarAway && player.name === original.name && (!player.id || player.id === original.id) &&
+            player.useDefaultPhotos !== false && player.avatarAway === 'assets/players/77-汪昌强-away.png') {
+          player.avatarAway = original.avatarAway;
+        }
+      }
+    }
+    const staff = next.managerData;
+    if (profile.id === 'zhiyin-8' && staff?.name === '孟红历' && seed.manager?.name === staff.name) {
+      if (staff.role === '领队') staff.role = seed.manager.role;
+      if (staff.posLabel === 'MGR') staff.posLabel = seed.manager.posLabel;
+      if (staff.useDefaultPhotos !== false) {
+        if (staff.avatarHome === 'assets/players/25-孟红历-home.png') staff.avatarHome = seed.manager.avatarHome;
+        if (staff.avatarAway === 'assets/players/25-孟红历-away.png') staff.avatarAway = seed.manager.avatarAway;
       }
     }
     const oldOrder = profile.id === 'wings-8' ? [18, 28, 31, 20, 77, 4, 8, 84] : [10, 15, 2, 5, 39, 24, 88, 1];

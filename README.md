@@ -1,18 +1,27 @@
 # 老和山阵容工作台
 
-面向老和山两支球队的排阵、名单与照片管理网页。本版新增 2026 浙大星辰杯双队 8 人制，并保留原 11 人制工作区。
+2026 浙大星辰杯决赛在浙江大学紫金港校区银泉足球场举行。老和山之翼出战，老和山只因助威。两支球队共有 33 名报名球员，四款决赛海报另含领队许俊秋、教练孟红历和随队成员陈炫。
+
+[之翼阵容](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8) · [只因阵容](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=zhiyin-8) · [GitHub Pages](https://zy-zhichaoyu.github.io/laohe-wings-lineup/)
+
+- 球员图鉴可按姓名或号码搜索。只读时点首发或替补也能放大，左右滑动或按方向键翻卡，支持查看红蓝两套球衣、保存图片和复制单卡链接。
+- 猜队友每轮随机抽取本队 5 名球员，答完可复习错题、复制战绩。最佳成绩分队存于本机，不写入云端。
+- 全队海报收录航空版画、银泉冬阳、雨夜球场、西湖冬韵四款 36 人图，网站提供 1440 × 2560 WebP。阵容导出仍是 PNG，正式站和 Pages 的八人制单名工作人员版面附本队图鉴二维码。
+- 报名、MVP 和评价请用腾讯云正式站。GitHub Pages 为静态体验版，互动数据只保存在当前浏览器。
 
 本地检查和线上部署分别验收。部署完成后应核对网站根目录的 `release.json`、实际页面和云函数行为，确认访问的是本次版本。
 
 ## 队伍与比赛形式
 
-| 入口参数 | 队伍 | 比赛形式 | 名单人数 | 有照片 / 待补 |
+| 入口参数 | 队伍 | 比赛形式 | 名单人数 | 蓝卡 / 红卡 |
 | --- | --- | --- | ---: | ---: |
-| `?team=wings-8`（默认） | 老和山之翼 | 8 人制 | 15 | 10 / 5 |
-| `?team=zhiyin-8` | 老和山只因 | 8 人制 | 18 | 13 / 5 |
+| `?team=wings-8`（默认） | 老和山之翼 | 8 人制 | 15 | 15 / 10 |
+| `?team=zhiyin-8` | 老和山只因 | 8 人制 | 18 | 18 / 13 |
 | `?team=legacy-11` | 原老和山之翼 | 11 人制 | 沿用旧名单 | 沿用旧资料 |
 
-两支 8 人制球队合计 33 名球员，其中 23 人已有照片，10 人保留待补占位。照片按人物姓名及稳定人物 ID 匹配，球衣号码属于本届名单：新 9、14、41 号不会误用旧同号码球员照片。王开来和黄焜宇可复用旧传奇卡中的照片。仅参加本届赛事的新球员素材放在 `data/players.json` 的 `competitionPlayers` 中，不加入历史十一人制名单。
+两队 33 张蓝卡齐全。初始红卡 23 张，之翼的田子玉、范小睿、徐潇、徐粟一、黎兆荣和只因的徐正昊、孙一凡、梁之恒、王宇畅、张宏飞还缺红卡。缺红卡时不借用蓝卡。汪昌强的新版蓝卡只用于本届八人制，十一人制继续使用旧卡。
+
+本届单独的照片放在 `data/players.json` 的 `competitionPlayers` 中。按姓名和本届号码匹配，避免复用号码时串人。修订 7 只更新八人制中确切的旧版 77 号默认照片和二队教练的旧内置照片。先前未配置的蓝卡读取新默认值。用户上传和明确清除的照片均保留，无需重写数据库。
 
 赖飞扬照片已从项目原素材 `Photos/Formal/47lfy_red.png`、`Photos/Formal/47lfy_blue.png` 原样复制为 [`47-赖飞扬-home.png`](assets/players/47-赖飞扬-home.png) 和 [`47-赖飞扬-away.png`](assets/players/47-赖飞扬-away.png)，保留原素材，并核对复制前后的 SHA-256 一致。
 
@@ -20,7 +29,7 @@
 
 页面底部新增“球队记忆”，收录毕业队员金世纪（老 9 号）的主客场旧卡和王泊乔（老 10 号）的原始校园照片。资料独立于当前比赛名单、抽卡与比赛海报，按人物身份保存，号码可由新队员接续使用。历史十一人制阵容仍保留当时的名单。
 
-之翼队长为张子冲，领队为许俊秋；只因队长为程志伟，领队资料暂使用现有的孟红历。名单图片中的个别易混字仍可由队务人员在编辑界面核对修正。
+之翼队长为张子冲，领队为许俊秋；只因队长为程志伟，教练为孟红历。沿用已有的工作人员数据字段以兼容旧存档。
 
 8 人制提供 **2-3-2、3-2-2、3-3-1**，均为 7 名场上球员加 1 名门将。默认阵型与首发依据用户提供的两张排阵截图：
 
@@ -35,7 +44,7 @@
 
 1. 在顶部选择队伍；各队独立保存阵容、预设、草稿和云端互动。
 2. 点击“编辑本机草稿”或在线输入管理员口令解锁，选择阵型，通过拖动或换人选择框安排首发与替补。
-3. 在“完整名单与照片”查看缺照球员，点击“补充球员照片”，进入球员管理上传主、客场照片。
+3. 在“完整名单与照片”查看缺照球员，点击“管理球员照片”，进入球员管理上传主、客场照片。
 4. 本机修改会保存为草稿。要同步给队员，必须显式点击“发布到云端”；切换阵型、换人、编辑文字不会自动发布。
 5. 可导出 PNG 海报及 JSON 备份，保留原有预设、报名、MVP、评价、回复与抽卡入口。
 
@@ -68,6 +77,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
+- 新版素材在 `media/cup26/` 以 Base64 保存。运行 `npm start`、`npm run check`、`npm test` 或 `npm run build` 会自动校验并解包到 `assets/cup26/`。发布目录只包含解码后的 WebP，编码副本和新队员制卡前的个人照片不会随站点发布。直接打开源码 HTML 前先执行 `node scripts/prepare-cup.cjs`。
 - `check` 检查前端 JavaScript 语法及球员数据生成副本的一致性。
 - `test` 运行名单与照片映射、换人后刷新、云同步状态、云函数权限与事务等回归测试。
 - `build` 使用 Python 3.10+ 和 Pillow 为内置球员照片生成 WebP 缩略图，将缩略图、海报导出所用的原图和页面依赖写入 `dist/`。运行 `npm.cmd start` 后打开 `http://127.0.0.1:8765/dist/index.html` 可检查发布版本。
@@ -84,6 +94,7 @@ npm.cmd run build
 | --- | --- |
 | `index.html` | 页面结构与第三方脚本入口 |
 | `assets/lineup.js` | 排阵、草稿、云同步、互动与导出 |
+| `assets/cup.js`、`assets/cup.css` | 球员图鉴、猜队友、海报和图鉴二维码 |
 | `assets/app-ui.js` | 队伍导航、管理入口、名单概览 |
 | `assets/competition.js` | 本届双队名单、身份映射、8 人制阵型 |
 | `assets/defaults.js` | 默认阵容升级、恢复排阵及一次性伤停迁移 |
@@ -119,6 +130,6 @@ npm.cmd run build
 
 ## English overview
 
-A lightweight lineup workspace for two eight-a-side teams, with the original eleven-a-side squad retained. Each team has separate local drafts and cloud documents. Default lineups follow the user's supplied screenshots: Wings uses 3-2-2 and Zhiyin uses 3-3-1. Existing portraits are matched by identity; 23 players have photos and 10 retain empty placeholders. Later edits remain local drafts until explicitly published.
+A lightweight lineup workspace for two eight-a-side teams, with the original eleven-a-side squad retained. Each team has separate local drafts and cloud documents. Default lineups follow the user's supplied screenshots: Wings uses 3-2-2 and Zhiyin uses 3-3-1. All 33 players have blue cards. 23 also have red cards. The finals gallery, player album and five-question teammate quiz are available without an account. Later edits remain local drafts until explicitly published.
 
 Use Node.js 20+ for the site and Python 3.10+ with `pip install -r scripts/requirements-build.txt` for the release build. Run `npm.cmd start`, `npm.cmd run check`, `npm.cmd test`, and `npm.cmd run build`. Upload the contents of `dist/` to static hosting and deploy the complete cloud-function directory separately. Cloud deployment and real-device behavior require their own acceptance checks; passing local tests does not prove production readiness.
