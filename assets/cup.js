@@ -121,20 +121,45 @@ function setupCup() {
     });
     return btn;
   }
-  function download(src, name) {
+  function download(src, name, image) {
     const a = document.createElement('a');
-    a.href = src;
     a.download = name;
     a.textContent = '保存图片';
     a.className = 'cup-primary';
+    const source = window.LaoheSourcePhotos;
+    if (source?.matches(src)) {
+      const prepare = async () => {
+        a.textContent = '正在载入原图';
+        a.setAttribute('aria-busy', 'true');
+        a.removeAttribute('href');
+        try {
+          const photo = await source.load(src);
+          image.src = photo.url;
+          a.href = photo.url;
+          a.textContent = '保存图片';
+          a.onclick = null;
+        } catch {
+          a.textContent = '重试加载原图';
+          a.href = '#';
+          a.onclick = e => { e.preventDefault(); prepare(); };
+        } finally {
+          a.removeAttribute('aria-busy');
+        }
+      };
+      prepare();
+    } else a.href = src;
     return a;
   }
   function fullImage(src, alt) {
     const img = new Image();
     img.alt = alt;
-    img.src = src;
     img.className = 'cup-full';
     img.decoding = 'async';
+    const source = window.LaoheSourcePhotos;
+    if (source?.matches(src)) {
+      const preview = getPortraitPreview(src);
+      if (preview) img.src = preview;
+    } else img.src = src;
     return img;
   }
 
@@ -204,7 +229,7 @@ function setupCup() {
     }
     const actions = body.querySelector('.cup-links');
     if (src && /^assets\/.+\.(?:webp|jpe?g|png)$/i.test(src)) {
-      actions.append(download(src, `${p.num}-${p.name}-${kit === 'away' ? '蓝卡' : '红卡'}.${src.split('.').pop()}`));
+      actions.append(download(src, `${p.num}-${p.name}-${kit === 'away' ? '蓝卡' : '红卡'}.${src.split('.').pop()}`, picture.firstElementChild));
     }
     actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.num)));
     step = delta => detail(players[(index + delta + players.length) % players.length].id, kit);
@@ -225,7 +250,7 @@ function setupCup() {
       btn.setAttribute('aria-pressed', String(index === i));
       body.querySelector('.cup-editions').append(btn);
     });
-    body.querySelector('.cup-links').append(download(poster.src, `星辰杯决赛-${poster.name}.webp`),
+    body.querySelector('.cup-links').append(download(poster.src, `星辰杯决赛-${poster.name}.webp`, body.querySelector('.cup-full')),
       copyButton('复制海报链接', link('poster', index + 1)));
     step = delta => posterView((index + delta + posters.length) % posters.length);
   }

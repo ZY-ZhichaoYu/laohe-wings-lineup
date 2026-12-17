@@ -1,6 +1,6 @@
 'use strict';
-// The GitHub text transport stores cup artwork as base64. Only decoded WebPs
-// are served. Refuse to clobber edits or follow links in generated output.
+// The source archive stores cup artwork as base64. Production builds serve
+// decoded WebPs. Refuse to clobber edits or follow links in generated output.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
