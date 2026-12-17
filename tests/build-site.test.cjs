@@ -57,6 +57,22 @@ test('each build fingerprints scripts and styles and records the exact public by
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,'dist/release.json'),'utf8')).sourceCommit,'next-source');
 });
 
+test('built Pages and CloudBase use fingerprinted scripts without the branch-only media helpers', t => {
+  const { root, put } = fixture(t);
+  put('assets/cup.js', 'window.cup = true;');
+  put('assets/lineup.js', 'window.lineup = true;');
+  const tags = fs.readFileSync(path.resolve(__dirname, '../index.html'),'utf8').split(/\r?\n/)
+    .filter(line => /data-source-only|assets\/(lineup|cup)\.js/.test(line));
+  assert.equal(tags.length, 4);
+  put('index.html', tags.join('\r\n')+'\r\n');
+  const release = buildSite(root);
+  const html = fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
+  assert.doesNotMatch(html, /media\/|source=/);
+  assert.match(html, /cup\.js\?v=[a-f0-9]{12}/);
+  assert.match(html, /lineup\.js\?v=[a-f0-9]{12}/);
+  assert.ok(release.files.every(f => !f.path.startsWith('media/')));
+});
+
 test('a missing referenced image fails before replacing the previously valid public build', t => {
   const { root, put } = fixture(t);
   buildSite(root);

@@ -1797,6 +1797,11 @@ function handleImageError(event) {
   if (image.dataset.portraitOriginal) {
     const original = image.dataset.portraitOriginal;
     delete image.dataset.portraitOriginal;
+    const source = window.LaoheSourcePhotos;
+    if (source?.matches(original)) {
+      source.load(original).then(photo => { image.src = photo.url; }).catch(() => applyImageFallback(image));
+      return;
+    }
     image.src = original;
     return;
   }
@@ -4698,6 +4703,8 @@ async function proxyImageAsDataUrl(source, options = {}) {
 
 async function getExportSafeImageSource(source) {
   if (!source) return '';
+  const images = window.LaoheSourcePhotos;
+  if (images?.matches(source)) return (await images.load(source)).dataUrl;
   const resolved = new URL(source, location.href);
   if (resolved.protocol === 'data:' || resolved.protocol === 'blob:') return source;
   if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return source;

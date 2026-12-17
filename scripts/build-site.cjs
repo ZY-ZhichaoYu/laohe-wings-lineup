@@ -80,6 +80,10 @@ function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
   const out = path.resolve(root, 'dist');
   if (path.dirname(out) !== root || path.basename(out) !== 'dist' || (fs.existsSync(out) && fs.lstatSync(out).isSymbolicLink())) throw new Error('Refusing to replace an unexpected build directory');
   let html = files.get('index.html').toString('utf8');
+  // Direct branch hosting needs portable artwork. The built site already has
+  // native WebPs and its own content-hashed preview map.
+  html = html.replace(/^<script src="\.\/media\/[^"]+" data-source-only><\/script>\r?\n/gm, '')
+    .replace(/(\.\/assets\/(?:cup|lineup)\.js)\?source=\d+(")/g, '$1$2');
   html = html.replace(/((?:src|href)=["'])(\.\/(?:assets\/[^"']+\.(?:js|css)|cloudbase-config\.js))(["'])/g,
     (match, before, url, after) => `${before}${url}?v=${digest(files.get(url.slice(2))).slice(0, 12)}${after}`);
   files.set('index.html', Buffer.from(html));
