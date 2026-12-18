@@ -23,11 +23,34 @@ const MAX_ATTENDANCE_RECORDS = 200;
 const MAX_MVP_VOTES = 400;
 const ATTENDANCE_STATUS_SET = new Set(['in', 'out', 'maybe']);
 const REVIEW_IP_HASH_SALT = process.env.REVIEW_IP_HASH_SALT || 'laohe-wings-review';
-const FUNCTION_VERSION = '20261210-member-photos';
+const FUNCTION_VERSION = '20261218-edit-variants';
 
 // 编辑秘钥：只从环境变量读取，绝不硬编码进代码/前端。
 // 未配置时，所有"需授权写入"（全量发布 publishLineup、队内身份 team_edit 评论）一律拒绝（fail-closed）。
 const EDIT_SECRET = String(process.env.EDIT_SECRET || '');
+
+// Only operator-selected pairs of Han characters are interchangeable. A missing,
+// malformed or overlapping list keeps exact comparison for the entire token.
+function editCharacterMap(value) {
+  const map = new Map();
+  if (!value) return map;
+  for (const pair of value.split(',')) {
+    if (!/^[\u4e00-\u9fff]{2}$/.test(pair)) return new Map();
+    const [standard, alternate] = pair;
+    if (standard === alternate || map.has(standard) || map.has(alternate)) return new Map();
+    map.set(standard, standard);
+    map.set(alternate, standard);
+  }
+  return map;
+}
+const editCharacters = editCharacterMap(process.env.EDIT_HAN_PAIRS);
+function editSpelling(value) {
+  return editCharacters.size
+    ? value.replace(/[\u4e00-\u9fff]/g, c => editCharacters.get(c) || c)
+    : value;
+}
+// Keep EDIT_SECRET intact for signing and validating personal photo links.
+const editComparison = editSpelling(EDIT_SECRET);
 
 function timingSafeEqualStr(a, b) {
   const bufA = Buffer.from(String(a || ''), 'utf8');
@@ -40,11 +63,11 @@ function timingSafeEqualStr(a, b) {
   }
 }
 
-// 授权判定：请求携带的 editToken 必须与服务端 EDIT_SECRET 完全一致。
-// EDIT_SECRET 未配置 => 视为未授权（不放行任何需授权写入）。
+// Unlock and all authenticated writes share the same comparison.
 function hasValidEditSecret(input = {}) {
-  if (!EDIT_SECRET) return false;
-  return timingSafeEqualStr(input && input.editToken, EDIT_SECRET);
+  const token = input?.editToken;
+  if (!EDIT_SECRET || typeof token !== 'string' || token.length !== EDIT_SECRET.length) return false;
+  return timingSafeEqualStr(editSpelling(token), editComparison);
 }
 
 // Resolve only IPv4 and validate the actual address used to connect. IP literals
