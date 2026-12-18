@@ -1,9 +1,12 @@
 page{
-  color:#112f4a;background:#f4f5f2;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#112f4a;background:#f4f5f2;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   font-size:28rpx;line-height:1.55;-webkit-font-smoothing:antialiased
 }
 view,button,input,textarea,image,picker{box-sizing:border-box}
 button{line-height:1.4;display:flex;justify-content:center;align-items:center;text-align:center;min-height:84rpx;margin:0;padding:16rpx 26rpx;font-size:28rpx;border-radius:14rpx;background:#e8eff5;color:#153e68;font-weight:600}
+/* WeChat v2 supplies a fixed width and auto margins for unsized buttons. */
+page .screen button{width:auto;margin:0;max-width:100%}
+.screen .mini-link,.screen .minor{flex-shrink:0;min-width:82rpx}
 button::after{border:0}
 button[disabled]{opacity:.57}
 button.button-hover{opacity:.78}
@@ -21,7 +24,7 @@ button.button-hover{opacity:.78}
 .kicker{color:#f6cf82;font-size:22rpx;font-weight:700;letter-spacing:4rpx}
 .strong{font-weight:700}
 .center{text-align:center}
-.num{font-variant-numeric:tabular-nums;font-family:Arial,sans-serif;font-weight:800}
+.num{font-variant-numeric:tabular-nums;font-family:"DIN Alternate","Segoe UI",sans-serif;font-weight:800}
 .hero{position:relative;overflow:hidden;padding:32rpx 30rpx;border-radius:24rpx;color:white;background:linear-gradient(116deg,#102d4c 44%,#18558b)}
 .hero .heading{font-size:46rpx;letter-spacing:1rpx}
 .hero .note{color:#d9e7f1}

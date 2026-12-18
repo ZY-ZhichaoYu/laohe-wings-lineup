@@ -5,7 +5,7 @@
 .select-card .num{font-size:30rpx;color:#f7d893}
 .photo{margin:14rpx auto 0;width:100%;height:330rpx;border-radius:12rpx}
 .player{font-size:32rpx;font-weight:700;margin:8rpx auto 2rpx}
-.moniker{font-family:Arial,sans-serif;font-size:24rpx;font-weight:600;color:#ffdb94}
+.moniker{font-size:24rpx;font-weight:600;color:#ffdb94}
 .vs,.score{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 .vs{border-radius:50%;color:#143356;background:#f5cf83;width:70rpx;height:70rpx;line-height:70rpx;text-align:center;box-shadow:0 0 0 6rpx #f4f5f2}
 .levels{font-size:22rpx;color:#72551c;line-height:1.75}
