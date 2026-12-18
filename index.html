@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#102f59">
 <title>老和山足球 · 2026 浙大星辰杯决赛</title>
-<meta name="description" content="老和山之翼出战，老和山只因助威。查看星辰杯两队阵容和 33 张球员蓝卡，猜队友、收藏决赛海报、报名和投票。">
+<meta name="description" content="老和山之翼出战，老和山只因助威。从 33 名队员里选两人踢点球，挑战闪电扑救、猜队友，查看球员卡和决赛海报。">
 <link rel="icon" href="./assets/team/logo-home.jpg">
 <script src="./cloudbase-config.js"></script>
 <link rel="stylesheet" href="./assets/lineup.css">
 <link rel="stylesheet" href="./assets/app-shell.css">
 <link rel="stylesheet" href="./assets/cup.css">
+<link rel="stylesheet" href="./assets/penalty.css">
 </head>
 <body>
 <header class="club-header cup-header">
@@ -22,12 +23,22 @@
   </div>
   <div id="cup-deck" aria-hidden="true"></div>
   <div class="cup-actions">
+    <button type="button" id="penalty-btn" aria-haspopup="dialog">点球大战</button>
     <button type="button" data-cup="album" hidden>球员图鉴</button>
     <button type="button" data-cup="quiz" hidden>猜队友</button>
     <button type="button" data-cup="poster">全队海报</button>
     <a href="#team-play-tool" class="club-community-link">报名与互动</a>
   </div>
 </header>
+<dialog id="pk" aria-labelledby="pk-title">
+  <div class="pk-bar">
+    <div class="pk-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 6H9l-2-6 5-4Zm0 0V2m5 9 4.5-2M15 17l3 3M9 17l-3 3m1-9L2.5 9"/><path d="M12 7l5 4-2 6H9l-2-6Z" fill="currentColor"/></svg></div>
+    <h2 id="pk-title" tabindex="-1">点球大战</h2>
+    <button type="button" id="pk-sound" aria-pressed="false">音效关</button>
+    <button type="button" id="pk-close" aria-label="关闭点球大战">×</button>
+  </div>
+  <div id="pk-main"></div>
+</dialog>
 <dialog id="cup-dialog" aria-labelledby="cup-heading">
   <div class="cup-bar">
     <h2 id="cup-heading" tabindex="-1"></h2>
@@ -387,6 +398,10 @@
 <script src="./assets/app-ui.js"></script>
 <script src="./assets/cup.js?source=8"></script>
 <script src="./assets/lineup.js?source=8"></script>
+<script src="./assets/penalty.js"></script>
+<script src="./assets/penalty-pitch.js"></script>
+<script src="./assets/penalty-poster.js"></script>
+<script src="./assets/penalty-ui.js"></script>
 
 </body>
 </html>
