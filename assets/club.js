@@ -734,8 +734,37 @@ window.LaoheClub = (() => {
       fallback();
     }
   }
+  // The first render of the roster, attendance and old reviews may add a
+  // screenful above the board, after the shell has already followed the link.
+  // Keep the shared destination first and realign once, only for a reader
+  // who hasn't started interacting with the page in the meantime.
+  function prepareBoardLink() {
+    const {hash,searchParams} = new URL(location.href);
+    const direct = !hash && !searchParams.has('cup') && searchParams.get('edit') !== '1'
+      && ['1','login'].includes(searchParams.get('club'));
+    if (!direct && hash !== '#club-board') return;
+    board.parentElement.prepend(board);
+    document.querySelector('.club-jump').textContent = '去球队看台留言 ↑';
+    const events = ['wheel','touchstart','pointerdown','keydown','hashchange','pagehide'];
+    let moved = false;
+    const stop = () => {
+      moved = true;
+      for (const type of events) window.removeEventListener(type,stop,true);
+    };
+    for (const type of events) window.addEventListener(type,stop,{capture:true,passive:true});
+    return () => requestAnimationFrame(() => {
+      if (moved) return;
+      stop();
+      if (location.hash !== hash || dialog.open || document.hidden) return;
+      const top = board.getBoundingClientRect().top;
+      if (top < 62 || top > 110) board.scrollIntoView({block:'start',behavior:'instant'});
+    });
+  }
+  let alignBoard;
   function setup() {
     team = ACTIVE_PROFILE.id;
+    alignBoard = prepareBoardLink();
+    if (official) composer.innerHTML = '<p role="status">正在连接球队看台…</p>';
     historyReady = true;
     byId('club-season').textContent = teamName(team);
     byId('club-account-btn').addEventListener('click',account);
@@ -782,6 +811,8 @@ window.LaoheClub = (() => {
   }
 
   async function connect() {
+    alignBoard?.();
+    alignBoard = undefined;
     if (!official) { ready = true; return; }
     const params = new URLSearchParams(location.search);
     const login = params.get('club') === 'login' && !params.has('cup') && !params.has('edit') && !location.hash;
