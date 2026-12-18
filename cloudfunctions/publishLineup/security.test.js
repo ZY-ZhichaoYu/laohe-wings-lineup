@@ -56,13 +56,13 @@ function fakeDatabase(initial = {}) {
   };
   return { db, records, directWrites: () => directWrites, setFailCommit: value => { failCommit = value; } };
 }
-function backend(database, editSecret = 'server-test-secret', storage = {}) {
+function backend(database, editSecret = 'server-test-secret', storage = {}, pairs = '') {
   const exports = {};
   const sandbox = {
     require: name => name === '@cloudbase/node-sdk'
       ? { init: () => ({ database: () => database, ...storage }) }
       : name === './security' ? security : require(name),
-    exports, process: { env: { EDIT_SECRET: editSecret } }, Buffer, URL,
+    exports, process: { env: { EDIT_SECRET: editSecret, EDIT_HAN_PAIRS: pairs } }, Buffer, URL,
     setTimeout, clearTimeout, console: { log() {}, warn() {}, error() {} }
   };
   vm.runInNewContext(source, sandbox, { filename: 'publishLineup/index.js' });
@@ -147,6 +147,49 @@ test('cloud file IDs must belong to this environment', () => {
   assert.equal(security.isOwnCloudFileId('cloud://laohe-wings-lineup-d3cz65831519b.bucket/photos/p.png'), true);
   assert.equal(security.isOwnCloudFileId('cloud://another-environment.bucket/photos/p.png'), false);
   assert.equal(security.isOwnCloudFileId('https://example.com/p.png'), false);
+});
+test('configured Han pairs work independently for verification and protected writes', async () => {
+  const fake = fakeDatabase();
+  const main = backend(fake.db, 'A云门7', {}, '云雲,门門');
+  for (const editToken of ['A云门7', 'A雲门7', 'A云門7', 'A雲門7']) {
+    const result = await main({ action: 'verifyEditToken', editToken });
+    assert.equal(result.ok, true);
+    assert.deepEqual(Object.keys(result).sort(), ['configured', 'functionVersion', 'ok']);
+  }
+  assert.equal(Object.keys(fake.records).length, 0);
+  assert.equal((await main(request({ editToken: 'A雲門7' }))).ok, true);
+  assert.equal(JSON.stringify(fake.records).includes('A雲門7'), false);
+});
+test('variant matching never accepts typos, case changes, nonstrings or an unset secret', async () => {
+  const fake = fakeDatabase();
+  const main = backend(fake.db, 'A云门7', {}, '云雲,门門');
+  for (const editToken of ['a云门7', 'A运門7', 'A云門７', 'A门云7', ' A云门7', 'A云门', '', null, ['A云门7'], { value: 'A云门7' }]) {
+    assert.equal((await main({ action: 'verifyEditToken', editToken })).ok, false);
+    assert.equal((await main(request({ editToken }))).code, 'EDIT_SECRET_REQUIRED');
+  }
+  const disabled = backend(fake.db, '', {}, '云雲,门門');
+  assert.equal((await disabled({ action: 'verifyEditToken', editToken: '' })).ok, false);
+  assert.equal(Object.keys(fake.records).length, 0);
+});
+test('missing, malformed or overlapping Han pairs keep exact verification', async () => {
+  for (const pairs of ['', '云雲,', '云雲,门', '云雲,Aa', '云雲,雲门', '云雲,门门']) {
+    const main = backend(fakeDatabase().db, 'A云门7', {}, pairs);
+    assert.equal((await main({ action: 'verifyEditToken', editToken: 'A云门7' })).ok, true);
+    assert.equal((await main({ action: 'verifyEditToken', editToken: 'A雲门7' })).ok, false);
+  }
+});
+test('enabling alternate spellings does not change existing photo signatures', async () => {
+  const board = snapshot();
+  board.squadData.starters[0].id = 'test-player';
+  const fake = fakeDatabase({ 'current-wings-8': { snapshot: board } });
+  const original = backend(fake.db, 'A雲門7');
+  const updated = backend(fake.db, 'A雲門7', {}, '云雲,门門');
+  const create = { action: 'createPhotoInvite', workspaceId: 'wings-8', playerId: 'test-player' };
+  const old = await original({ ...create, editToken: 'A雲門7' });
+  const fresh = await updated({ ...create, editToken: 'A云門7' });
+  const read = token => ({ action: 'readPhotoInvite', workspaceId: 'wings-8', token });
+  assert.equal((await updated(read(old.token))).ok, true);
+  assert.equal((await original(read(fresh.token))).ok, true);
 });
 test('publishing requires server secret and a known base version', async () => {
   const fake = fakeDatabase();
