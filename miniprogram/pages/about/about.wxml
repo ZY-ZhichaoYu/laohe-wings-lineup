@@ -1,25 +1,27 @@
-<view class="page about-page">
-  <view class="title">老和山之翼</view>
-  <view class="panel info">
-    <view class="row">
-      <text class="label">正式入口</text>
-      <text class="value">CloudBase H5</text>
-    </view>
-    <view class="row">
-      <text class="label">共享数据</text>
-      <text class="value">lineups/current</text>
-    </view>
-    <view class="row">
-      <text class="label">小程序阶段</text>
-      <text class="value">阵容查看与抽卡初版</text>
-    </view>
+<view class="screen no-tab stack">
+  <view class="hero">
+    <text class="kicker">老和山　/　银泉球场</text>
+    <view class="heading">一起踢过的球</view>
+    <view class="note space">两支八人制球队，一套十一人制历史阵容。</view>
   </view>
-
-  <view class="section-title">后续迁移</view>
-  <view class="panel list">
-    <view>1. 评论和回复</view>
-    <view>2. 到场报名</view>
-    <view>3. MVP 投票</view>
-    <view>4. 队员照片上传管理</view>
+  <view wx:if="{{sandbox}}" class="notice">当前是测试号预览。名单来自随包资料，名片与留言只在本次运行内演示，不连接球队云端。</view>
+  <view class="paper stack">
+    <view class="heading">哪些信息会公开？</view>
+    <view>看阵容、抽卡和玩点球无需填写资料。只有确认名片后才可以发言，头像可选。请用朋友熟悉的昵称，不要填写联系方式。</view>
+    <view>正式版用微信身份识别本人。网站和小程序会显示昵称、头像、固定短号以及本人申请且经队长核实的队员身份。短号不能用来登录。微信账号标识不会公开。</view>
+    <view>微信登录只说明使用的账号渠道。网站账号、网站访客与小程序账号分别领取短号，重名也不会合并。</view>
+  </view>
+  <view class="paper stack">
+    <view class="heading">谁能看到发言？</view>
+    <view>球迷区内容公开，队内区仅对本队认证队员和队长开放。请勿发布他人的私密信息。点发言人的短号或署名可以看当前名片。</view>
+    <view>你可以修改或删除自己的发言。删除会从讨论区隐藏，队长处理举报时可能保留记录。改昵称后旧发言保留当时的署名，换头像后会同步换图。</view>
+    <view>头像可在「我的」中移除。发现冒名或不当内容可点「举报」。需要撤销认证、删除账号资料或查阅相关记录，请带固定短号联系球队领队核对。</view>
+    <view>点球战绩和上次选择的球队保存在本机。公开分享只带球队、球员号码或玩法，队内评论不会出现在分享链接中。</view>
+    <button wx:if="{{!sandbox}}" bindtap="privacy" class="line">查看微信隐私保护指引</button>
+  </view>
+  <view class="paper stack">
+    <view class="heading">继续使用网页版</view>
+    <view class="note">排阵、报名、投 MVP 和个人换照仍在网页版。复制链接，用浏览器打开即可。</view>
+    <button bindtap="website" class="primary">复制球队网页链接</button>
   </view>
 </view>

@@ -1,0 +1,9 @@
+.pass{border-top:6rpx solid #dfb360}
+.identity{margin:42rpx 0 22rpx;gap:22rpx}
+.identity .heading{font-size:40rpx}
+.identity .avatar,.photo-button,.photo-button .avatar{width:108rpx;height:108rpx;line-height:108rpx;font-size:48rpx}
+.photo-button{border-radius:50%;padding:0;flex-shrink:0}
+.bottom{border-top:1rpx solid rgba(255,255,255,.25);padding-top:10rpx}
+.serial{font-family:monospace;font-size:31rpx;color:#f9d083;letter-spacing:3rpx;font-weight:600}
+.wx-login{background:#087f50;color:white}
+.cutter{position:fixed;left:-300px;top:0;width:96px;height:96px;opacity:0;pointer-events:none}

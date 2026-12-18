@@ -1,43 +1,20 @@
-const { readCurrentLineup, getDrawPool } = require('../../utils/cloud');
-
+const ui=require('../../utils/cloud')
 Page({
-  data: {
-    loading: true,
-    error: '',
-    pool: [],
-    card: null
+  data:{card:null,title:'',draws:0,size:0},
+  onLoad(){ this.load() },
+  onShareAppMessage(){ return ui.share(this.data.title+' · 看看你会抽到谁','draw') },
+  async load(){
+    const lineup=await ui.lineup(ui.appTeam())
+    this.pool=ui.drawPool(lineup)
+    this.deck=[]
+    this.setData({title:lineup.title,size:this.pool.length})
+    this.drawCard()
   },
-
-  onLoad() {
-    this.loadPool();
+  drawCard(){
+    if(!this.pool || !this.pool.length)return
+    if(!this.deck.length)this.deck=this.pool.slice()
+    const card=this.deck.splice(Math.floor(Math.random()*this.deck.length),1)[0]
+    this.setData({card,draws:this.pool.length-this.deck.length})
   },
-
-  onPullDownRefresh() {
-    this.loadPool().finally(() => wx.stopPullDownRefresh());
-  },
-
-  async loadPool() {
-    this.setData({ loading: true, error: '' });
-    try {
-      const snapshot = await readCurrentLineup();
-      const pool = snapshot ? getDrawPool(snapshot) : [];
-      this.setData({
-        loading: false,
-        pool,
-        card: pool.length ? pool[Math.floor(Math.random() * pool.length)] : null
-      });
-    } catch (error) {
-      this.setData({
-        loading: false,
-        error: error && error.message ? error.message : '读取卡池失败。'
-      });
-    }
-  },
-
-  drawCard() {
-    const pool = this.data.pool || [];
-    if (!pool.length) return;
-    const card = pool[Math.floor(Math.random() * pool.length)];
-    this.setData({ card });
-  }
-});
+  next(){ wx.navigateTo({url:'/pages/memory/memory'}) }
+})

@@ -1,36 +1,45 @@
 {
   "pages": [
     "pages/home/home",
+    "pages/board/board",
+    "pages/penalty/penalty",
+    "pages/me/me",
     "pages/draw/draw",
+    "pages/memory/memory",
     "pages/about/about"
   ],
   "window": {
-    "navigationBarTitleText": "LAOHE WINGS",
-    "navigationBarBackgroundColor": "#111111",
+    "navigationBarTitleText": "老和山足球",
+    "navigationBarBackgroundColor": "#102d4c",
     "navigationBarTextStyle": "white",
-    "backgroundColor": "#111111",
+    "backgroundColor": "#f4f5f2",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#a3a3a3",
-    "selectedColor": "#22c55e",
-    "backgroundColor": "#111111",
-    "borderStyle": "black",
+    "custom": true,
+    "color": "#5d7082",
+    "selectedColor": "#0c4378",
+    "backgroundColor": "#ffffff",
     "list": [
       {
         "pagePath": "pages/home/home",
         "text": "阵容"
       },
       {
-        "pagePath": "pages/draw/draw",
-        "text": "抽卡"
+        "pagePath": "pages/board/board",
+        "text": "看台"
       },
       {
-        "pagePath": "pages/about/about",
-        "text": "关于"
+        "pagePath": "pages/penalty/penalty",
+        "text": "点球"
+      },
+      {
+        "pagePath": "pages/me/me",
+        "text": "我的"
       }
     ]
   },
   "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"
 }

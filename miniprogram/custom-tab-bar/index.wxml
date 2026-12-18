@@ -1,0 +1,6 @@
+<view class="rail">
+  <button wx:for="{{tabs}}" wx:key="pagePath" data-slot="{{index}}" class="nav {{selected===index?'active':''}}" bindtap="choose" aria-label="{{item.text}}{{selected===index?'，当前页':''}}">
+    <text>{{item.text}}</text>
+    <view class="mark" wx:if="{{selected===index}}"></view>
+  </button>
+</view>

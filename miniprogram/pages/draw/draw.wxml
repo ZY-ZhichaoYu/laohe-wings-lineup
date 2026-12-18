@@ -1,23 +1,20 @@
-<view class="page draw-page">
-  <view class="draw-head">
-    <view>
-      <view class="eyebrow">RANDOM CARD</view>
-      <view class="title">随机抽卡</view>
-    </view>
-    <view class="pool-count">{{pool.length}} 张</view>
+<view class="screen stack no-tab">
+  <view class="split">
+    <view class="heading">{{title || '准备球星卡'}}</view>
+    <view class="note">本轮 {{draws}} / {{size}}</view>
   </view>
-
-  <view wx:if="{{loading}}" class="panel empty">正在读取卡池...</view>
-  <view wx:elif="{{error}}" class="panel empty">{{error}}</view>
-
-  <block wx:else>
-    <view wx:if="{{card}}" class="card-panel panel {{card.cardType}}">
-      <view class="avatar">{{card.num}}</view>
-      <view class="card-name">{{card.name}}</view>
-      <view class="card-role">{{card.pos || card.role || '老和山之翼'}}</view>
-      <view class="card-tag">{{card.cardType}}</view>
+  <view wx:if="{{card}}" class="hero stack">
+    <view class="split">
+      <view class="kicker">{{card.kind}}</view>
+      <text class="num">№ {{card.num}}</text>
     </view>
-    <view wx:else class="panel empty">暂无可抽卡成员。</view>
-    <button class="button-primary draw-button" bindtap="drawCard">再抽一张</button>
-  </block>
+    <view class="player-photo picture">
+      <image wx:if="{{card.cover}}" webp src="{{card.cover}}" mode="aspectFit"></image>
+      <text wx:else class="num">{{card.num}}</text>
+    </view>
+    <view class="split"><view class="heading">{{card.name}}</view><text class="note">{{card.role || card.pos}}</text></view>
+  </view>
+  <view class="note center">每轮不重复，抽完这一轮自动重新洗牌。</view>
+  <button class="primary" bindtap="drawCard" disabled="{{!card}}">{{size===draws?'重新洗牌':'再抽一张'}}</button>
+  <button class="line" bindtap="next">翻翻球队记忆</button>
 </view>

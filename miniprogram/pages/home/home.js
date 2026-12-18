@@ -1,52 +1,55 @@
-const { readCurrentLineup, getSquad, getStaff, formatFormation } = require('../../utils/cloud');
-
+const ui = require('../../utils/cloud')
 Page({
-  data: {
-    loading: true,
-    error: '',
-    formation: '',
-    kitLabel: '',
-    starters: [],
-    bench: [],
-    staff: [],
-    reviewCount: 0,
-    attendanceCount: 0,
-    mvpVoteCount: 0
+  data:{ sandbox:require('../../generated/channel').sandbox, teamList:ui.teamList,team:'wings-8',squad:null,picked:null,loading:true },
+  onShow(){
+    ui.selectTab(this,0)
+    this.load()
   },
-
-  onLoad() {
-    this.loadLineup();
+  onHide(){ this.setData({picked:null}) },
+  onPullDownRefresh(){ this.load().finally(()=>wx.stopPullDownRefresh()) },
+  onShareAppMessage(){ return ui.share(ui.teams[this.data.team].title+' · 来看看今天的首发','home') },
+  chooseTeam(e){
+    const key = e.currentTarget.dataset.team
+    if (!ui.valid(key) || key===this.data.team) return
+    ui.setTeam(key)
+    this.load()
   },
-
-  onPullDownRefresh() {
-    this.loadLineup().finally(() => wx.stopPullDownRefresh());
+  async load(){
+    const team = ui.appTeam()
+    const serial = this.serial = (this.serial || 0)+1
+    const local = ui.lineupView(ui.teams[team],false)
+    this.setData({team,loading:true,picked:null,squad:this.data.team===team && this.data.squad || local})
+    const squad = await ui.lineup(team)
+    if (this.serial!==serial || ui.appTeam()!==team) return
+    this.setData({squad,loading:false})
   },
-
-  async loadLineup() {
-    this.setData({ loading: true, error: '' });
-    try {
-      const snapshot = await readCurrentLineup();
-      if (!snapshot) {
-        this.setData({ loading: false, error: '云端暂无阵容数据。' });
-        return;
-      }
-      const squad = getSquad(snapshot);
-      this.setData({
-        loading: false,
-        formation: formatFormation(snapshot),
-        kitLabel: snapshot.kit === 'away' ? '客场' : '主场',
-        starters: squad.starters,
-        bench: squad.bench,
-        staff: getStaff(snapshot),
-        reviewCount: Array.isArray(snapshot.reviewsData) ? snapshot.reviewsData.length : 0,
-        attendanceCount: Array.isArray(snapshot.attendanceData) ? snapshot.attendanceData.length : 0,
-        mvpVoteCount: Array.isArray(snapshot.mvpVotesData) ? snapshot.mvpVotesData.length : 0
-      });
-    } catch (error) {
-      this.setData({
-        loading: false,
-        error: error && error.message ? error.message : '读取云端阵容失败。'
-      });
-    }
+  player(e){
+    const squad=this.data.squad
+    const num=Number(e.currentTarget.dataset.num)
+    const selected=squad.starters.concat(squad.bench).find(p=>p.num===num)
+    if (!selected) return
+    const edition=ui.teams[this.data.team]
+    const canDuel=this.data.team!=='legacy-11' && edition.starters.concat(edition.bench)
+      .some(p=>p.num===num && p.name===selected.name)
+    this.setData({ picked:{...selected,canDuel} })
+  },
+  dismiss(){ this.setData({picked:null}) },
+  stop(){},
+  toDuel(){
+    const p=this.data.picked
+    if (p && p.canDuel) getApp().globalData.challenge=p.num+'-'+(p.num===77?18:77)+'-solo'
+    this.dismiss()
+    wx.switchTab({url:'/pages/penalty/penalty'})
+  },
+  board(){
+    this.dismiss()
+    wx.switchTab({url:'/pages/board/board'})
+  },
+  open(e){
+    const page=e.currentTarget.dataset.page
+    if (page==='draw'||page==='memory') wx.navigateTo({url:'/pages/'+page+'/'+page})
+  },
+  imageError(){
+    this.setData({'picked.cover':''})
   }
-});
+})

@@ -1,0 +1,8 @@
+.timeline{color:#8c6123}
+.tag{color:#72500f;background:#f6e7bf;padding:7rpx 20rpx;border-radius:8rpx}
+.album{height:45vh;max-height:770rpx;border-radius:20rpx;overflow:hidden;background:#113154}
+.capture{width:100%;height:100%}
+.people{display:flex;flex-wrap:wrap;gap:12rpx}
+.person{width:calc((100% - 24rpx)/3);font-size:26rpx;font-weight:500;padding:10rpx 2rpx;gap:10rpx;background:#e5eaec}
+.person.current{background:#163e63;color:#fff}
+.caption{min-height:82rpx;font-size:28rpx;line-height:1.65}

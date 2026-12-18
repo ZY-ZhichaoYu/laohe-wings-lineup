@@ -4,13 +4,14 @@
   "private": true,
   "description": "老和山双队八人制与十一人制阵容工作台",
   "scripts": {
-    "precheck": "node scripts/prepare-cup.cjs",
-    "pretest": "node scripts/prepare-cup.cjs",
+    "precheck": "node scripts/prepare-cup.cjs && node scripts/prepare-mini.cjs",
+    "pretest": "node scripts/prepare-cup.cjs && node scripts/prepare-mini.cjs",
     "prestart": "node scripts/prepare-cup.cjs",
     "build:data": "node scripts/build-player-data.cjs",
     "build": "node scripts/build-site.cjs",
+    "build:mini": "node scripts/prepare-mini.cjs --package",
     "build:pages-previews": "node scripts/build-pages-previews.cjs",
-    "check": "node --check assets/lineup.js && node --check assets/app-ui.js && node --check assets/cup.js && node --check assets/penalty.js && node --check assets/penalty-pitch.js && node --check assets/penalty-poster.js && node --check assets/penalty-ui.js && node --check assets/competition.js && node --check assets/defaults.js && node --check assets/ui-icons.js && node scripts/build-player-data.cjs --check",
+    "check": "node --check assets/lineup.js && node --check assets/app-ui.js && node --check assets/cup.js && node --check assets/club.js && node --check cloudfunctions/publishLineup/index.js && node --check cloudfunctions/publishLineup/club.js && node --check cloudfunctions/publishLineup/club-store.js && node --check cloudfunctions/publishLineup/club-roster.js && node --check assets/penalty.js && node --check assets/penalty-pitch.js && node --check assets/penalty-ui.js && node --check assets/penalty-poster.js && node --check assets/competition.js && node --check assets/defaults.js && node --check assets/ui-icons.js && node scripts/build-player-data.cjs --check",
     "test": "node --test tests/*.test.cjs cloudfunctions/publishLineup/security.test.js",
     "start": "node scripts/serve.cjs"
   },

@@ -3,3 +3,10 @@ dist/
 assets/cup26/*.webp
 .playwright-mcp/
 *.log
+wx-dist/
+wx-trial/
+miniprogram/generated/
+miniprogram/project.private.config.json
+cloudfunctions/clubWeChat/shared/
+*.key
+*.pem

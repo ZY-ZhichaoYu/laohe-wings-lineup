@@ -6,8 +6,8 @@
 
 1. 备份数据库集合 lineups 的现有文档及当前云函数版本。
 2. 保持数据库客户端权限为 ADMINWRITE，禁止网页直接写入 lineups。
-3. 在函数环境变量中配置足够长、随机、仅管理人员持有的 EDIT_SECRET。未配置时发布和队内身份写入一律拒绝。
-4. 上传本目录的 index.js、security.js、package.json，安装依赖后部署函数。直接依赖固定为 @cloudbase/node-sdk 3.18.3。本次环境无法连接 npm registry，尚未生成传递依赖 lockfile；部署前在可联网环境运行 npm install --package-lock-only --ignore-scripts，再使用 npm ci --omit=dev。
+3. 保留原有 `EDIT_SECRET`、`EDIT_HAN_PAIRS` 和 `REVIEW_IP_HASH_SALT`。另建私有集合 `laohe_club_v1`，权限为 `ADMINONLY`。
+4. 上传本目录所有运行时 JS 和 `package.json`，排除 `*.test.js`。由云端安装 `@cloudbase/node-sdk` 3.18.3。确认包含 `member-photos.js` 和 `club` 开头的四个模块。
 5. 再上传配套前端版本。新函数要求发布请求提供 baseUpdatedAt；旧页面需要刷新，不能继续发布。
 6. 如使用本项目之外的照片域名，在 IMAGE_PROXY_ALLOWED_HOSTS 中添加精确主机名，逗号分隔。例如 images.example.com。不支持通配符、HTTP、IP字面量、非443端口。
 7. 用测试队伍检查发布、同步、图片导出和并发互动，再通知队员使用。不要在生产数据中留下测试评价。
@@ -28,7 +28,7 @@
 | wings-8 | current-wings-8 | 8 | 8-232、8-322、8-331 |
 | zhiyin-8 | current-zhiyin-8 | 8 | 8-232、8-322、8-331 |
 
-所有互动动作必须携带当前队伍的 workspaceId 或对应 docId。两者同时提供时必须匹配。省略两者仅兼容原 current 文档。
+阵容、报名、投票、历史互动按 `workspaceId` 或 `docId` 选择文档，两者同时提供时必须匹配。看台单独使用 `team`，只接受表中三种球队键。
 
 8人快照必须含 workspaceId、matchFormat: 8、匹配的 formation，以及恰好8名首发。首发和替补内号码不能重复。原11人快照可省略新增身份字段，发布后会补齐。
 
@@ -54,6 +54,6 @@ baseUpdatedAt 是上一次读取云端文档时的 updatedAtText，首次创建�
 
 ## 仍有边界
 
-游客报名、投票和朋友身份是自报身份，不是实名成员认证。公开快照中的 deviceId 不能证明所有权，因此 deleteReview / deleteReply 现只允许持有效 EDIT_SECRET 的管理员操作，且不再受10分钟限制。前端应隐藏游客撤回按钮，为管理员提供“删除”，请求必须携带 editToken。若今后恢复自助撤回，应使用仅提交者持有的私密撤回令牌或成员登录。
+报名、投票继续自报身份。`submitReview` 与 `replyReview` 拒绝旧客户端写入。旧记录保留，管理员可经 `deleteReview` 和 `deleteReply` 管理。新看台允许本人撤回，由云端判定短号所有权，详见[账号和署名](../../docs/CLUB.md)。
 
-队员自主上传照片不应获得管理员 EDIT_SECRET；建议使用邀请令牌限定球员身份或待审核提交，再由管理员采用。不要把前端解锁状态视为云存储写入授权。
+个人换照需要专属邀请令牌，独立于球队账号、队长权限与存储权限。

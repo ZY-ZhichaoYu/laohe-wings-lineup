@@ -12,11 +12,14 @@
 <link rel="stylesheet" href="./assets/app-shell.css?source=13">
 <link rel="stylesheet" href="./assets/cup.css?source=13">
 <link rel="stylesheet" href="./assets/penalty.css">
+<link rel="stylesheet" href="./assets/club.css?source=14">
 </head>
 <body>
 <header class="club-header cup-header">
   <div class="club-heading">
-    <div class="cup-brand"><img class="club-mark" src="assets/team/logo-away.jpg" alt="">老和山足球<span>2026</span></div>
+    <div class="cup-brand"><img class="club-mark" src="assets/team/logo-away.jpg" alt="">老和山足球<span>2026</span>
+      <button type="button" id="club-account-btn" aria-haspopup="dialog">球队登录</button>
+    </div>
     <h1>浙大星辰杯决赛</h1>
     <p>老和山之翼出战 · 老和山只因助威</p>
     <p class="cup-ground">浙江大学紫金港校区 · 银泉足球场</p>
@@ -30,6 +33,11 @@
     <a href="#team-play-tool" class="club-community-link">报名与互动</a>
   </div>
 </header>
+<dialog id="club-dialog" class="club-ui" aria-labelledby="club-dialog-title">
+  <header><h2 id="club-dialog-title" tabindex="-1">球队账号</h2><button type="button" data-do="close" aria-label="关闭窗口">关闭</button></header>
+  <div id="club-dialog-body"></div>
+  <p class="club-feedback" id="club-dialog-status" role="status"></p>
+</dialog>
 <dialog id="pk" aria-labelledby="pk-title">
   <div class="pk-bar">
     <div class="pk-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 6H9l-2-6 5-4Zm0 0V2m5 9 4.5-2M15 17l3 3M9 17l-3 3m1-9L2.5 9"/><path d="M12 7l5 4-2 6H9l-2-6Z" fill="currentColor"/></svg></div>
@@ -299,6 +307,7 @@
     <header class="team-play-heading">
       <h2 id="team-play-title">比赛日互动</h2>
       <p id="team-play-context"></p>
+      <a href="#club-board" class="club-jump">去球队看台留言 ↓</a>
     </header>
     <div class="team-play-grid">
       <section class="team-play-card" aria-labelledby="attendance-title">
@@ -343,7 +352,22 @@
       </div>
     </div>
   </section>
-  <div class="review-tool" id="review-tool">
+  <section class="club-ui" id="club-board" aria-labelledby="club-heading" tabindex="-1">
+    <header class="club-banner">
+      <div><p id="club-season"></p><h2 id="club-heading">球队看台</h2></div>
+      <button type="button" data-do="account" id="club-who">球队登录</button>
+    </header>
+    <div id="club-switch" role="group" aria-label="选择发言范围" hidden>
+      <button type="button" data-do="public" aria-pressed="true">球迷区</button>
+      <button type="button" data-do="team" aria-pressed="false">队内区</button>
+      <button type="button" data-do="refresh">刷新</button>
+    </div>
+    <div id="club-composer"></div>
+    <p class="club-feedback" id="club-board-status" role="status"></p>
+    <div id="club-feed"></div>
+    <div id="club-history"></div>
+  </section>
+  <div class="review-tool" id="review-tool" hidden>
     <h2>⭐ 球员评价</h2>
     <div class="review-mode-tabs" role="group" aria-label="评价身份类型">
       <button class="review-mode-btn team" id="review-mode-team-btn" type="button">队内评价（需编辑口令）</button>
@@ -401,9 +425,10 @@
 <script src="./assets/defaults.js"></script>
 <script src="./assets/ui-icons.js"></script>
 <script src="./assets/member-photo.js"></script>
-<script src="./assets/app-ui.js?source=13"></script>
+<script src="./assets/app-ui.js?source=14"></script>
 <script src="./assets/cup.js?source=13"></script>
-<script src="./assets/lineup.js?source=12"></script>
+<script src="./assets/club.js?source=14"></script>
+<script src="./assets/lineup.js?source=14"></script>
 <script src="./assets/penalty.js"></script>
 <script src="./assets/penalty-pitch.js"></script>
 <script src="./assets/penalty-poster.js"></script>

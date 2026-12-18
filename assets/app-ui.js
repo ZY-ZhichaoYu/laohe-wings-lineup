@@ -18,17 +18,19 @@ function syncWorkspaceNavigation() {
     destination.searchParams.delete('cup');
     destination.searchParams.delete('card');
     destination.searchParams.delete('photo');
+    if (destination.searchParams.get('club') === 'login') destination.searchParams.set('club','1');
     destination.searchParams.set('team', link.dataset.workspace);
     link.href = destination.href;
   });
   // A query survives the test domain's first-visit confirmation even if it
   // strips the fragment. This only navigates to the controls, never unlocks.
   const directEdit = !url.hash && url.searchParams.get('edit') === '1' && !url.searchParams.has('cup');
-  if (!url.hash && !directEdit) {
+  const directClub = !url.hash && !directEdit && !url.searchParams.has('cup') && ['1','login'].includes(url.searchParams.get('club'));
+  if (!url.hash && !directEdit && !directClub) {
     setMobileWorkspaceView('lineup');
     return;
   }
-  const target = document.getElementById(directEdit ? 'lineup-controls' : url.hash.slice(1));
+  const target = document.getElementById(directEdit ? 'lineup-controls' : directClub ? 'club-board' : url.hash.slice(1));
   if (!target) return;
   const view = target.closest('#draw-panel') ? 'community'
     : target.closest('#lineup-controls') ? 'controls'
@@ -36,7 +38,7 @@ function syncWorkspaceNavigation() {
   if (!view) return;
   setMobileWorkspaceView(view);
   // Back/forward and shared links can point into a previously hidden mobile pane.
-  if (directEdit || window.matchMedia('(max-width: 820px)').matches) {
+  if (directEdit || directClub || window.matchMedia('(max-width: 820px)').matches) {
     requestAnimationFrame(() => {
       if (location.hash === url.hash) target.scrollIntoView({ block: 'start' });
     });
@@ -136,7 +138,7 @@ function setupWorkspaceShell() {
   if (location.hostname === 'zy-zhichaoyu.github.io' && !isCloudBaseSyncHost()) {
     const notice = document.createElement('p');
     notice.className = 'cup-local-notice';
-    notice.textContent = '这里的报名、投票和评价只保存在当前浏览器。';
+    notice.textContent = '这里的报名和投票只保存在当前浏览器。发言请到球队正式站。';
     const live = document.createElement('a');
     live.href = `https://${CLOUDBASE_CONFIG.cloudHosts[0]}/?team=${ACTIVE_PROFILE.id}#team-play-tool`;
     live.textContent = '去球队正式站参与互动';

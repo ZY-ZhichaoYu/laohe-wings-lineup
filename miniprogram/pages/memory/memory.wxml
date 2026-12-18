@@ -1,0 +1,22 @@
+<view class="screen stack no-tab">
+  <view class="kicker timeline">老和山　/　球队记忆</view>
+  <view class="split">
+    <view class="heading">{{person.num}} 号　{{person.name}}</view>
+    <text class="tag">{{person.status}}</text>
+  </view>
+  <swiper class="album" indicator-dots="{{person.pictures.length>1}}" indicator-active-color="#ffcf77" current="{{photo}}" bindchange="flip">
+    <swiper-item wx:for="{{person.pictures}}" wx:key="*this">
+      <image webp mode="aspectFit" src="{{item}}" class="capture" bindtap="tapPhoto"></image>
+    </swiper-item>
+  </swiper>
+  <view class="caption">{{person.caption}}</view>
+  <view class="people">
+    <button wx:for="{{people}}" wx:key="name" data-index="{{index}}" class="person {{index===selected?'current':''}}" bindtap="select">
+      <text class="num">{{item.num}}</text> {{item.name}}
+    </button>
+  </view>
+  <view class="row">
+    <button class="grow line" open-type="share">分享这张卡</button>
+    <button class="grow primary" bindtap="next">下一位 →</button>
+  </view>
+</view>
