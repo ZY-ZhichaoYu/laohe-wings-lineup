@@ -66,7 +66,10 @@ for (const name of serverFiles) write('cloudfunctions/clubWeChat/shared/'+name,r
 const project = JSON.parse(read('miniprogram/project.config.json'));
 const config = JSON.parse(read('miniprogram/app.json'));
 const pages = config.pages;
-const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js','generated/penalty.js',...cards]);
+// A bundled public logo replaces the default screenshot on discussion shares.
+const boardCover = 'generated/board-cover.jpg';
+write('miniprogram/'+boardCover,fs.readFileSync(path.join(root,'assets/team/logo-home.jpg')));
+const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js','generated/penalty.js',boardCover,...cards]);
 for (const dir of ['utils']) {
   for (const filename of fs.readdirSync(path.join(root,'miniprogram',dir))) {
     if (/^[a-z-]+\.js$/.test(filename)) sources.add(dir+'/'+filename);

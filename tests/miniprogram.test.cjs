@@ -117,6 +117,42 @@ test('a test account never initializes CloudBase, formal initialization is once 
   assert.equal(require('../miniprogram/generated/channel').sandbox,false);
 });
 
+test('a forwarded stand opens the public feed without a profile, screenshot, private draft or team access',async()=>{
+  const {app,page}=device();
+  let entry;
+  vm.runInNewContext(source('app.js'),{App:o=>{entry=o;},wx,require:id=>id==='./utils/cloud'?ui:{sandbox:false}});
+  entry.globalData=app.globalData;
+  app.globalData.cloudReady=true;
+  const board=page('board');
+  const calls=[];
+  wx.cloud={callFunction:async({data})=>{
+    calls.push(data);
+    if(data.op==='hello')return {result:{ok:true,me:null,members:[],teamReader:false}};
+    return {result:{ok:true,items:[],avatars:{},before:''}};
+  }};
+  for(const team of [WINGS,BIRDS,OLD]){
+    ui.setTeam(team);
+    board.setData({team,scope:'team',selected:{nickname:'privateName'},items:[{text:'privateText'}],
+      avatars:{player:'privateAvatar'},me:{code:'privateCode'},'draft.text':'privateDraft'});
+    const share=board.onShareAppMessage();
+    assert.deepEqual(share,{title:club.name(team)+' · 来球迷区聊球',path:'/pages/board/board?team='+team,
+      imageUrl:'/generated/board-cover.jpg'});
+    assert.ok(fs.readFileSync(path.join(dir,share.imageUrl)).equals(fs.readFileSync(path.join(dir,'../assets/team/logo-home.jpg'))));
+    const [route,search]=share.path.split('?');
+    entry.onShow({path:route.slice(1),query:{...Object.fromEntries(new URLSearchParams(search)),scope:'team'}});
+    board.onShow();
+    await tick();
+    assert.equal(board.data.scope,'public');
+    assert.equal(board.data.connected,true);
+    assert.equal(board.data.allowed,true);
+    assert.equal(board.data.me,null);
+    assert.doesNotMatch(JSON.stringify(board.data),/private(?:Name|Text|Draft|Avatar|Code)/);
+    assert.deepEqual(calls.splice(0),[{op:'hello',team},{op:'feed',team,scope:'public',before:''}]);
+    assert.equal(app.globalData.publicBoard,'');
+  }
+  assert.match(source('pages/board/board.wxml'),/scope==='public' && !sandbox[^>]+open-type="share"/);
+});
+
 test('WeChat lineup uses fresh live data, falls back offline and does not carry old interactions or foreign photos',async()=>{
   const {app,page,nav}=device();
   const home=page('home');
