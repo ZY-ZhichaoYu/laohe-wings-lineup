@@ -14,16 +14,20 @@ function syncWorkspaceNavigation() {
   // navigation. Give it the same clean initialization as a newly opened link.
   if (url.hash.startsWith('#photo-invite=')) { location.reload(); return; }
   document.querySelectorAll('.workspace-nav a[data-workspace]').forEach(link => {
-    url.searchParams.delete('cup');
-    url.searchParams.delete('card');
-    url.searchParams.set('team', link.dataset.workspace);
-    link.href = url.href;
+    const destination = new URL(url.href);
+    destination.searchParams.delete('cup');
+    destination.searchParams.delete('card');
+    destination.searchParams.set('team', link.dataset.workspace);
+    link.href = destination.href;
   });
-  if (!url.hash) {
+  // A query survives the test domain's first-visit confirmation even if it
+  // strips the fragment. This only navigates to the controls, never unlocks.
+  const directEdit = !url.hash && url.searchParams.get('edit') === '1' && !url.searchParams.has('cup');
+  if (!url.hash && !directEdit) {
     setMobileWorkspaceView('lineup');
     return;
   }
-  const target = document.getElementById(url.hash.slice(1));
+  const target = document.getElementById(directEdit ? 'lineup-controls' : url.hash.slice(1));
   if (!target) return;
   const view = target.closest('#draw-panel') ? 'community'
     : target.closest('#lineup-controls') ? 'controls'
@@ -31,7 +35,7 @@ function syncWorkspaceNavigation() {
   if (!view) return;
   setMobileWorkspaceView(view);
   // Back/forward and shared links can point into a previously hidden mobile pane.
-  if (window.matchMedia('(max-width: 820px)').matches) {
+  if (directEdit || window.matchMedia('(max-width: 820px)').matches) {
     requestAnimationFrame(() => {
       if (location.hash === url.hash) target.scrollIntoView({ block: 'start' });
     });
