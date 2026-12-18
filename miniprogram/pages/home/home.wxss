@@ -11,7 +11,7 @@
 .bottom-box{bottom:22rpx;border-bottom:0}
 .pitch-row{position:relative;display:flex;justify-content:space-around;align-items:center;min-height:142rpx}
 .long .pitch-row{min-height:127rpx}
-.slot{background:transparent;font-size:26rpx;font-weight:600;color:white;flex-direction:column;width:25%;padding:4rpx 0;text-shadow:0 1rpx 5rpx #073927}
+.pitch-row .slot{background:transparent;font-size:26rpx;font-weight:600;color:white;flex-direction:column;width:25%;padding:4rpx 0;text-shadow:0 1rpx 5rpx #073927}
 .slot>text{padding:2rpx 12rpx;border-radius:8rpx;background:rgba(6,44,38,.76)}
 .shirt{position:relative;width:62rpx;height:64rpx;line-height:64rpx;background:#fcfbf3;color:#143f68;border-radius:7rpx 7rpx 4rpx 4rpx;box-shadow:0 6rpx 0 rgba(0,0,0,.13);margin-bottom:7rpx;font-size:35rpx;text-shadow:none}
 .shirt::before,.shirt::after{content:"";position:absolute;top:2rpx;width:17rpx;height:30rpx;background:inherit}

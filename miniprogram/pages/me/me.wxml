@@ -36,8 +36,8 @@
             <text wx:else>＋</text>
           </button>
           <view class="grow">
-            <view class="strong">点左边选头像</view>
-            <view class="note">自愿填写，只保存裁好的小图</view>
+            <view class="strong">{{photo?'点头像更换':'选择微信头像（选填）'}}</view>
+            <view class="note">只保存裁剪后的头像小图</view>
           </view>
           <button wx:if="{{photo}}" class="minor" disabled="{{saving}}" bindtap="removeAvatar">移除</button>
         </view>

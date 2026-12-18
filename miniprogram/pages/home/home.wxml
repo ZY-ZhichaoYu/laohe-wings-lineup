@@ -12,7 +12,7 @@
         <view class="formation num">{{squad.formationLabel}}</view>
       </view>
       <view class="split hero-sub">
-        <view class="note">{{sandbox?'测试号 · 随包名单':loading?'更新中…':squad.live?'云端阵容':'随包名单 · 暂未连云'}}　{{squad.starters.length+squad.bench.length}} 人</view>
+        <view class="note">{{sandbox?'测试号名单':loading?'更新中…':squad.live?'云端阵容':'离线名单'}} · {{squad.starters.length+squad.bench.length}} 人</view>
         <button class="mini-link" open-type="share">分享阵容 ↗</button>
       </view>
     </view>
