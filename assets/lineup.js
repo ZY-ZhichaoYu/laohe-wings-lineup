@@ -655,27 +655,25 @@ function loadCloudBaseSdk() {
 }
 
 async function signInCloudBase(app) {
-  const authApi = app && app.auth;
-  if (!authApi) return null;
-  if (typeof authApi.signInAnonymously === 'function') {
-    const result = await authApi.signInAnonymously();
-    if (result && result.error) throw new Error(result.error.message || result.error.code || '匿名登录失败');
+  if (!app?.auth) return null;
+  // The Web SDK exposes auth as a callable proxy, without Function.call.
+  // Use its local session before considering an anonymous fallback.
+  const auth = typeof app.auth === 'function' ? app.auth({ persistence:'local' }) : app.auth;
+  if (typeof auth?.getSession === 'function') {
+    const { data, error } = await auth.getSession();
+    if (data?.session?.user?.id) return data.session;
+    // SDK 3.11 reports an empty browser as an error instead of session:null.
+    // Other failures may be transient. Do not overwrite a member on failure.
+    if (error && !/^credentials not found$/i.test(String(error.message || error.error_description || '').trim())) {
+      throw new Error('球队登录状态暂时无法确认，请刷新重试');
+    }
+  }
+  if (typeof auth?.signInAnonymously === 'function') {
+    const result = await auth.signInAnonymously();
+    if (result?.error) throw new Error('匿名登录失败');
     return result;
   }
-  if (typeof authApi === 'function') {
-    let auth;
-    try {
-      auth = authApi.call(app, { persistence: 'local' });
-    } catch (error) {
-      auth = authApi.call(app);
-    }
-    if (auth && typeof auth.signInAnonymously === 'function') {
-      return auth.signInAnonymously();
-    }
-    if (auth && typeof auth.anonymousAuthProvider === 'function') {
-      return auth.anonymousAuthProvider().signIn();
-    }
-  }
+  if (typeof auth?.anonymousAuthProvider === 'function') return auth.anonymousAuthProvider().signIn();
   return null;
 }
 
@@ -1598,7 +1596,7 @@ function normalizeReviewReply(reply = {}) {
   const reviewerAuth = rawReviewerAuth === 'friend_number' && reviewerName ? 'friend_number' : 'team_edit';
   const familiarPlayerNum = reviewerAuth === 'friend_number' ? String(reply.familiarPlayerNum ?? reviewerNum).trim() : '';
   const familiarPlayerName = reviewerAuth === 'friend_number'
-    ? normalizeName(reply.familiarPlayerName || findLineupPersonNameByNumber(familiarPlayerNum) || '')
+    ? normalizeName(reply.familiarPlayerName || '')
     : '';
   const createdAt = String(reply.createdAt || new Date().toISOString());
   const createdTime = new Date(createdAt).getTime();
@@ -1632,7 +1630,7 @@ function normalizeReview(review = {}) {
   const reviewerAuth = rawReviewerAuth === 'friend_number' && reviewerName ? 'friend_number' : 'team_edit';
   const familiarPlayerNum = reviewerAuth === 'friend_number' ? String(review.familiarPlayerNum ?? reviewerNum).trim() : '';
   const familiarPlayerName = reviewerAuth === 'friend_number'
-    ? normalizeName(review.familiarPlayerName || findLineupPersonNameByNumber(familiarPlayerNum) || '')
+    ? normalizeName(review.familiarPlayerName || '')
     : '';
   const rating = Math.min(5, Math.max(1, Number.parseInt(review.rating, 10) || 0));
   if (!targetNum || (!reviewerNum && !reviewerName) || !rating) return null;
@@ -2842,10 +2840,9 @@ function renderAttendanceSummary() {
       const info = getAttendanceStatusInfo(record.status);
       const time = formatReviewTime(record.updatedAt);
       const nickname = record.nickname ? ` · ${record.nickname}` : '';
-      const region = record.ipRegion ? ` · IP：${record.ipRegion}` : '';
       return `<div class="team-play-item">
         <div><strong>#${escapeHtml(record.playerNum)} ${escapeHtml(record.playerName)}</strong> <span class="team-play-chip ${info.className}">${escapeHtml(info.label)}</span></div>
-        <div class="muted">${escapeHtml(`${time || '刚刚'}${nickname}${region}`)}</div>
+        <div class="muted">${escapeHtml(`${time || '刚刚'}${nickname}`)}</div>
       </div>`;
     }).join('')
     : '<div class="team-play-empty">还没有报名记录。</div>';
@@ -2874,11 +2871,8 @@ function renderMvpSummary() {
   const listHtml = ranking.length
     ? ranking.slice(0, 8).map((item, index) => {
       const vote = item.vote;
-      const voter = vote.reviewerName ? ` · 最新：${vote.reviewerName}` : '';
-      const region = vote.ipRegion ? ` · IP：${vote.ipRegion}` : '';
       return `<div class="team-play-item">
         <div><strong>${index + 1}. ${vote.targetType === 'player' ? '#' : ''}${escapeHtml(vote.targetNum)} ${escapeHtml(vote.targetName)}</strong> <span class="team-play-chip is-maybe">${item.count} 票</span></div>
-        <div class="muted">${escapeHtml(`${formatReviewTime(item.latestAt) || '刚刚'}${voter}${region}`)}</div>
       </div>`;
     }).join('')
     : '<div class="team-play-empty">还没有 MVP 投票。</div>';
@@ -3305,6 +3299,10 @@ async function chooseReplyImage(reviewId) {
 }
 
 function renderReviewTool() {
+  if (location.protocol !== 'file:') {
+    window.LaoheClub?.historyChanged();
+    return;
+  }
   if (!reviewTargetSelect || !reviewSummary) return;
   const isTeamMode = currentReviewMode === REVIEW_MODE_TEAM;
   const players = getReviewablePlayers();
@@ -4544,9 +4542,16 @@ function safeFileName(value, fallback = 'laohe-lineup-preset') {
   return text.slice(0, 80) || fallback;
 }
 
+function lineupExportJson(snapshot) {
+  // These participant and device records have their own server endpoints.
+  // They are not portable parts of a tactical preset.
+  const { reviewsData, attendanceData, mvpVotesData, ...tactics } = snapshot;
+  return JSON.stringify(tactics, null, 2);
+}
+
 function exportCurrentPresetJson() {
   const defaultName = document.querySelector('[data-edit-key="meta"]')?.textContent?.trim() || DEFAULT_PRESET_NAME;
-  const json = JSON.stringify(createSnapshot(), null, 2);
+  const json = lineupExportJson(createSnapshot());
   const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -4978,7 +4983,8 @@ async function init() {
   setupWorkspaceShell();
   normalizeSquadData();
   bindControls();
-  loadReviewIdentity();
+  if (location.protocol === 'file:') loadReviewIdentity();
+  window.LaoheClub?.setup();
   applyTeamPlayIdentityToInputs();
   cloudSyncState.ready = initCloudBaseSync();
   await cloudSyncState.ready;
@@ -5001,6 +5007,7 @@ async function init() {
   renderPresetSelect(initialState ? '' : DEFAULT_PRESET_NAME);
   openRequestedCupView();
   startCloudWatch();
+  window.LaoheClub?.connect();
 }
 
 init();

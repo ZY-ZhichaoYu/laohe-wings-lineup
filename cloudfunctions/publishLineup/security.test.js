@@ -68,6 +68,17 @@ function backend(database, editSecret = 'server-test-secret', storage = {}, pair
   vm.runInNewContext(source, sandbox, { filename: 'publishLineup/index.js' });
   return exports.main;
 }
+test('legacy review submissions are closed even with the shared editor secret', async () => {
+  const main = backend({ collection:()=>{ throw new Error('must not touch existing records'); } });
+  for (const action of ['submitReview','replyReview']) {
+    const old = {action,editToken:'server-test-secret',review:{reviewerAuth:'team_edit'}};
+    assert.equal((await main(old)).code,'ACCOUNT_REQUIRED');
+    assert.equal((await main({body:JSON.stringify(old)})).code,'ACCOUNT_REQUIRED');
+  }
+  const attempted = { action:'club',op:'post',team:'wings-8',scope:'public' };
+  assert.equal((await main({body:attempted})).code,'LOGIN_REQUIRED');
+  assert.equal((await main({...attempted,headers:{}})).code,'LOGIN_REQUIRED');
+});
 const request = (patch = {}) => ({
   action: 'publishLineup', workspaceId: 'wings-8', docId: 'current-wings-8',
   editToken: 'server-test-secret', baseUpdatedAt: '', snapshot: snapshot(), ...patch

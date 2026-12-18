@@ -1,33 +1,38 @@
-# Laohe Wings WeChat Mini Program
+# 老和山足球小程序
 
-这是老和山之翼阵容工具的小程序初版骨架，数据源继续复用 CloudBase 文档型数据库 `lineups/current`。
+提供两支本届八人制球队、历史十一人制、六人球队记忆、抽卡、点球、球队看台和名片。看阵容和玩游戏不需要授权头像。管理员排阵、报名、MVP、原有历史评论及个人换照继续使用网页。
 
-## 当前范围
+## 测试号和正式账号
 
-- 首页读取当前云端阵容，展示首发、替补、教练和领队。
-- 抽卡页读取同一份阵容，并加入隐藏人物王泊乔。
-- 关于页说明 H5 正式入口和后续迁移计划。
+[微信测试号](https://developers.weixin.qq.com/miniprogram/dev/devtools/sandbox.html)可用于开发和本人真机预览。腾讯云说明[测试号不能开通微信云开发](https://docs.cloudbase.net/practices/ai-cli-mini-program)。测试版只使用离线名单和内存名片，退出进程后清空演示发言。项目不包含正式云函数，界面标明「本机演示」。没有注册正式账号前不应向朋友宣称已上线。
 
-评论、图片上传、到场报名、MVP 投票会在下一阶段继续迁移到小程序端；H5 线上版仍是当前完整功能入口。
+在仓库根目录用 PowerShell 运行。AppID 在微信公众平台的开发管理中查找，只传 AppID，不需要 AppSecret。启动微信开发者工具后把对应的构建目录作为项目根目录。测试项目和正式项目互相独立。
 
-## 打开方式
-
-1. 安装并打开微信开发者工具。
-2. 选择“导入项目”，目录选中本仓库的 `miniprogram/`。
-3. 把 `project.config.json` 里的 `appid` 替换成你自己的微信小程序 AppID。
-4. 确认 CloudBase 环境为 `laohe-wings-lineup-d3cz65831519b`。
-5. 编译运行。
-
-如果没有正式 AppID，可以临时使用测试号体验页面，但真机、云开发和发布能力会受限制。
-
-## 数据约定
-
-小程序只读读取：
-
-```text
-collection: lineups
-docId: current
-field: snapshot
+```powershell
+npm.cmd run check
+npm.cmd test
+$env:LAOHE_TEST_APPID = Read-Host '小程序测试号 AppID'
+npm.cmd run build:mini -- --sandbox
 ```
 
-后续可直接复用 `publishLineup` 云函数动作提交互动数据，避免在小程序端暴露数据库写权限。
+输出为 `wx-trial/`。其中的 `project.config.json` 包含本机测试号的 AppID，禁止把整个目录提交到 Git。正式包另行构建。
+
+```powershell
+$env:LAOHE_MINI_APPID = Read-Host '正式小程序 AppID'
+npm.cmd run build:mini
+```
+
+输出为 `wx-dist/`。未设置正式 AppID 时只生成占位包用于本地静态验证。脚本从公开名册、网页缩略图和点球模块生成小程序资源，拷贝云端看台服务到独立函数。修改名单或后端后重新构建，避免上传旧文件。不要直接把网页的 `dist/` 当作小程序。
+
+## 微信身份与云端接入
+
+1. 使用正式小程序的管理员微信核对[腾讯云账号关联](https://docs.cloudbase.net/faq/account)，确认目标是球队正在使用的上海环境。按控制台指引使用已有腾讯云环境。遇到不同账号或需转换的确认页先核对影响，无需新建同名集合或重导球队数据。
+2. 确认 `lineups` 可读不可直接写，`laohe_club_v1` 为 `ADMINONLY`。参照[球队看台](../docs/CLUB.md)设置队长。两支八人制分别读 `current-wings-8` 与 `current-zhiyin-8`，十一人制读 `current`。只投影比赛和名单字段。读取失败时会标明使用随包资料。
+3. 部署 `wx-dist/cloudfunctions/clubWeChat`，入口 `index.main`，Node.js 18 或兼容版本，安装目录中声明的依赖。独立配置环境变量 `CLUB_WECHAT_APPID` 为正式小程序 AppID，保持仅供小程序调用，不创建公开 HTTP 路由。确保云调用配置包含 `security.msgSecCheck`。不要给该函数添加网页管理员编辑口令。
+4. 原生端通过 `wx.cloud.init` 初始化，服务端比较本次上下文与微信 SDK 提供的身份，并核对允许的应用。缺失、冲突、未配置或内容检查失败均拒绝写入。昵称和头像由本人通过[微信头像昵称填写](https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/userProfile.html)确认。昵称与评论在服务端走[文本检查](https://developers.weixin.qq.com/miniprogram/dev/server/API/sec-center/sec-check/api_msgseccheck.html)。不展示或记录微信登录标识、密钥和会话。
+5. 依据实际功能核对小程序名称、主体、服务类目、头像昵称用途、用户内容治理、隐私指引、联系方式、备案及微信后台提示。不要自动代替管理员确认协议或点付费服务。体验版核实后，再由管理员按平台流程提交审核与发布。
+6. 正式版验收需要两部手机，用同一微信确认短号恢复、另一微信确认重名分离，再核对队内权限、跨端展示、队长审核、举报、头像更换、弱网和真实扫码分享。测试号预览不等于正式账号验收。
+
+## 点球和照片
+
+本届 33 人可参加人机、双人和闪电扑救。张天乐的亮度与汪昌强的称号使用网页相同规则。战绩只存在本机，不修改原卡。旧 14 号钱诚浩和本届 14 号范小睿保持独立，球队记忆不会额外进入点球名单。分享只包含球队与对阵参数，不包含编辑口令、照片邀请或队内内容。

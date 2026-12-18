@@ -1,125 +1,24 @@
-.home-page {
-  padding-bottom: 40rpx;
-}
-
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24rpx;
-}
-
-.eyebrow {
-  color: #22c55e;
-  font-size: 22rpx;
-  font-weight: 900;
-  letter-spacing: 2rpx;
-}
-
-.title {
-  margin-top: 6rpx;
-  color: #fff;
-  font-size: 44rpx;
-  font-weight: 900;
-}
-
-.subtitle {
-  margin-top: 8rpx;
-  color: #d4d4d4;
-  font-size: 26rpx;
-}
-
-.mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 92rpx;
-  height: 92rpx;
-  border: 2rpx solid #22c55e;
-  border-radius: 50%;
-  color: #bbf7d0;
-  font-size: 30rpx;
-  font-weight: 900;
-  background: #0f1f16;
-}
-
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14rpx;
-  margin-bottom: 24rpx;
-}
-
-.stat {
-  padding: 18rpx 12rpx;
-  text-align: center;
-}
-
-.stat-num {
-  display: block;
-  color: #facc15;
-  font-size: 34rpx;
-  font-weight: 900;
-}
-
-.stat-label {
-  display: block;
-  margin-top: 4rpx;
-  color: #a3a3a3;
-  font-size: 22rpx;
-}
-
-.section-title {
-  margin: 26rpx 0 12rpx;
-  color: #f5f5f5;
-  font-size: 30rpx;
-  font-weight: 900;
-}
-
-.player-list {
-  display: grid;
-  gap: 12rpx;
-}
-
-.player-row {
-  display: grid;
-  grid-template-columns: 108rpx 1fr;
-  align-items: center;
-  padding: 18rpx;
-}
-
-.num {
-  color: #93c5fd;
-  font-size: 30rpx;
-  font-weight: 900;
-}
-
-.name {
-  color: #fff;
-  font-size: 30rpx;
-  font-weight: 800;
-}
-
-.bench-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12rpx;
-}
-
-.bench-card {
-  min-height: 110rpx;
-  padding: 18rpx;
-}
-
-.bench-num {
-  color: #93c5fd;
-  font-size: 24rpx;
-  font-weight: 900;
-}
-
-.bench-name {
-  margin-top: 6rpx;
-  color: #fff;
-  font-size: 28rpx;
-  font-weight: 800;
-}
+.formation{color:#ffdc91;font-size:52rpx}
+.hero-sub{margin-top:10rpx;border-top:1rpx solid rgba(255,255,255,.18)}
+.hero{padding-bottom:10rpx}
+.pitch{position:relative;overflow:hidden;padding:36rpx 12rpx 28rpx;background:repeating-linear-gradient(0deg,#1b6453,#1b6453 72rpx,#216c59 72rpx,#216c59 144rpx);border-radius:20rpx;border:8rpx solid #174f45}
+.boundary,.midline,.circle,.box{position:absolute;border:2rpx solid rgba(240,255,232,.54);pointer-events:none}
+.boundary{left:22rpx;top:22rpx;right:22rpx;bottom:22rpx}
+.midline{height:0;left:22rpx;right:22rpx;top:50%;border-width:2rpx 0 0}
+.circle{width:140rpx;height:140rpx;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%}
+.box{width:46%;height:18%;left:27%}
+.top-box{top:22rpx;border-top:0}
+.bottom-box{bottom:22rpx;border-bottom:0}
+.pitch-row{position:relative;display:flex;justify-content:space-around;align-items:center;min-height:142rpx}
+.long .pitch-row{min-height:127rpx}
+.slot{background:transparent;font-size:26rpx;font-weight:600;color:white;flex-direction:column;width:25%;padding:4rpx 0;text-shadow:0 1rpx 5rpx #073927}
+.slot>text{padding:2rpx 12rpx;border-radius:8rpx;background:rgba(6,44,38,.76)}
+.shirt{position:relative;width:62rpx;height:64rpx;line-height:64rpx;background:#fcfbf3;color:#143f68;border-radius:7rpx 7rpx 4rpx 4rpx;box-shadow:0 6rpx 0 rgba(0,0,0,.13);margin-bottom:7rpx;font-size:35rpx;text-shadow:none}
+.shirt::before,.shirt::after{content:"";position:absolute;top:2rpx;width:17rpx;height:30rpx;background:inherit}
+.shirt::before{left:-13rpx;transform:rotate(18deg);border-radius:5rpx 0 0 5rpx}
+.shirt::after{right:-13rpx;transform:rotate(-18deg);border-radius:0 5rpx 5rpx 0}
+.pitch-row:last-child .shirt{background:#f9c664}
+.captain{position:absolute;left:-25rpx;top:20rpx;line-height:26rpx;width:26rpx;font-size:19rpx;background:#ffdb71;color:#3b3004;z-index:1}
+.bench{background:none;border-radius:0;padding:24rpx 0;text-align:left}
+.bench-num{width:76rpx;color:#2063a2;font-size:32rpx}
+.card{width:100%;height:44vh;max-height:600rpx}

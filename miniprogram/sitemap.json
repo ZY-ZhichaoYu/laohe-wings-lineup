@@ -1,6 +1,14 @@
 {
   "rules": [
     {
+      "action": "disallow",
+      "page": "pages/me/me"
+    },
+    {
+      "action": "disallow",
+      "page": "pages/board/board"
+    },
+    {
       "action": "allow",
       "page": "*"
     }

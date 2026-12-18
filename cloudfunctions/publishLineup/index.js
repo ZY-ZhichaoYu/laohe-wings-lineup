@@ -10,23 +10,18 @@ const COLLECTION = 'lineups';
 const DEFAULT_DOC_ID = 'current';
 const MAX_PROXY_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_REVIEWS = 800;
-const MAX_REVIEW_COMMENT_LENGTH = 180;
-const MAX_REVIEW_REPLY_LENGTH = 180;
 const MAX_REVIEWER_NAME_LENGTH = 18;
-const MAX_REVIEW_ATTACHMENTS = 6;
 const MAX_REVIEW_REPLIES = 80;
-const MAX_REVIEW_ATTACHMENT_SRC_LENGTH = 4000;
-const REVIEW_DELETE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_DEVICE_ID_LENGTH = 96;
 const MAX_USER_AGENT_LENGTH = 240;
 const MAX_ATTENDANCE_RECORDS = 200;
 const MAX_MVP_VOTES = 400;
 const ATTENDANCE_STATUS_SET = new Set(['in', 'out', 'maybe']);
 const REVIEW_IP_HASH_SALT = process.env.REVIEW_IP_HASH_SALT || 'laohe-wings-review';
-const FUNCTION_VERSION = '20261218-edit-variants';
+const FUNCTION_VERSION = '20261218-club-accounts';
 
 // 编辑秘钥：只从环境变量读取，绝不硬编码进代码/前端。
-// 未配置时，所有"需授权写入"（全量发布 publishLineup、队内身份 team_edit 评论）一律拒绝（fail-closed）。
+// 仅用于阵容、换照和历史内容管理，不能作为球队账号或队长凭证。
 const EDIT_SECRET = String(process.env.EDIT_SECRET || '');
 
 // Only operator-selected pairs of Han characters are interchangeable. A missing,
@@ -501,24 +496,6 @@ async function buildReviewMeta(rawEvent = {}, clientInfo = {}, includePublicRegi
   };
 }
 
-function normalizeReviewAttachment(attachment = {}) {
-  const source = typeof attachment === 'string' ? attachment : attachment.src;
-  const src = normalizeText(source, MAX_REVIEW_ATTACHMENT_SRC_LENGTH);
-  if (!src) return null;
-  return {
-    type: 'image',
-    src,
-    name: normalizeText(attachment.name, 80)
-  };
-}
-
-function normalizeReviewAttachments(attachments = []) {
-  if (!Array.isArray(attachments)) return [];
-  return attachments
-    .map(normalizeReviewAttachment)
-    .filter(Boolean)
-    .slice(0, MAX_REVIEW_ATTACHMENTS);
-}
 
 async function normalizeSubmittedReviewIdentity(input, snapshot, rawEvent = {}, clientInfo = {}) {
   const reviewerAuth = input.reviewerAuth === 'team_edit' ? 'team_edit' : 'friend_number';
@@ -553,63 +530,6 @@ async function normalizeSubmittedReviewIdentity(input, snapshot, rawEvent = {}, 
   };
 }
 
-async function normalizeSubmittedReview(review, snapshot, rawEvent = {}, clientInfo = {}) {
-  if (!isPlainObject(review)) {
-    throw createError('INVALID_REVIEW', 'review must be an object');
-  }
-  const targetKey = String(review.targetKey || '').trim();
-  const targetNum = String(review.targetNum ?? '').trim();
-  const target = getReviewTargets(snapshot).find(item =>
-    item.reviewKey === targetKey || (targetNum && String(item.num) === targetNum)
-  );
-  if (!target) {
-    throw createError('INVALID_REVIEW_TARGET', 'review target is not in the current lineup');
-  }
-
-  const identity = await normalizeSubmittedReviewIdentity(review, snapshot, rawEvent, clientInfo);
-  const rating = Math.min(5, Math.max(1, Number.parseInt(review.rating, 10) || 0));
-  if (!rating) {
-    throw createError('INVALID_REVIEW_RATING', 'rating must be 1-5');
-  }
-  const nowTime = Date.now();
-  const now = new Date(nowTime).toISOString();
-  return {
-    id: `review:${now}:${Math.random().toString(36).slice(2, 10)}`,
-    targetKey: target.reviewKey,
-    targetNum: String(target.num),
-    targetName: target.name,
-    targetType: target.reviewType,
-    ...identity,
-    deleteUntil: new Date(nowTime + REVIEW_DELETE_WINDOW_MS).toISOString(),
-    rating,
-    comment: normalizeText(review.comment, MAX_REVIEW_COMMENT_LENGTH),
-    attachments: normalizeReviewAttachments(review.attachments),
-    replies: [],
-    createdAt: now
-  };
-}
-
-async function normalizeSubmittedReviewReply(reply, snapshot, rawEvent = {}, clientInfo = {}) {
-  if (!isPlainObject(reply)) {
-    throw createError('INVALID_REPLY', 'reply must be an object');
-  }
-  const identity = await normalizeSubmittedReviewIdentity(reply, snapshot, rawEvent, clientInfo);
-  const comment = normalizeText(reply.comment, MAX_REVIEW_REPLY_LENGTH);
-  const attachments = normalizeReviewAttachments(reply.attachments);
-  if (!comment && !attachments.length) {
-    throw createError('EMPTY_REPLY', 'reply text or image is required');
-  }
-  const nowTime = Date.now();
-  const now = new Date(nowTime).toISOString();
-  return {
-    id: `reply:${now}:${Math.random().toString(36).slice(2, 10)}`,
-    ...identity,
-    deleteUntil: new Date(nowTime + REVIEW_DELETE_WINDOW_MS).toISOString(),
-    comment,
-    attachments,
-    createdAt: now
-  };
-}
 
 function findAttendancePerson(snapshot, num) {
   const key = String(num ?? '').trim();
@@ -769,8 +689,7 @@ async function submitAttendance(db, input, context, rawEvent = {}) {
     };
   }
 
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'attendance-web';
+  const updatedBy = 'attendance-web';
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
@@ -838,8 +757,7 @@ async function submitMvpVote(db, input, context, rawEvent = {}) {
     };
   }
 
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'mvp-vote-web';
+  const updatedBy = 'mvp-vote-web';
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
@@ -879,184 +797,6 @@ async function submitMvpVote(db, input, context, rawEvent = {}) {
   }
 }
 
-async function submitReview(db, input, context, rawEvent = {}) {
-  const docId = typeof input.docId === 'string' && input.docId.trim()
-    ? input.docId.trim()
-    : DEFAULT_DOC_ID;
-  const preRecord = extractDatabaseRecord(await db.collection(COLLECTION).doc(docId).get());
-  const preSnapshot = preRecord && isPlainObject(preRecord.snapshot) ? preRecord.snapshot : null;
-  if (!preSnapshot) {
-    return {
-      ok: false,
-      code: 'SNAPSHOT_NOT_FOUND',
-      message: 'current lineup snapshot was not found'
-    };
-  }
-
-  let review;
-  try {
-    review = await normalizeSubmittedReview(input.review, preSnapshot, rawEvent, input.clientInfo);
-  } catch (error) {
-    return {
-      ok: false,
-      code: error.code || 'INVALID_REVIEW',
-      message: error.message || String(error)
-    };
-  }
-
-  // 队内身份（team_edit）必须持有正确的编辑口令，否则任何人都能冒充球队发言。
-  if (review.reviewerAuth === 'team_edit' && !hasValidEditSecret(input)) {
-    return {
-      ok: false,
-      code: 'EDIT_SECRET_REQUIRED',
-      message: EDIT_SECRET ? '队内身份需要正确的编辑口令' : '服务端未配置 EDIT_SECRET，队内身份评价暂不可用'
-    };
-  }
-
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'review-web';
-
-  try {
-    const outcome = await withDocumentMutation(db, docId, (snapshot) => {
-      const existingReviews = Array.isArray(snapshot.reviewsData) ? snapshot.reviewsData : [];
-      snapshot.reviewsData = [
-        review,
-        ...existingReviews.filter(item => !item || item.id !== review.id)
-      ].slice(0, MAX_REVIEWS);
-    }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
-    if (!outcome.ok) return outcome;
-    console.log('submitReview saved', {
-      docId,
-      targetKey: review.targetKey,
-      reviewerNum: review.reviewerNum,
-      attachmentCount: review.attachments.length,
-      functionVersion: FUNCTION_VERSION
-    });
-    return {
-      ok: true,
-      docId,
-      review,
-      updatedAt: outcome.updatedAt.toISOString(),
-      functionVersion: FUNCTION_VERSION
-    };
-  } catch (error) {
-    console.error('submitReview failed', {
-      code: error && error.code,
-      message: error && error.message,
-      requestId: error && error.requestId
-    });
-    return {
-      ok: false,
-      code: error && error.code ? error.code : 'DATABASE_WRITE_FAILED',
-      message: error && error.message ? error.message : String(error),
-      requestId: error && error.requestId ? error.requestId : ''
-    };
-  }
-}
-
-async function replyReview(db, input, context, rawEvent = {}) {
-  const docId = typeof input.docId === 'string' && input.docId.trim()
-    ? input.docId.trim()
-    : DEFAULT_DOC_ID;
-  const reviewId = String(input.reviewId || '').trim();
-  if (!reviewId) {
-    return {
-      ok: false,
-      code: 'INVALID_REPLY_REQUEST',
-      message: 'reviewId is required'
-    };
-  }
-
-  const preRecord = extractDatabaseRecord(await db.collection(COLLECTION).doc(docId).get());
-  const preSnapshot = preRecord && isPlainObject(preRecord.snapshot) ? preRecord.snapshot : null;
-  if (!preSnapshot) {
-    return {
-      ok: false,
-      code: 'SNAPSHOT_NOT_FOUND',
-      message: 'current lineup snapshot was not found'
-    };
-  }
-  const preReviews = Array.isArray(preSnapshot.reviewsData) ? preSnapshot.reviewsData : [];
-  if (!preReviews.some(item => item && item.id === reviewId)) {
-    return {
-      ok: false,
-      code: 'REVIEW_NOT_FOUND',
-      message: 'review was not found'
-    };
-  }
-
-  let reply;
-  try {
-    reply = await normalizeSubmittedReviewReply(input.reply, preSnapshot, rawEvent, input.clientInfo);
-  } catch (error) {
-    return {
-      ok: false,
-      code: error.code || 'INVALID_REPLY',
-      message: error.message || String(error)
-    };
-  }
-
-  // 队内身份（team_edit）回复同样需要正确的编辑口令。
-  if (reply.reviewerAuth === 'team_edit' && !hasValidEditSecret(input)) {
-    return {
-      ok: false,
-      code: 'EDIT_SECRET_REQUIRED',
-      message: EDIT_SECRET ? '队内身份需要正确的编辑口令' : '服务端未配置 EDIT_SECRET，队内身份回复暂不可用'
-    };
-  }
-
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'review-reply-web';
-
-  try {
-    const outcome = await withDocumentMutation(db, docId, (snapshot) => {
-      const reviews = Array.isArray(snapshot.reviewsData) ? snapshot.reviewsData : [];
-      const index = reviews.findIndex(item => item && item.id === reviewId);
-      if (index < 0) {
-        throw createError('REVIEW_NOT_FOUND', 'review was not found');
-      }
-      const review = isPlainObject(reviews[index]) ? reviews[index] : {};
-      const existingReplies = Array.isArray(review.replies) ? review.replies : [];
-      reviews[index] = {
-        ...review,
-        replies: [
-          ...existingReplies.filter(item => !item || item.id !== reply.id),
-          reply
-        ].slice(-MAX_REVIEW_REPLIES)
-      };
-      snapshot.reviewsData = reviews.slice(0, MAX_REVIEWS);
-    }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
-    if (!outcome.ok) return outcome;
-    console.log('replyReview saved', {
-      docId,
-      reviewId,
-      reviewerNum: reply.reviewerNum,
-      attachmentCount: reply.attachments.length,
-      ipRegion: reply.ipRegion,
-      functionVersion: FUNCTION_VERSION
-    });
-    return {
-      ok: true,
-      docId,
-      reviewId,
-      reply,
-      updatedAt: outcome.updatedAt.toISOString(),
-      functionVersion: FUNCTION_VERSION
-    };
-  } catch (error) {
-    console.error('replyReview failed', {
-      code: error && error.code,
-      message: error && error.message,
-      requestId: error && error.requestId
-    });
-    return {
-      ok: false,
-      code: error && error.code ? error.code : 'DATABASE_WRITE_FAILED',
-      message: error && error.message ? error.message : String(error),
-      requestId: error && error.requestId ? error.requestId : ''
-    };
-  }
-}
 
 async function deleteReview(db, input, context) {
   // deviceId is public roster data, so it cannot prove ownership.
@@ -1075,8 +815,7 @@ async function deleteReview(db, input, context) {
     };
   }
 
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'review-delete-web';
+  const updatedBy = 'review-delete-web';
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
@@ -1131,8 +870,7 @@ async function deleteReply(db, input, context) {
     };
   }
 
-  const auth = context.auth || context.userInfo || {};
-  const updatedBy = auth.uid || auth.openId || auth.openid || 'reply-delete-web';
+  const updatedBy = 'reply-delete-web';
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
@@ -1340,13 +1078,12 @@ async function publishSnapshot(db, input, workspace, context) {
       snapshot[field] = record && record.snapshot && Array.isArray(record.snapshot[field]) ? record.snapshot[field] : [];
     }
     const now = nextUpdateTime(record);
-    const auth = context.auth || context.userInfo || {};
     await doc.set({
       snapshot,
       schemaVersion: 2,
       updatedAt: now,
       updatedAtText: now.toISOString(),
-      updatedBy: auth.uid || auth.openId || auth.openid || 'editor-web',
+      updatedBy: 'editor-web',
       clientUpdatedAt: normalizeText(input.clientUpdatedAt, 64)
     });
     await transaction.commit();
@@ -1373,8 +1110,21 @@ exports.main = async (event = {}, context = {}) => {
   if (input.action === 'proxyImage') {
     return proxyImage(input, app);
   }
+  if (input.action === 'clubGuest') {
+    return require('./club-identity').handleVisitor({ app, event, input });
+  }
+  if (input.action === 'clubPublic' || input.action === 'club') {
+    const publicOnly = input.action === 'clubPublic';
+    if (!publicOnly && (input !== event || event.httpMethod || event.requestContext || event.headers)) {
+      return { ok:false, code:'LOGIN_REQUIRED' };
+    }
+    return require('./club').handleClub({ app, context, input, publicOnly });
+  }
+  if (input.action === 'submitReview' || input.action === 'replyReview') {
+    return { ok:false, code:'ACCOUNT_REQUIRED', message:'请刷新页面，用球队账号登录后发言。' };
+  }
   const photoActions = ['createPhotoInvite', 'readPhotoInvite', 'updateMemberPhoto'];
-  const allowedActions = ['publishLineup', 'submitAttendance', 'submitMvpVote', 'submitReview', 'replyReview', 'deleteReview', 'deleteReply', ...photoActions];
+  const allowedActions = ['publishLineup', 'submitAttendance', 'submitMvpVote', 'deleteReview', 'deleteReply', ...photoActions];
   if (input.action && !allowedActions.includes(input.action)) {
     return { ok: false, code: 'INVALID_ACTION', message: 'unsupported action' };
   }
@@ -1400,12 +1150,6 @@ exports.main = async (event = {}, context = {}) => {
   }
   if (input.action === 'submitMvpVote') {
     return submitMvpVote(db, input, context, event);
-  }
-  if (input.action === 'submitReview') {
-    return submitReview(db, input, context, event);
-  }
-  if (input.action === 'replyReview') {
-    return replyReview(db, input, context, event);
   }
   if (input.action === 'deleteReview') {
     return deleteReview(db, input, context);

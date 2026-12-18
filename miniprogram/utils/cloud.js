@@ -1,85 +1,116 @@
-const ENV_ID = 'laohe-wings-lineup-d3cz65831519b';
-const COLLECTION = 'lineups';
-const DOC_ID = 'current';
+'use strict'
+const { teams, archive, legends } = require('../generated/roster')
+const ENV = 'laohe-wings-lineup-d3cz65831519b'
+const teamList = ['wings-8','zhiyin-8','legacy-11'].map(key=>({key,title:teams[key].title}))
+const valid = id => teamList.some(t=>t.key===id)
+const appTeam = () => valid(getApp().globalData.team) ? getApp().globalData.team : 'wings-8'
+const ready = () => !!getApp().globalData.cloudReady
 
-function getDatabase() {
-  return wx.cloud.database({ env: ENV_ID });
+function restoreTeam() {
+  try {
+    const key = wx.getStorageSync('laohe.team')
+    if (valid(key)) return key
+  } catch (e) {}
+  return 'wings-8'
+}
+function setTeam(key,app) {
+  if (!valid(key)) return
+  const target = app || getApp()
+  target.globalData.team = key
+  try { wx.setStorageSync('laohe.team',key) } catch (e) {}
+}
+function selectTab(page,index) {
+  const bar = page.getTabBar && page.getTabBar()
+  if (bar) bar.setData({selected:index})
+}
+function share(title,page,extra) {
+  return { title, path:'/pages/'+page+'/'+page+'?team='+appTeam()+(extra || '') }
+}
+function toast(title) { wx.showToast({title,icon:'none',duration:2200}) }
+function confirm(title,content,button) {
+  return new Promise(resolve=>wx.showModal({
+    title,content,confirmText:button || '确认',
+    success:r=>resolve(!!r.confirm),fail:()=>resolve(false)
+  }))
+}
+function humanFormation(value) {
+  const v=String(value || '').replace(/^8-/,'')
+  return /^\d{3,4}$/.test(v) ? v.split('').join('-') : ''
+}
+function lineupView(team,live) {
+  const f=humanFormation(team.formation)
+  const formationRows=f.split('-').map(Number).reverse().concat([1])
+  const counts=formationRows.reduce((total,count)=>total+count,0)===team.starters.length
+    ? formationRows : team.starters.length===8?[2,2,3,1]:[3,3,4,1]
+  let cursor=0
+  const rows=counts.map((n,i)=>{
+    const players=team.starters.slice(cursor,cursor+n)
+    cursor+=n
+    return {id:i,players}
+  })
+  return { ...team,rows,formationLabel:f,live }
+}
+function imageRef(value) {
+  let raw=String(value || '')
+  if (raw.indexOf('cloudimg:')===0) {
+    try { raw=JSON.parse(decodeURIComponent(raw.slice(9))).fileID } catch (e) { return '' }
+  }
+  if (typeof raw !== 'string' || raw.length>450 || raw.indexOf('..')!==-1) return ''
+  return raw.indexOf('cloud://'+ENV+'.')===0 && /^cloud:\/\/[a-z0-9.-]+\/(?:uploads|portraits)\/[^?#]+$/i.test(raw) ? raw : ''
+}
+// Only copy football fields. Do not put raw snapshots, voter information,
+// historical comment metadata or arbitrary remote image URLs in page state.
+function normalize(team,snapshot) {
+  const base=teams[team]
+  if (!base || !snapshot || snapshot.workspaceId && snapshot.workspaceId!==team) return null
+  const squad=snapshot.squadData
+  if (!squad || !Array.isArray(squad.starters) || !Array.isArray(squad.bench) ||
+      squad.starters.length!==base.starters.length || squad.bench.length>110) return null
+  const roster=base.starters.concat(base.bench)
+  const all=squad.starters.concat(squad.bench)
+  if (all.some(p=>!p || !Number.isInteger(Number(p.num)) || typeof p.name!=='string' || !p.name.trim()) ||
+      new Set(all.map(p=>Number(p.num))).size !== all.length) return null
+  const player=p=>{
+    const num=Number(p.num)
+    const fallback=roster.find(q=>q.num===num && q.name===p.name)
+    const bundled=p.useDefaultPhotos!==false || String(p.avatarAway||'').startsWith('assets/')
+    const cover=imageRef(p.avatarAway)||imageRef(p.avatarHome)||(bundled && (imageRef(p.avatar)||fallback && fallback.cover))||''
+    return {num,name:p.name.slice(0,24),role:String(p.role || '').slice(0,24),pos:String(p.pos || '').slice(0,10),
+      captain:!!p.captain,cover}
+  }
+  const staff=[snapshot.coachData,snapshot.managerData].filter(p=>p && p.show!==false && p.name)
+    .map(p=>({name:String(p.name).slice(0,24),role:String(p.role||p.posLabel||'').slice(0,24)}))
+  const formation=(team==='legacy-11'?['433','442','352','4231']:['8-322','8-331','8-232']).includes(snapshot.formation)
+    ? snapshot.formation:base.formation
+  return lineupView({...base,formation,starters:squad.starters.map(player),bench:squad.bench.map(player),staff},true)
+}
+async function lineup(team) {
+  if (!valid(team)) team='wings-8'
+  const base=teams[team]
+  if (ready()) {
+    try {
+      const db=wx.cloud.database({env:ENV})
+      const result=await db.collection('lineups').where({_id:base.doc}).field({
+        'snapshot.squadData':true,'snapshot.formation':true,'snapshot.workspaceId':true,
+        'snapshot.managerData':true,'snapshot.coachData':true
+      }).limit(1).get()
+      const row=result.data[0]
+      const data=normalize(team,row && row.snapshot)
+      if (data) return data
+    } catch (e) {}
+  }
+  return lineupView(base,false)
+}
+function drawPool(team) {
+  const pool=team.starters.concat(team.bench).map(p=>({...p,kind:team.title}))
+  if (team.key==='legacy-11') {
+    for (const legend of legends) pool.push({...legend,kind:'绝版人物'})
+    for (const staff of team.staff) pool.push({...staff,num:'★',kind:'球队幕后'})
+    const extra=archive.find(m=>m.name==='王泊乔')
+    if (extra) pool.push({name:extra.name,cover:extra.pictures[0],num:'∞',kind:'隐藏人物',role:'航院大前锋'})
+  }
+  return pool
 }
 
-async function readCurrentLineup() {
-  const result = await getDatabase().collection(COLLECTION).doc(DOC_ID).get();
-  return result && result.data && result.data.snapshot ? result.data.snapshot : null;
-}
-
-function normalizePlayer(player = {}) {
-  return {
-    num: String(player.num || ''),
-    name: String(player.name || ''),
-    pos: String(player.pos || ''),
-    role: String(player.role || ''),
-    status: String(player.status || 'fit'),
-    avatarHome: String(player.avatarHome || player.avatar || ''),
-    avatarAway: String(player.avatarAway || player.avatar || '')
-  };
-}
-
-function getSquad(snapshot = {}) {
-  const squad = snapshot.squadData || {};
-  return {
-    starters: Array.isArray(squad.starters) ? squad.starters.map(normalizePlayer) : [],
-    bench: Array.isArray(squad.bench) ? squad.bench.map(normalizePlayer) : []
-  };
-}
-
-function getStaff(snapshot = {}) {
-  const coach = snapshot.coachData && snapshot.coachData.show !== false ? snapshot.coachData : null;
-  const manager = snapshot.managerData && snapshot.managerData.show !== false ? snapshot.managerData : null;
-  return [coach, manager]
-    .filter(Boolean)
-    .map(item => ({
-      num: String(item.num || ''),
-      name: String(item.name || ''),
-      role: String(item.role || ''),
-      pos: String(item.posLabel || '')
-    }));
-}
-
-function getDrawPool(snapshot = {}) {
-  const squad = getSquad(snapshot);
-  const legends = Array.isArray(snapshot.legendsData)
-    ? snapshot.legendsData.map(item => ({ ...normalizePlayer(item), role: item.role || '绝版人物', cardType: 'legend' }))
-    : [];
-  const staff = getStaff(snapshot).map(item => ({ ...item, cardType: 'staff' }));
-  return [
-    ...squad.starters.map(item => ({ ...item, cardType: 'starter' })),
-    ...squad.bench.map(item => ({ ...item, cardType: 'bench' })),
-    ...legends,
-    ...staff,
-    {
-      num: '∞',
-      name: '王泊乔',
-      pos: 'ST',
-      role: '航院大前锋 · 抽象',
-      cardType: 'special',
-      avatarHome: 'cloud://laohe-wings-lineup-d3cz65831519b/assets/special/wang-boqiao.jpg'
-    }
-  ].filter(item => item.name);
-}
-
-function formatFormation(snapshot = {}) {
-  const map = {
-    433: '4-3-3',
-    442: '4-4-2',
-    352: '3-5-2',
-    4231: '4-2-3-1'
-  };
-  return map[snapshot.formation] || snapshot.formation || '4-2-3-1';
-}
-
-module.exports = {
-  readCurrentLineup,
-  getSquad,
-  getStaff,
-  getDrawPool,
-  formatFormation
-};
+module.exports={ENV,teamList,teams,archive,appTeam,ready,valid,setTeam,restoreTeam,selectTab,share,toast,confirm,
+  humanFormation,lineupView,normalize,lineup,imageRef,drawPool}

@@ -1,0 +1,44 @@
+.pair,.tally{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18rpx}
+.select{flex:1;min-width:0}
+.select-card{background:#12395e;border-radius:22rpx;color:white;text-align:center;padding:16rpx 20rpx 22rpx}
+.select-card.away{background:#6d2938}
+.select-card .num{font-size:30rpx;color:#f7d893}
+.photo{margin:14rpx auto 0;width:100%;height:330rpx;border-radius:12rpx}
+.player{font-size:32rpx;font-weight:700;margin:8rpx auto 2rpx}
+.moniker{font-family:Arial,sans-serif;font-size:24rpx;font-weight:600;color:#ffdb94}
+.vs,.score{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.vs{border-radius:50%;color:#143356;background:#f5cf83;width:70rpx;height:70rpx;line-height:70rpx;text-align:center;box-shadow:0 0 0 6rpx #f4f5f2}
+.levels{font-size:22rpx;color:#72551c;line-height:1.75}
+.game{padding:20rpx 26rpx}
+.tally{margin-top:16rpx}
+.face{width:32%;min-width:0;text-align:center}
+.small-photo{display:block;margin:0 auto 8rpx;width:108rpx;height:122rpx;border-radius:10rpx}
+.face .moniker{font-size:20rpx;overflow-wrap:anywhere}
+.score{font-size:78rpx;white-space:nowrap;letter-spacing:-3rpx}
+.score text{font-size:58rpx;padding:0 15rpx;color:#f5d18c}
+.pips{color:#a6dbcf;min-height:34rpx;font-size:21rpx;letter-spacing:2rpx}
+.gold-text{color:#845813}
+.tip{font-size:31rpx;color:#153c69;font-weight:700;min-height:52rpx}
+.dir{min-height:104rpx;font-size:32rpx}
+.pitch{position:relative;overflow:hidden;height:394rpx;border-radius:20rpx;background:linear-gradient(#153152,#325176 25%,#476079 26%,#192f42 40%,#20715b 40%,#237961 55%,#267658 55%,#2d865e 78%,#319163 78%)}
+.lights{position:absolute;top:20rpx;left:0;right:0;height:8rpx;background:repeating-linear-gradient(90deg,#ffedb3 0,#ffedb3 6rpx,transparent 7rpx,transparent 19rpx);opacity:.86;box-shadow:0 0 20rpx #e7d3a6}
+.net{position:absolute;left:9%;width:82%;top:19%;height:39%;border:10rpx solid #f1f6ee;border-bottom:4rpx solid #f1f6ee;border-radius:8rpx 8rpx 0 0;display:flex;background-color:rgba(16,40,54,.36);background-image:linear-gradient(rgba(255,255,255,.29) 1rpx,transparent 1rpx),linear-gradient(90deg,rgba(255,255,255,.3) 1rpx,transparent 1rpx);background-size:17rpx 17rpx}
+.zone{flex:1}
+.ball,.keeper,.spot{pointer-events:none}
+@media(min-height:700px){.pitch{height:460rpx}.tip{margin:8rpx 0}.dir{min-height:116rpx}}
+.zone.lit{background:rgba(255,217,96,.95);box-shadow:inset 0 0 50rpx #e89d28}
+.keeper{position:absolute;bottom:3rpx;left:50%;width:60rpx;margin-left:-30rpx;height:126rpx;transition:transform .26s ease-out,left .26s ease-out}
+.dive-0{left:17%;transform:translateY(-16rpx) rotate(-60deg)}
+.dive-2{left:83%;transform:translateY(-16rpx) rotate(60deg)}
+.dive-1{transform:translateY(-25rpx)}
+.head{position:absolute;left:15rpx;width:30rpx;height:33rpx;border-radius:44%;background:#f3c398;border-top:10rpx solid #202f40}
+.torso{position:absolute;left:7rpx;top:32rpx;border-radius:10rpx;width:46rpx;height:52rpx;color:#17334f;background:#ffcc54;font-size:26rpx;line-height:52rpx;text-align:center}
+.arms{position:absolute;top:44rpx;left:-24rpx;width:108rpx;height:16rpx;border-left:16rpx solid white;border-right:16rpx solid white;background:#fab72a;border-radius:9rpx}
+.legs{position:absolute;bottom:2rpx;left:10rpx;width:40rpx;height:44rpx;border-left:14rpx solid #1c304b;border-right:14rpx solid #1c304b}
+.spot{position:absolute;left:46%;bottom:34rpx;width:8%;height:10rpx;background:#d9edd7;border-radius:50%}
+.ball{position:absolute;width:50rpx;height:50rpx;bottom:36rpx;left:50%;margin-left:-25rpx;border-radius:50%;background:radial-gradient(circle at 30% 20%,white 24%,#e1e5e2 64%,#98a39f);box-shadow:0 6rpx 8rpx rgba(7,32,42,.38);border:2rpx solid #233b4e;display:flex;justify-content:center;align-items:center}
+.ball view{width:19rpx;height:18rpx;border-radius:6rpx;background:#20384b;box-shadow:-19rpx -19rpx 0 -4rpx #23394d,18rpx -13rpx 0 -4rpx #23394d,0 21rpx 0 -4rpx #23394d;transform:rotate(24deg)}
+.air{bottom:59%;transform:scale(.61) rotate(276deg);transition:left .28s linear,bottom .31s ease-out,transform .31s linear}
+.kick-0{left:23%}
+.kick-2{left:77%}
+.saved{bottom:57%;transform:scale(.72) rotate(170deg)}

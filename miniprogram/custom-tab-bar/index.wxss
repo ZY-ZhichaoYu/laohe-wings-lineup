@@ -1,0 +1,5 @@
+.rail{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#fff;border-top:1rpx solid #dfe5e9;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav{position:relative;flex:1;height:104rpx;line-height:104rpx;color:#51647b;background:#fff;padding:0;margin:0;font-weight:500;border-radius:0;font-size:29rpx}
+.nav::after{border:none}
+.nav.active{color:#12477f;font-weight:700}
+.mark{height:6rpx;width:38rpx;background:#dca744;position:absolute;bottom:12rpx;left:50%;margin-left:-19rpx;border-radius:6rpx}
