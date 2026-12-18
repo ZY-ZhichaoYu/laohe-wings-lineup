@@ -232,6 +232,8 @@ const savePresetBtn = document.getElementById('save-preset-btn');
 const deletePresetBtn = document.getElementById('delete-preset-btn');
 const exportJsonBtn = document.getElementById('export-json-btn');
 const editPasswordInput = document.getElementById('edit-password-input');
+const editPasswordEntry = document.getElementById('edit-password-entry');
+const editRevealBtn = document.getElementById('edit-reveal-btn');
 const unlockEditBtn = document.getElementById('unlock-edit-btn');
 const lockEditBtn = document.getElementById('lock-edit-btn');
 const editStatus = document.getElementById('edit-status');
@@ -381,6 +383,44 @@ function canEdit() {
   return editUnlocked === true;
 }
 
+// Keep a native password field unless the user explicitly requests a text
+// keyboard. Reuse this one input so there is no second copy of its contents.
+function setEditPasswordVisible(visible) {
+  if (!editPasswordInput || !editRevealBtn) return;
+  editPasswordInput.type = visible ? 'text' : 'password';
+  editRevealBtn.textContent = visible ? '隐藏口令' : '显示口令';
+}
+
+function bindEditPassword() {
+  if (!editPasswordInput || !editRevealBtn || !isCloudBaseSyncHost()) return;
+  let composing = false;
+  const conceal = () => {
+    composing = false;
+    if (editPasswordInput.type === 'text') setEditPasswordVisible(false);
+  };
+  // Do not let a mouse click blur the field and invert the intended toggle.
+  editRevealBtn.addEventListener('mousedown', event => event.preventDefault());
+  editRevealBtn.addEventListener('click', () => {
+    const reveal = editPasswordInput.type === 'password';
+    // Reopen the keyboard after the type changes, including on mobile WebViews.
+    editPasswordInput.blur();
+    setEditPasswordVisible(reveal);
+    editPasswordInput.focus();
+  });
+  editPasswordInput.addEventListener('blur', conceal);
+  window.addEventListener('blur', conceal);
+  window.addEventListener('pagehide', conceal);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) conceal(); });
+  editPasswordInput.addEventListener('compositionstart', () => { composing = true; });
+  editPasswordInput.addEventListener('compositionend', () => { composing = false; });
+  editPasswordInput.addEventListener('keydown', event => {
+    // The Enter used to choose an IME candidate belongs to the keyboard.
+    if (event.key !== 'Enter' || composing || event.isComposing || event.keyCode === 229 || event.repeat) return;
+    event.preventDefault();
+    unlockEditing();
+  });
+}
+
 function lockEditing() {
   editUnlocked = false;
   editToken = '';
@@ -406,10 +446,12 @@ function isCloudPublishReady() {
 }
 
 async function unlockEditing() {
+  if (unlockEditBtn?.disabled || canEdit()) return;
   if (!isCloudBaseSyncHost()) {
     setEditUnlocked('');
     return;
   }
+  setEditPasswordVisible(false);
   if (!isCloudPublishReady()) {
     updateSyncStatus('error', '云端尚未连接，暂不能校验编辑口令');
     return;
@@ -426,29 +468,27 @@ async function unlockEditing() {
     return;
   }
 
-  if (isCloudPublishReady()) {
-    // 线上：口令交由云函数用服务端 EDIT_SECRET 校验（客户端不保存真正的秘钥）。
-    if (editStatus) editStatus.textContent = '正在校验口令...';
-    try {
-      const { response } = await callPublishFunction({ action: 'verifyEditToken', editToken: value });
-      const result = normalizePublishResult(response);
-      if (result && result.ok) {
-        setEditUnlocked(value);
-        return;
-      }
-      if (result && result.configured === false) {
-        showFail('服务端未配置 EDIT_SECRET，暂无法解锁云端编辑');
-        return;
-      }
-      showFail('口令不对');
-      return;
-    } catch (error) {
-      console.warn('verifyEditToken failed:', error);
-      showFail('云端校验失败，请连接恢复后重试');
-      return;
+  unlockEditBtn.disabled = true;
+  editRevealBtn.disabled = true;
+  editPasswordInput.readOnly = true;
+  if (editStatus) editStatus.textContent = '正在校验口令...';
+  try {
+    const { response } = await callPublishFunction({ action: 'verifyEditToken', editToken: value });
+    const result = normalizePublishResult(response);
+    if (result && result.ok) {
+      setEditUnlocked(value);
+    } else if (result && result.configured === false) {
+      showFail('服务端未配置编辑口令，暂无法解锁云端编辑');
+    } else {
+      showFail('口令不匹配，请核对原文');
     }
+  } catch {
+    showFail('云端校验失败，请连接恢复后重试');
+  } finally {
+    unlockEditBtn.disabled = false;
+    editRevealBtn.disabled = false;
+    editPasswordInput.readOnly = false;
   }
-
 }
 
 function updateEditMode() {
@@ -459,7 +499,10 @@ function updateEditMode() {
     editStatus.textContent = unlocked ? '编辑模式已解锁' : '只读模式';
     editStatus.classList.toggle('is-unlocked', unlocked);
   }
-  if (editPasswordInput) editPasswordInput.hidden = unlocked || !isCloudBaseSyncHost();
+  if (editPasswordEntry) {
+    editPasswordEntry.hidden = unlocked || !isCloudBaseSyncHost();
+    if (editPasswordEntry.hidden) setEditPasswordVisible(false);
+  }
   if (unlockEditBtn) unlockEditBtn.textContent = isCloudBaseSyncHost() ? '解锁编辑' : '编辑本机草稿';
   if (unlockEditBtn) unlockEditBtn.hidden = unlocked;
   if (lockEditBtn) lockEditBtn.hidden = !unlocked;
@@ -4484,9 +4527,7 @@ function exportCurrentPresetJson() {
 function bindControls() {
   unlockEditBtn?.addEventListener('click', unlockEditing);
   lockEditBtn?.addEventListener('click', lockEditing);
-  editPasswordInput?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') unlockEditing();
-  });
+  bindEditPassword();
 
   document.querySelectorAll('.formation-btn').forEach(btn => {
     btn.addEventListener('click', () => {

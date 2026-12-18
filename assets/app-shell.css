@@ -198,8 +198,18 @@ summary:focus-visible, a:focus-visible {
 .control-panel .lineup-switcher .ctrl-btn, #export-png-btn { width: 100%; min-height: 46px; }
 #swap-starter-btn { background: #edf4fc; color: var(--club-navy); border-color: #bfd1e5; }
 #restore-default-lineup { width: 100%; margin: -4px 0 18px; min-height: 36px; font-size: 12px; background: #fff; color: var(--club-muted); border-style: dashed; }
-#edit-password-input { background: #f3f7fc; border-color: #bdcedd; color: var(--club-ink); }
-#edit-password-input::placeholder { color: #708499; }
+#edit-password-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 0 0 100%;
+  min-width: 0;
+  gap: 6px 8px;
+}
+#edit-password-input { background: #f3f7fc; border-color: #bdcedd; color: var(--club-ink); font-size: 16px; padding-inline: 9px; }
+#edit-password-input::placeholder { color: #567087; font-size: 14px; }
+#edit-reveal-btn { background: #eff6ff; color: #174b7e; border-color: #a5c3e2; min-height: 44px; padding-inline: 10px; }
+#edit-password-input[type="text"] + #edit-reveal-btn { background: #fff4db; color: #694413; border-color: #cd9a44; }
+#edit-input-hint { grid-column: 1 / -1; color: #51667e; font-size: 12px; line-height: 1.5; }
 #unlock-edit-btn { background: var(--club-navy); border-color: var(--club-navy); color: #fff; }
 #unlock-edit-btn:hover { background: #194779; border-color: #194779; color: #fff; }
 #lock-edit-btn { background: #f7fafc; border-color: #bdcedd; color: var(--club-ink); }
