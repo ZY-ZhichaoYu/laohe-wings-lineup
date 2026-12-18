@@ -180,6 +180,7 @@ const ATTENDANCE_STATUS_META = {
 };
 
 const cloudSyncState = {
+  ready: null,
   initialized: false,
   initializing: false,
   applyingRemote: false,
@@ -233,6 +234,7 @@ const deletePresetBtn = document.getElementById('delete-preset-btn');
 const exportJsonBtn = document.getElementById('export-json-btn');
 const editPasswordInput = document.getElementById('edit-password-input');
 const editPasswordEntry = document.getElementById('edit-password-entry');
+const editMask = document.getElementById('edit-mask');
 const editRevealBtn = document.getElementById('edit-reveal-btn');
 const unlockEditBtn = document.getElementById('unlock-edit-btn');
 const lockEditBtn = document.getElementById('lock-edit-btn');
@@ -383,36 +385,59 @@ function canEdit() {
   return editUnlocked === true;
 }
 
-// Keep a native password field unless the user explicitly requests a text
-// keyboard. Reuse this one input so there is no second copy of its contents.
+// Keep one ordinary text input from the first tap through IME confirmation.
+// No keyboard-mode switch, second plaintext field or scripted blur/refocus.
 function setEditPasswordVisible(visible) {
   if (!editPasswordInput || !editRevealBtn) return;
-  editPasswordInput.type = visible ? 'text' : 'password';
-  editRevealBtn.textContent = visible ? '隐藏口令' : '显示口令';
+  editPasswordEntry.classList.toggle('is-revealed', visible);
+  editRevealBtn.title = visible ? '隐藏口令' : '显示口令';
+  editRevealBtn.setAttribute('aria-label', editRevealBtn.title);
+}
+
+function syncEditMask() {
+  // Match full-width characters and narrow pinyin on a monospace baseline.
+  // The overlay only contains dots, never the original input or IME data.
+  const dots = Array.from(editPasswordInput.value.slice(0, 256), char => {
+    const dot = document.createElement('i');
+    if (char.charCodeAt(0) < 128) dot.className = 'narrow';
+    return dot;
+  });
+  editMask.replaceChildren(...dots);
+  editMask.scrollLeft = editPasswordInput.scrollLeft;
 }
 
 function bindEditPassword() {
   if (!editPasswordInput || !editRevealBtn || !isCloudBaseSyncHost()) return;
+  editPasswordEntry.hidden = canEdit();
   let composing = false;
   const conceal = () => {
     composing = false;
-    if (editPasswordInput.type === 'text') setEditPasswordVisible(false);
+    setEditPasswordVisible(false);
   };
-  // Do not let a mouse click blur the field and invert the intended toggle.
-  editRevealBtn.addEventListener('mousedown', event => event.preventDefault());
+  syncEditMask();
+  editPasswordInput.addEventListener('input', () => {
+    syncEditMask();
+    if (!editPasswordInput.value) setEditPasswordVisible(false);
+    if (editStatus && !unlockEditBtn.disabled) editStatus.textContent = '';
+  });
+  editPasswordInput.addEventListener('scroll', () => { editMask.scrollLeft = editPasswordInput.scrollLeft; });
+  for (const type of ['copy', 'cut', 'dragstart']) {
+    editPasswordInput.addEventListener(type, event => {
+      if (!editPasswordEntry.classList.contains('is-revealed')) event.preventDefault();
+    });
+  }
+  editRevealBtn.addEventListener('pointerdown', event => event.preventDefault());
   editRevealBtn.addEventListener('click', () => {
-    const reveal = editPasswordInput.type === 'password';
-    // Reopen the keyboard after the type changes, including on mobile WebViews.
-    editPasswordInput.blur();
-    setEditPasswordVisible(reveal);
-    editPasswordInput.focus();
+    if (!editPasswordInput.value) return;
+    setEditPasswordVisible(!editPasswordEntry.classList.contains('is-revealed'));
+    editPasswordInput.focus({ preventScroll: true });
   });
   editPasswordInput.addEventListener('blur', conceal);
   window.addEventListener('blur', conceal);
   window.addEventListener('pagehide', conceal);
   document.addEventListener('visibilitychange', () => { if (document.hidden) conceal(); });
   editPasswordInput.addEventListener('compositionstart', () => { composing = true; });
-  editPasswordInput.addEventListener('compositionend', () => { composing = false; });
+  editPasswordInput.addEventListener('compositionend', () => { composing = false; syncEditMask(); });
   editPasswordInput.addEventListener('keydown', event => {
     // The Enter used to choose an IME candidate belongs to the keyboard.
     if (event.key !== 'Enter' || composing || event.isComposing || event.keyCode === 229 || event.repeat) return;
@@ -426,7 +451,7 @@ function lockEditing() {
   editToken = '';
   sessionStorage.removeItem(EDIT_SESSION_KEY);
   sessionStorage.removeItem(EDIT_TOKEN_KEY);
-  if (editPasswordInput) editPasswordInput.value = '';
+  if (editPasswordInput) { editPasswordInput.value = ''; syncEditMask(); }
   renderPhotoManager();
   updateControls();
 }
@@ -436,7 +461,7 @@ function setEditUnlocked(value) {
   editToken = value;
   sessionStorage.setItem(EDIT_SESSION_KEY, 'true');
   sessionStorage.setItem(EDIT_TOKEN_KEY, value);
-  if (editPasswordInput) editPasswordInput.value = '';
+  if (editPasswordInput) { editPasswordInput.value = ''; syncEditMask(); }
   renderPhotoManager();
   updateControls();
 }
@@ -452,10 +477,6 @@ async function unlockEditing() {
     return;
   }
   setEditPasswordVisible(false);
-  if (!isCloudPublishReady()) {
-    updateSyncStatus('error', '云端尚未连接，暂不能校验编辑口令');
-    return;
-  }
   const value = editPasswordInput?.value.trim() || '';
   const showFail = (msg) => {
     if (editStatus) {
@@ -465,14 +486,23 @@ async function unlockEditing() {
   };
   if (!value) {
     showFail('请输入口令');
+    editPasswordInput.focus();
     return;
   }
 
   unlockEditBtn.disabled = true;
   editRevealBtn.disabled = true;
   editPasswordInput.readOnly = true;
-  if (editStatus) editStatus.textContent = '正在校验口令...';
   try {
+    if (!isCloudPublishReady()) {
+      if (editStatus) editStatus.textContent = '正在连接球队…';
+      await cloudSyncState.ready;
+      if (!isCloudPublishReady()) {
+        showFail('暂时连不上球队，请刷新后重试');
+        return;
+      }
+    }
+    if (editStatus) editStatus.textContent = '正在校验口令…';
     const { response } = await callPublishFunction({ action: 'verifyEditToken', editToken: value });
     const result = normalizePublishResult(response);
     if (result && result.ok) {
@@ -496,7 +526,9 @@ function updateEditMode() {
   starterSlotSelect.closest('.control-row').hidden = !unlocked;
   document.body.classList.toggle('readonly-mode', !unlocked);
   if (editStatus) {
-    editStatus.textContent = unlocked ? '编辑模式已解锁' : '只读模式';
+    if (unlocked || editStatus.classList.contains('is-unlocked')) {
+      editStatus.textContent = unlocked ? '编辑模式已解锁' : '';
+    }
     editStatus.classList.toggle('is-unlocked', unlocked);
   }
   if (editPasswordEntry) {
@@ -4948,7 +4980,8 @@ async function init() {
   bindControls();
   loadReviewIdentity();
   applyTeamPlayIdentityToInputs();
-  await initCloudBaseSync();
+  cloudSyncState.ready = initCloudBaseSync();
+  await cloudSyncState.ready;
 
   const initialState = await readInitialState();
   if (!applySnapshot(initialState, false)) {

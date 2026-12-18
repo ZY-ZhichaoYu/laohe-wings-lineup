@@ -93,6 +93,20 @@
 <!-- 控制台 -->
 <div class="control-panel" id="lineup-controls" tabindex="-1" role="region" aria-label="排阵工作台">
   <h2>排阵工作台</h2>
+  <div class="control-row edit-row">
+    <div id="edit-password-entry" hidden>
+      <input class="ctrl-input" id="edit-password-input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="编辑口令" placeholder="输入中文口令">
+      <span id="edit-mask" aria-hidden="true"></span>
+      <button id="edit-reveal-btn" type="button" aria-controls="edit-password-input" aria-label="显示口令" title="显示口令">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="hide-strike" d="M3 3l18 18"/>
+        </svg>
+      </button>
+    </div>
+    <button class="ctrl-btn" id="unlock-edit-btn" type="button">解锁编辑</button>
+    <button class="ctrl-btn" id="lock-edit-btn" type="button" hidden>退出编辑</button>
+    <span class="edit-status" id="edit-status" role="status"></span>
+  </div>
   <p class="help" id="draft-notice">默认阵容已按本场安排设置，可继续换人或调整站位。</p>
 
   <div class="control-row">
@@ -107,18 +121,6 @@
     <label>球衣</label>
     <button class="ctrl-btn kit-btn active" data-kit="home">主场红</button>
     <button class="ctrl-btn kit-btn" data-kit="away">客场蓝</button>
-  </div>
-
-  <div class="control-row edit-row">
-    <label for="edit-password-input">编辑</label>
-    <div id="edit-password-entry" hidden>
-      <input class="ctrl-input" id="edit-password-input" type="password" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="编辑口令" aria-describedby="edit-input-hint" placeholder="输入或粘贴口令">
-      <button class="ctrl-btn" id="edit-reveal-btn" type="button" aria-controls="edit-password-input" aria-describedby="edit-input-hint">显示口令</button>
-      <small id="edit-input-hint">显示后可用中文输入法，离开输入框自动隐藏。</small>
-    </div>
-    <button class="ctrl-btn" id="unlock-edit-btn" type="button">解锁编辑</button>
-    <button class="ctrl-btn" id="lock-edit-btn" type="button" hidden>退出编辑</button>
-    <span class="edit-status" id="edit-status" role="status">只读模式</span>
   </div>
 
   <div class="control-row">
@@ -401,7 +403,7 @@
 <script src="./assets/member-photo.js"></script>
 <script src="./assets/app-ui.js"></script>
 <script src="./assets/cup.js?source=8"></script>
-<script src="./assets/lineup.js?source=10"></script>
+<script src="./assets/lineup.js?source=12"></script>
 <script src="./assets/penalty.js"></script>
 <script src="./assets/penalty-pitch.js"></script>
 <script src="./assets/penalty-poster.js"></script>
