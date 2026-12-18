@@ -88,7 +88,10 @@ body:has(#cup-dialog[open]) { overflow: hidden; }
 }
 #cup-dialog[open] { display: flex; flex-direction: column; }
 #cup-dialog::backdrop { background: #03172dda; }
-#cup-dialog[data-view=card] { width: min(720px,96vw); }
+#cup-dialog:is([data-view=card],[data-view=memory]) { width: min(720px,96vw); }
+#cup-dialog .cup-relay { width: 100%; margin-top: 14px; color: #684206; background: #fff0ca; border: 1px solid #e6c989; }
+#cup-dialog .memory-status { color: var(--club-blue); font-weight: 700; }
+.memory-note { margin-top: 12px; }
 #cup-dialog:is([data-view=quiz],[data-view=result],[data-view=poster]) { width: min(480px,96vw); }
 .cup-bar, .cup-filter, .cup-progress, .cup-steps, .cup-links, .cup-buttons, .cup-profile {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -184,6 +187,9 @@ body:has(#cup-dialog[open]) { overflow: hidden; }
   .cup-profile h3 { font-size: 22px; }
   .cup-caption { text-align: center; }
   .cup-picture { background: transparent; color: var(--club-muted); }
+  #cup-dialog[data-view=memory] .cup-picture img { max-height: min(36dvh,340px); }
+  .memory-note { margin-top: 6px; }
+  #cup-dialog[data-view=memory] .cup-steps { margin-top: 12px; padding-top: 10px; }
   .cup-picture img { max-height: 45vh; max-height: 45dvh; }
   .cup-steps { margin-top: 8px; padding-top: 8px; }
   #cup-dialog button, #cup-dialog a { padding: 8px; }

@@ -136,14 +136,22 @@ test('browser UMD exports the same public interface without CommonJS', () => {
   assert.equal(browser.LaoheCompetition.buildPlayerData('wings-8', master).starters.length, 8);
 });
 
-test('graduated old 9 and 10 have a separate shared archive and never reuse the new 9 identity', () => {
-  assert.deepEqual(master.alumni.map(p => `${p.num}:${p.name}`), ['9:金世纪','10:王泊乔']);
+test('the six shared club profiles are independent of the current squads and the legacy 11', () => {
+  assert.deepEqual(master.alumni.map(p => `${p.num}:${p.name}`),
+    ['9:金世纪','10:王泊乔','14:钱诚浩','22:万江源','26:徐戈','36:田治华']);
+  assert.equal(new Set(master.alumni.map(p => p.id)).size,6);
+  assert.equal(master.alumni.filter(p=>p.status==='graduated').length,5);
+  const exchange = master.alumni.find(p=>p.status==='exchange');
+  assert.equal(exchange.name,'徐戈');
+  assert.deepEqual(exchange.photos.map(p=>p.label),['正面','侧身']);
+  assert.ok(exchange.photos.every(p=>fs.existsSync(path.join(__dirname,'..',p.src))));
+  assert.ok(!exchange.avatarHome && !exchange.avatarAway);
   const before = JSON.stringify(master.alumni);
   for (const id of ['wings-8','zhiyin-8','legacy-11']) {
     const data = build(id);
     assert.deepEqual(data.alumni, master.alumni);
     assert.notEqual(data.alumni, master.alumni);
-    if (id !== 'legacy-11') assert.ok(all(data).every(p => !['金世纪','王泊乔'].includes(p.name)));
+    if (id !== 'legacy-11') assert.ok(all(data).every(p => !master.alumni.some(a=>a.name===p.name)));
     for (const person of data.alumni) for (const field of ['avatar','avatarHome','avatarAway']) {
       if (person[field]) assert.ok(fs.existsSync(path.join(__dirname,'..',person[field])),person[field]);
     }
@@ -151,4 +159,25 @@ test('graduated old 9 and 10 have a separate shared archive and never reuse the 
   }
   assert.equal(JSON.stringify(master.alumni), before);
   assert.notEqual(all(build('zhiyin-8')).find(p=>p.num===9).avatarHome, master.alumni[0].avatarHome);
+});
+
+test('the 14 handover follows a player id and never a replacement who happens to wear 14', () => {
+  const old=master.alumni.find(p=>p.num===14);
+  const legacy=all(build('legacy-11')).find(p=>p.num===14);
+  const wings=build('wings-8');
+  const current=all(wings).find(p=>p.num===14);
+  assert.equal(legacy.name,old.name);
+  assert.equal(current.name,'范小睿');
+  assert.equal(current.id,old.successor.id);
+  assert.equal(old.successor.team,'wings-8');
+  const ui=fs.readFileSync(path.join(__dirname,'../assets/app-ui.js'),'utf8');
+  const ctx=vm.createContext({ LaoheCompetition:competition, SQUAD_DATA:wings,
+    ACTIVE_PROFILE:{id:'wings-8'}, window:{LAOHE_PLAYER_DATA:master} });
+  vm.runInContext(ui.slice(ui.indexOf('function archivePortraits('),ui.indexOf('function renderAlumniArchive(')),ctx);
+  assert.equal(ctx.archiveSuccessor(old).name,'范小睿');
+  current.id='another-player';
+  assert.equal(ctx.archiveSuccessor(old),null);
+  ctx.ACTIVE_PROFILE.id='zhiyin-8';
+  assert.equal(ctx.archiveSuccessor(old).name,'范小睿');
+  assert.equal(ctx.archivePortraits({photos:[{src:'https://example.com/x.png'},{src:'assets/players/../bad.jpg'}]}).length,0);
 });
