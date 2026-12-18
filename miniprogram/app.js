@@ -1,4 +1,4 @@
-const { ENV, restoreTeam, setTeam } = require('./utils/cloud')
+const { ENV, restoreTeam, setTeam, valid } = require('./utils/cloud')
 const channel = require('./generated/channel')
 
 App({
@@ -22,6 +22,9 @@ App({
   followShare(options) {
     const data = options && options.query
     if (data && data.team) setTeam(data.team,this)
+    // A forwarded card can reopen an existing tab that was showing private posts.
+    this.globalData.publicBoard = data && valid(data.team) &&
+      /^\/?pages\/board\/board$/.test(options.path || '') ? data.team : ''
     if (data && typeof data.duel === 'string' && /^\d{1,2}-\d{1,2}-(solo|duo|flash)$/.test(data.duel)) {
       this.globalData.challenge = data.duel
     }

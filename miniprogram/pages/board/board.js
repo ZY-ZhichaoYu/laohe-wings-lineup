@@ -9,13 +9,24 @@ Page({
     connected:false,me:null,paused:false,items:[],avatars:{},before:'',ratings,
     choices:['给球队留言'],draft:blank(),error:'',captain:false,selected:null
   },
-  onShow(){ui.selectTab(this,1); this.load()},
-  onHide(){
-    this.serial=(this.serial||0)+1
-    this.setData({items:[],avatars:{},selected:null,before:'',connected:false,allowed:false,me:null})
-    if(this.data.scope==='team')this.setData({draft:blank()})
+  onShow(){
+    ui.selectTab(this,1)
+    const app=getApp()
+    const shared=app.globalData.publicBoard===ui.appTeam()
+    app.globalData.publicBoard=''
+    if(shared && this.data.scope!=='public')this.clearDiscussion('public')
+    this.load()
   },
-  onShareAppMessage(){return ui.share(club.name(this.data.team)+' · 来球队看台聊球','board')},
+  onHide(){this.clearDiscussion(this.data.scope)},
+  clearDiscussion(scope){
+    this.serial=(this.serial||0)+1
+    const clear={scope,items:[],avatars:{},selected:null,before:'',connected:false,allowed:false,me:null}
+    if(this.data.scope==='team')clear.draft=blank()
+    this.setData(clear)
+  },
+  onShareAppMessage(){
+    return {...ui.share(club.name(ui.appTeam())+' · 来球迷区聊球','board'),imageUrl:'/generated/board-cover.jpg'}
+  },
   onPullDownRefresh(){this.load().finally(()=>wx.stopPullDownRefresh())},
   chooseTeam(e){
     const team=e.currentTarget.dataset.team

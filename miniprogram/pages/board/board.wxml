@@ -8,7 +8,10 @@
       <button data-scope="public" bindtap="scope" class="{{scope==='public'?'active':''}}">球迷区</button>
       <button data-scope="team" bindtap="scope" class="{{scope==='team'?'active':''}}">队内区</button>
     </view>
-    <button class="minor" bindtap="load" disabled="{{saving || loading}}">刷新</button>
+    <view class="row">
+      <button wx:if="{{scope==='public' && !sandbox}}" class="minor" open-type="share">发给朋友</button>
+      <button class="minor" bindtap="load" disabled="{{saving || loading}}">刷新</button>
+    </view>
   </view>
   <view wx:if="{{error}}" class="notice">{{error}}</view>
   <view wx:if="{{loading && !items.length}}" class="note">正在读发言…</view>
