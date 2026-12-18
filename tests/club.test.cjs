@@ -376,3 +376,56 @@ test('the portable lineup JSON has no attendance, legacy commentary or voter rec
   assert.deepEqual(JSON.parse(convert(input)),{squadData:input.squadData,formation:input.formation});
   assert.deepEqual(input,original);
 });
+
+function followBoardLink(path) {
+  const script = source('assets/club.js');
+  const code = script.slice(script.indexOf('function prepareBoardLink()'),script.indexOf('let alignBoard;'));
+  const win = new EventTarget();
+  const state = { moved:false, scrolls:0, top:870, link:{}, document:{hidden:false}, dialog:{open:false} };
+  const board = {
+    parentElement:{prepend:node=>{ assert.equal(node,board); state.moved=true; }},
+    getBoundingClientRect:()=>({top:state.top}),
+    scrollIntoView:()=>state.scrolls++
+  };
+  state.document.querySelector=()=>state.link;
+  state.location=new URL(path,'https://example.test/');
+  state.render = require('node:vm').runInNewContext(code+'\nprepareBoardLink();',{
+    window:win, URL, board, document:state.document, dialog:state.dialog,
+    location:state.location, requestAnimationFrame:fn=>{ state.frame=fn; }
+  });
+  state.interact=type=>win.dispatchEvent(new Event(type));
+  return state;
+}
+
+test('stand links account for late roster layout and preserve normal match, invite and editor links',()=>{
+  for (const path of ['?team=wings-8&club=1','?team=zhiyin-8&club=login','#club-board']) {
+    const state=followBoardLink(path);
+    assert.ok(state.moved);
+    assert.match(state.link.textContent,/↑/);
+    state.render(); state.frame();
+    assert.equal(state.scrolls,1);
+    state.frame();
+    assert.equal(state.scrolls,1);
+  }
+  for (const path of ['','?club=2','?club=1&edit=1','?club=1&cup=memory','?club=1#photo-invite=sample','#team-play-tool','?club=login#poster-stage']) {
+    const state=followBoardLink(path);
+    assert.equal(state.moved,false);
+    assert.equal(state.render,undefined);
+  }
+});
+
+test('delayed club initialization respects manual scrolling, browser navigation and active dialogs',()=>{
+  for (const type of ['wheel','touchstart','pointerdown','keydown','hashchange','pagehide']) {
+    const state=followBoardLink('?club=1');
+    state.render();
+    state.interact(type);
+    state.frame();
+    assert.equal(state.scrolls,0,type);
+  }
+  for (const mutate of [s=>s.top=76,s=>s.document.hidden=true,s=>s.dialog.open=true,s=>s.location.hash='#lineup-controls']) {
+    const state=followBoardLink('?club=1');
+    mutate(state);
+    state.render(); state.frame();
+    assert.equal(state.scrolls,0);
+  }
+});

@@ -35,6 +35,8 @@
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding:20px 24px; background:var(--club-navy); color:#fff;
 }
+#club-board:first-child { margin-block:0 22px; }
+@media (min-width:1220px) { #club-board:first-child { margin-bottom:0; } }
 #club-board h2, #club-dialog h2 { color:white; font-weight:700; font-size:22px; margin:0; line-height:1.4; }
 #club-season { color:#ffe1a2; font-weight:600; font-size:13px; margin-bottom:3px; }
 #club-dialog header button, #club-who { background:#193f6c; border-color:#90a9c7; color:white; max-width:46%; }
