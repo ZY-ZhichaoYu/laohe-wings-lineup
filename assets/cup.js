@@ -232,10 +232,79 @@ function setupCup() {
       actions.append(download(src, `${p.num}-${p.name}-${kit === 'away' ? '蓝卡' : '红卡'}.${src.split('.').pop()}`, picture.firstElementChild));
     }
     actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.num)));
+    const previous = ALUMNI_DATA.find(person => person.successor?.team === ACTIVE_PROFILE.id &&
+      person.successor.id === p.id && Number(person.num) === Number(p.num));
+    if (previous) body.querySelector('.cup-caption').append(button(
+      '看老 ' + previous.num + ' 号 · ' + previous.name, () => memory(previous.id), 'cup-relay'));
     step = delta => detail(players[(index + delta + players.length) % players.length].id, kit);
     body.querySelector('.cup-steps').append(button('上一张', () => step(-1)),
       button('返回图鉴', () => album(true)), button('下一张', () => step(1)));
   }
+
+  function archiveIndex() {
+    if (dialog.open) dialog.close();
+    const section = document.getElementById('alumni-archive');
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+  }
+
+  function currentCard(person) {
+    const player = archiveSuccessor(person);
+    if (!player) { archiveIndex(); return; }
+    if (person.successor.team === ACTIVE_PROFILE.id) detail(player.id);
+    else location.assign(link('member', player.id, person.successor.team));
+  }
+
+  function memory(id, photo = 0) {
+    const index = ALUMNI_DATA.findIndex(p => p.id === id);
+    if (index < 0) { archiveIndex(); return; }
+    const person = ALUMNI_DATA[index];
+    const photos = archivePortraits(person);
+    if (!photos.length) { archiveIndex(); return; }
+    if (!Number.isInteger(photo) || !photos[photo]) photo = 0;
+    const { src, label } = photos[photo];
+    const successor = archiveSuccessor(person);
+    show('memory', `球队记忆 · ${index + 1} / ${ALUMNI_DATA.length}`, `
+      <div class="cup-detail">
+        <div class="cup-picture"></div>
+        <div class="cup-caption">
+          <div class="cup-profile"><b>${escapeHtml(person.num)}</b><h3>${escapeHtml(person.name)}</h3></div>
+          <p class="memory-status"></p>
+          <p class="memory-note"></p>
+          <div class="cup-buttons"></div><div class="cup-links"></div>
+        </div>
+      </div><div class="cup-steps"></div>`);
+    const img = fullImage(src, person.name + '的' + label);
+    body.querySelector('.cup-picture').append(img);
+    body.querySelector('.memory-status').textContent = archiveStatus(person) + ' · ' + label;
+    body.querySelector('.memory-note').textContent = person.caption;
+    const buttons = body.querySelector('.cup-buttons');
+    if (photos.length === 1) buttons.hidden = true;
+    else photos.forEach((item, i) => {
+      const b = button(item.label, () => memory(id, i));
+      b.setAttribute('aria-pressed', String(i === photo));
+      buttons.append(b);
+    });
+    const shared = new URL(link('memory', id));
+    if (photo) shared.searchParams.set('photo', String(photo));
+    body.querySelector('.cup-links').append(
+      download(src, `${person.num}-${person.name}-${label}.${src.split('.').pop()}`, img),
+      copyButton('复制档案链接', shared.href));
+    if (successor) body.querySelector('.cup-caption').append(button(
+      '看本届 ' + person.num + ' 号 · ' + successor.name, () => currentCard(person), 'cup-relay'));
+    step = delta => memory(ALUMNI_DATA[(index + delta + ALUMNI_DATA.length) % ALUMNI_DATA.length].id);
+    body.querySelector('.cup-steps').append(button('上一位', () => step(-1)),
+      button('回到相册', archiveIndex), button('下一位', () => step(1)));
+  }
+
+  document.getElementById('alumni-grid').addEventListener('click', event => {
+    const action = event.target.closest('button[data-memory]');
+    if (!action) return;
+    const person = ALUMNI_DATA.find(p => p.id === action.dataset.memory);
+    if (!person) return;
+    if (action.dataset.successor) currentCard(person);
+    else memory(person.id, Number(action.dataset.photo));
+  });
 
   function posterView(index = 2) {
     const poster = posters[index];
@@ -342,6 +411,7 @@ function setupCup() {
     if (url.searchParams.has('cup')) {
       url.searchParams.delete('cup');
       url.searchParams.delete('card');
+      url.searchParams.delete('photo');
       history.replaceState(history.state, '', url.href);
     }
   });
@@ -381,11 +451,14 @@ function setupCup() {
     const params = new URLSearchParams(location.search);
     const view = params.get('cup');
     const card = params.get('card');
-    if (view === 'poster') {
+    if (view === 'memory') {
+      memory(card, Number(params.get('photo')));
+    } else if (view === 'poster') {
       const index = Number(card) - 1;
       posterView(Number.isInteger(index) && posters[index] ? index : 2);
     } else if (PLAYER_COUNT === 8) {
       if (view === 'album' || view === 'quiz') actions[view]();
+      if (view === 'member') detail(card);
       if (view === 'blue' || view === 'red') {
         const player = cupMembers().find(p => String(p.num) === card);
         if (player) detail(player.id, view === 'blue' ? 'away' : 'home');

@@ -17,6 +17,7 @@ function syncWorkspaceNavigation() {
     const destination = new URL(url.href);
     destination.searchParams.delete('cup');
     destination.searchParams.delete('card');
+    destination.searchParams.delete('photo');
     destination.searchParams.set('team', link.dataset.workspace);
     link.href = destination.href;
   });
@@ -179,46 +180,81 @@ function renderWorkspaceSummary() {
   if (!list.children.length) { const empty = document.createElement('p'); empty.className = 'help'; empty.textContent = '没有匹配的队员，请换一个姓名或号码。'; list.appendChild(empty); }
 }
 
-// Club history is independent from match snapshots, substitutions and voting.
+// The archive is bundled separately from every editable squad and vote list.
+function archivePortraits(person) {
+  const photos = person.photos || (person.avatar
+    ? [{ src: person.avatar, label: '校园旧照' }]
+    : [{ src: person.avatarHome, label: '主场旧卡' }, { src: person.avatarAway, label: '客场旧卡' }]);
+  return photos.filter(p => /^assets\/(?:alumni|legends|players|cup26)\/[^/\\?#]+\.(?:png|jpe?g|webp)$/i.test(p.src || ''));
+}
+
+function archiveStatus(person) {
+  return person.status === 'exchange' ? '交流中' : '毕业队员';
+}
+
+function archiveSuccessor(person) {
+  const next = person.successor;
+  if (!next || !LaoheCompetition.profiles[next.team]) return null;
+  const squad = ACTIVE_PROFILE.id === next.team
+    ? SQUAD_DATA
+    : LaoheCompetition.buildPlayerData(next.team, window.LAOHE_PLAYER_DATA);
+  return [...squad.starters, ...squad.bench].find(p =>
+    p.id === next.id && Number(p.num) === Number(person.num)) || null;
+}
+
 function renderAlumniArchive() {
   const section = document.getElementById('alumni-archive');
   const grid = document.getElementById('alumni-grid');
   if (!section || !grid) return;
   section.hidden = ALUMNI_DATA.length === 0;
-  grid.replaceChildren();
+  const graduated = ALUMNI_DATA.filter(p => p.status === 'graduated').length;
+  const away = ALUMNI_DATA.filter(p => p.status === 'exchange').length;
+  document.getElementById('alumni-summary').textContent = [graduated && graduated + ' 位毕业队员',
+    away && away + ' 位交流队员'].filter(Boolean).join(' · ');
   const node = (tag, className, text) => {
-    const element = document.createElement(tag);
-    element.className = className;
-    if (text !== undefined) element.textContent = text;
-    return element;
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text) el.textContent = text;
+    return el;
   };
-  ALUMNI_DATA.forEach(person => {
+  const order = p => p.successor ? 0 : p.status === 'exchange' ? 1 : 2;
+  const fragment = document.createDocumentFragment();
+  for (const person of [...ALUMNI_DATA].sort((a,b) => order(a) - order(b))) {
+    const successor = archiveSuccessor(person);
     const article = node('article', 'alumni-person');
-    const photos = node('div', 'alumni-photos');
-    const sources = person.avatar
-      ? [[person.avatar, '校园旧照']]
-      : [[person.avatarHome, '主场旧卡'], [person.avatarAway, '客场旧卡']];
-    sources.forEach(([source, label]) => {
-      // Archive photographs are bundled club assets, never executable URLs.
-      if (!/^assets\/.+\.(?:png|jpe?g|webp)$/i.test(source || '')) return;
-      const figure = node('figure', 'alumni-photo');
-      const link = node('a', 'alumni-photo-link');
-      link.href = source; link.target = '_blank'; link.rel = 'noopener';
-      link.setAttribute('aria-label', `查看${person.name}的${label}原图`);
-      const img = node('img', 'alumni-photo-img');
-      const preview = getPortraitPreview(source);
-      if (preview) img.dataset.portraitOriginal = source;
-      img.src = preview || source; img.alt = `${person.name} · ${label}`;
-      img.loading = 'lazy'; img.width = 150; img.height = 200;
-      link.appendChild(img);
-      figure.append(link, node('figcaption', 'alumni-photo-label', label));
-      photos.appendChild(figure);
-    });
+    article.dataset.person = person.id;
+    article.dataset.layout = successor ? 'relay' : person.status === 'exchange' ? 'exchange' : 'portrait';
+    const pictures = node('div', 'alumni-photos');
+    const page = (src, label, index, current = false) => {
+      const action = node('button', 'alumni-photo');
+      action.type = 'button';
+      action.dataset.memory = person.id;
+      action.dataset.photo = String(index);
+      if (current) action.dataset.successor = 'true';
+      action.setAttribute('aria-label', current ? '查看' + successor.name + '的本届球员卡' : '查看' + person.name + '的' + label);
+      if (src) action.innerHTML = renderImageTag('alumni-photo-img', src, '', '');
+      else action.append(node('span','alumni-missing', '待补照片'));
+      action.append(node('span', 'alumni-photo-label', label));
+      pictures.append(action);
+    };
+    const photos = archivePortraits(person);
+    if (successor) {
+      page(photos[0].src, '老 ' + person.num + ' 号 · ' + person.name, 0);
+      page(resolveImageSource(successor.avatarAway), '本届 · ' + successor.name, 0, true);
+    } else {
+      photos.forEach(({ src, label }, i) => page(src, label, i));
+    }
     const copy = node('div', 'alumni-copy');
-    copy.append(node('p', 'alumni-kicker', `毕业队员 · 老 ${person.num} 号`), node('h3', 'alumni-name', person.name), node('p', 'alumni-caption', person.caption || '一起踢过的球，我们一直记得。'));
-    article.append(photos, copy);
-    grid.appendChild(article);
-  });
+    const badge = successor ? '球衣传承' : archiveStatus(person);
+    const title = successor ? person.num + ' 号接力' : person.name;
+    copy.append(node('span', 'alumni-kicker', badge), node('h3', 'alumni-name', title));
+    if (!successor) copy.prepend(node('b', 'alumni-number', String(person.num).padStart(2, '0')));
+    const note = successor ? '从十一人制到星辰杯，点开两张卡，看看同一个号码的两位队友。' : person.caption;
+    if (successor || person.status === 'exchange') copy.append(node('p', 'alumni-caption', note));
+    article.append(copy, pictures);
+    fragment.append(article);
+  }
+  grid.replaceChildren(fragment);
 }
 
 function restoreDefaultLineup() {

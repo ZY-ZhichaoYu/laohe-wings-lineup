@@ -16,7 +16,7 @@ function sourceContext(fetch) {
   const Image = class { async decode() {} };
   const context = vm.createContext({window, location, Image, fetch, Blob, atob, URL});
   for (const script of ['media/pages/portraits.js','media/pages-originals.js']) {
-    assert.ok(read('index.html').includes('src="./'+script+'" data-source-only'));
+    assert.ok(read('index.html').replace(/\?source=\d+/g,'').includes('src="./'+script+'" data-source-only'));
     vm.runInContext(read(script),context);
   }
   return window;
@@ -24,6 +24,9 @@ function sourceContext(fetch) {
 test('a source-only site has real portable thumbnails for both teams, staff and all four posters', () => {
   const previews=sourceContext().LAOHE_PORTRAIT_PREVIEWS;
   const needed = [master.cupFinal.coach,...master.cupFinal.posters.map(p=>p.src)];
+  for(const p of master.alumni) {
+    needed.push(...[p.avatar,p.avatarHome,p.avatarAway,...(p.photos || []).map(photo=>photo.src)].filter(Boolean));
+  }
   for (const team of ['wings-8','zhiyin-8']) {
     const data = competition.buildPlayerData(team,master);
     for (const player of data.starters.concat(data.bench)) {
@@ -46,7 +49,7 @@ test('unbuilt Pages loads each original just once, preserving the exact download
   let reads=0;
   const photos=sourceContext(async url => {
     reads++;
-    assert.match(url,/^\.\/media\/cup26\/(?:blue-\d+|final-\d+|coach)\.webp\.b64$/);
+    assert.match(url,/^\.\/media\/cup26\/(?:blue-\d+|final-\d+|coach|memory-\d+-(?:away|home|front|side))\.webp\.b64$/);
     return {ok:true,text:async()=>read(url)};
   }).LaoheSourcePhotos;
   const list=fs.readdirSync(path.join(root,'media/cup26')).filter(n=>n.endsWith('.b64'));
@@ -60,7 +63,7 @@ test('unbuilt Pages loads each original just once, preserving the exact download
     assert.deepEqual(Buffer.from(await (await fetch(item.url)).arrayBuffer()),bytes);
     URL.revokeObjectURL(item.url);
   }
-  assert.equal(reads,16);
+  assert.equal(reads,20);
   for(const other of ['assets/players/20.png','assets/cup26/../x.webp','https://example.com/photo','cloud://saved/photo','']) {
     assert.equal(photos.matches(other),false);
   }

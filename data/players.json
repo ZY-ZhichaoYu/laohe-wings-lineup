@@ -614,6 +614,7 @@
   "alumni": [
     {
       "id": "alumnus-jin-shiji",
+      "status": "graduated",
       "num": 9,
       "name": "金世纪",
       "caption": "把并肩踢球的日子，留在这两张旧卡里。",
@@ -622,10 +623,50 @@
     },
     {
       "id": "alumnus-wang-boqiao",
+      "status": "graduated",
       "num": 10,
       "name": "王泊乔",
       "caption": "球场之外，也有值得珍藏的校园旧影。",
       "avatar": "assets/alumni/10-王泊乔-original.png"
+    },
+    {
+      "id": "alumnus-qian-chenghao",
+      "status": "graduated",
+      "num": 14,
+      "name": "钱诚浩",
+      "caption": "十一人制的 14 号是钱诚浩。这届星辰杯，范小睿穿上了同一个号码。",
+      "avatarHome": "assets/players/14-钱诚浩-home.png",
+      "avatarAway": "assets/players/14-钱诚浩-away.png",
+      "successor": { "team": "wings-8", "id": "player-8303-5c0f-777f" }
+    },
+    {
+      "id": "alumnus-wan-jiangyuan",
+      "status": "graduated",
+      "num": 22,
+      "name": "万江源",
+      "caption": "从旧版网站找回的两张球员卡，红蓝两套，都是 22 号。",
+      "avatarHome": "assets/cup26/memory-22-home.webp",
+      "avatarAway": "assets/cup26/memory-22-away.webp"
+    },
+    {
+      "id": "member-xu-ge",
+      "status": "exchange",
+      "num": 26,
+      "name": "徐戈",
+      "caption": "一张把队徽亮给镜头，一张抱臂站好。等你回来，再拍张全队合影。",
+      "photos": [
+        { "src": "assets/cup26/memory-26-front.webp", "label": "正面" },
+        { "src": "assets/cup26/memory-26-side.webp", "label": "侧身" }
+      ]
+    },
+    {
+      "id": "alumnus-tian-zhihua",
+      "status": "graduated",
+      "num": 36,
+      "name": "田治华",
+      "caption": "还记得抽卡时的「绝版人物」吗？36 号的红蓝两张旧卡都在这儿。",
+      "avatarHome": "assets/legends/36-田治华-home.png",
+      "avatarAway": "assets/legends/36-田治华-away.png"
     }
   ],
   "legends": [

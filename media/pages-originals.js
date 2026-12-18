@@ -3,7 +3,7 @@
 (() => {
   if (!/^https?:$/.test(location.protocol)) return;
   const pending = new Map();
-  const matches = path => /^assets\/cup26\/(?:blue-\d+|coach|final-\d+)\.webp$/.test(path);
+  const matches = path => /^assets\/cup26\/(?:blue-\d+|coach|final-\d+|memory-\d+-(?:home|away|front|side))\.webp$/.test(path);
   async function read(path) {
     const response = await fetch('./media/' + path.slice('assets/'.length) + '.b64');
     if (!response.ok) throw new Error('HTTP ' + response.status);

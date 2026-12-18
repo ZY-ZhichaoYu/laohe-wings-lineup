@@ -11,7 +11,7 @@ if (fs.realpathSync(output) !== path.join(fs.realpathSync(root), 'assets', 'cup2
   throw new Error('Unexpected cup output directory');
 }
 for (const source of fs.readdirSync(input)) {
-  if (!/^(?:blue-\d+|coach|final-\d+)\.webp\.b64$/.test(source)) continue;
+  if (!/^(?:blue-\d+|coach|final-\d+|memory-\d+-(?:home|away|front|side))\.webp\.b64$/.test(source)) continue;
   const file = path.join(output, source.slice(0, -4));
   const text = fs.readFileSync(path.join(input, source), 'utf8').trim();
   const bytes = Buffer.from(text, 'base64');
