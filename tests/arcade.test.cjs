@@ -210,19 +210,21 @@ test('minimal and custom teams remain offline, isolated, and playable when eithe
   assert.ok([...records.values()].every(Number.isInteger));
 });
 
-function device() {
+function device(poster=null) {
   let page;
   const timers = new Map();
   const records = new Map();
   let id = 0;
   vm.runInNewContext(fs.readFileSync(require.resolve('../miniprogram/pages/arcade/arcade.js'),'utf8'), {
     require:path => {
+      if(path==='../../utils/penalty-poster')return poster||{};
       assert.ok(['../../generated/arcade','../../utils/cloud'].includes(path));
       return path === '../../utils/cloud' ? require('../miniprogram/generated/roster') : {Session};
     },
     setTimeout:(fn,ms)=>{timers.set(++id,{fn,ms});return id;},
     clearTimeout:handle=>timers.delete(handle),
-    wx:{getStorageSync:k=>records.get(k),setStorageSync:(k,v)=>records.set(k,v)},
+    wx:{getStorageSync:k=>records.get(k),setStorageSync:(k,v)=>records.set(k,v),
+      ...(poster?{createOffscreenCanvas(){},previewImage:image=>poster.previews.push(image),showToast:()=>poster.errors++}:{})},
     Page:p=>{page=p;}
   });
   page.setData = updates => Object.assign(page.data,updates);
@@ -258,6 +260,84 @@ test('mini-program lifecycle cancels flips, handles missing images and exports o
   assert.equal(page.onShareTimeline().query,share.path.split('?')[1]);
   page.onUnload();
   assert.equal(page.round,null);
+});
+
+test('mini-program group covers use the current result and ignore stale artwork, wrong answers and old scores',async()=>{
+  const queue=[],poster={previews:[],errors:0,render(model,kind){
+    return new Promise((resolve,reject)=>queue.push({model,kind,resolve,reject}));
+  }};
+  const {page,tap}=device(poster);
+  function play(){
+    for (let i=0;i<8;i++) {
+      const q=page.round.questions[i];
+      tap('answer',q.options.findIndex(p=>p!==q.player));tap('next');
+    }
+  }
+  const fallback='/generated/board-cover.jpg';
+  page.onLoad({game:'faces',seed:'77',pool:'history',target:'5',invite:'not-public'});
+  play();
+  assert.equal(queue.length,1);
+  assert.equal(queue[0].kind,'cover');
+  const {model}=queue[0];
+  assert.deepEqual(Object.keys(model).sort(),['covers','history','longest','mode','score','total']);
+  assert.equal(model.score,0);
+  assert.equal(model.total,8);
+  assert.equal(model.history,true);
+  assert.ok(model.covers.every(file=>/^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(file)));
+  const original=page.onShareAppMessage();
+  assert.equal(original.imageUrl,fallback);
+  assert.match(original.path,/target=0&pool=history$/);
+  const first=page.report();
+  assert.equal(queue[1].kind,'report');
+  assert.equal(page.data.previewing,true);
+  await page.report();
+  assert.equal(queue.length,2);
+  tap('restart');
+  queue[0].resolve('wxfile://stale.jpg');
+  queue[1].resolve('wxfile://stale-large.jpg');
+  await first;
+  assert.deepEqual(poster.previews,[]);
+  assert.equal(page.data.previewing,false);
+  assert.equal(page.onShareTimeline().imageUrl,fallback);
+  play();
+  queue[2].resolve('wxfile://current.jpg');
+  await new Promise(setImmediate);
+  assert.equal(page.onShareAppMessage().imageUrl,'wxfile://current.jpg');
+  assert.equal(page.onShareTimeline().imageUrl,'wxfile://current.jpg');
+  assert.equal(page.onShareAppMessage().path,original.path);
+  const report=page.report();
+  queue[3].resolve('wxfile://report.jpg');
+  await report;
+  await page.report();
+  assert.equal(poster.previews.length,2);
+  assert.ok(poster.previews.every(image=>image.current==='wxfile://report.jpg'));
+  assert.equal(queue.length,4);
+  tap('practice');
+  assert.equal(page.onShareTimeline().imageUrl,fallback);
+  await page.report();
+  assert.equal(queue.length,4);
+  page.onUnload();
+});
+
+test('mini-program matching round keeps the correct challenge even when the cover or preview fails',async()=>{
+  const poster={previews:[],errors:0,render:async()=>{throw Error('unsupported');}};
+  const {page,tap}=device(poster);
+  page.onLoad({game:'memory',seed:'77'});
+  const first=new Map();
+  for(const [i,{player}] of page.round.deck.entries()){
+    if(!first.has(player)){first.set(player,i);continue;}
+    tap('pick',first.get(player));tap('pick',i);page.settle();
+  }
+  assert.equal(page.card.model.mode,'memory');
+  assert.equal(page.card.model.score,6);
+  assert.equal(page.card.model.longest,6);
+  assert.notEqual(page.card.model.covers[0],page.card.model.covers[1]);
+  await page.report();
+  assert.equal(page.data.previewing,false);
+  assert.equal(poster.errors,1);
+  assert.equal(page.onShareAppMessage().imageUrl,'/generated/board-cover.jpg');
+  assert.match(page.onShareAppMessage().path,/game=memory&seed=77&target=6$/);
+  page.onUnload();
 });
 
 test('mini-program replay keeps the original target, relay takes the new score, and new rounds clear both',()=>{

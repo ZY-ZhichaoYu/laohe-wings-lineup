@@ -102,6 +102,32 @@ test('challenge previews hide stale scores; complete drills show saves over tota
   }
 });
 
+test('quiz and matching covers show scope, scores and no guessed names or question answers',async()=>{
+  const covers=[player(77).cover,player(77).home];
+  for(const [mode,score,total,label,result] of [
+    ['faces',0,8,'看脸猜队友','0 / 8'],['faces',8,8,'看脸猜队友','8 / 8'],
+    ['memory',6,6,'阵容翻牌','6 步'],['memory',13,6,'阵容翻牌','13 步']
+  ]){
+    for(const format of ['cover','report']){
+      const {render,labels,log}=device();
+      const model={mode,score,total,history:true,longest:Math.min(score,total),covers,changes:['private'],guess:'private'};
+      await render(model,format);
+      assert.ok(labels().includes(result) && labels().includes(label));
+      assert.ok(labels().includes('历届阵容 · 好友挑战'));
+      assert.equal(labels().some(t=>t.includes('最长连')),format==='report');
+      assert.doesNotMatch(labels().join(''),/private|汪昌强|张天乐|点球/);
+      assert.deepEqual(log.drawn,covers);
+      assert.deepEqual(log.dimensions,[['2d',960,format==='cover'?768:1280]]);
+    }
+  }
+  const {render,log}=device();
+  for(const patch of [{total:7},{score:9},{score:-1},{score:0,longest:1},{mode:'memory',total:6,score:5},
+    {covers:['cloud://x',covers[0]]},{covers:[covers[0],'/generated/cards/../../abc.webp']}]){
+    await assert.rejects(render({mode:'faces',score:3,total:8,longest:1,covers,...patch},'cover'));
+  }
+  assert.equal(log.dimensions.length,0);
+});
+
 test('rejects cloud, remote, malformed and traversal images before even creating a canvas',async()=>{
   const {render,log} = device();
   const image = player(77).cover;

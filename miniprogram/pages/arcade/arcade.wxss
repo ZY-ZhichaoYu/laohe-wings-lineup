@@ -79,6 +79,9 @@ page .arcade button.ar-practice{background:#16745a;color:white}
   background:linear-gradient(120deg,#163e62 16%,transparent 16% 84%,#163e62 84%),#102d4c
 }
 .ar-score{font-size:78rpx;line-height:1.5;color:#f6cf82}
+.ar-send{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:12rpx;align-items:center}
+page .arcade .ar-send button{padding:8rpx 6rpx;font-size:29rpx;min-height:100rpx}
+page .arcade .ar-send .ar-report{color:white;background:#16745a}
 .ar-wrong{padding:16rpx 0;border-bottom:1rpx solid #d7e1e8}
 .ar-wrong image{width:87rpx;height:116rpx;border-radius:10rpx}
 @keyframes ar-turn{from{transform:perspective(720rpx) rotateY(77deg)}to{transform:perspective(720rpx) rotateY(0)}}
