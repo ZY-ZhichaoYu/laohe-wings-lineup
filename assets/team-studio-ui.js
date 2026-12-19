@@ -485,7 +485,7 @@
         sources[file]=node.textContent;
       } else {
         if (location.protocol==='file:') throw Error('从源码打开时，请先在网站或离线版里导出。这里也可以先保存 JSON 名单。');
-        const url=new URL('./assets/'+file,location.href);
+        const url=T.exportResource(file,location.href,node.src||node.href);
         const response=await fetch(url,{mode:'same-origin',redirect:'error',credentials:'omit'});
         if (!response.ok) throw Error('下载游戏资源失败，请联网后重试。');
         const text=await response.text();

@@ -22,7 +22,8 @@
   }
   async function loadCard(src) {
     const img=new Image();
-    img.src=src;
+    img.src=src.startsWith('media/pages/') && window.LaoheSourcePhotos?.preview
+      ?await window.LaoheSourcePhotos.preview(src).catch(()=>src):src;
     await img.decode();
     return img;
   }
@@ -78,8 +79,9 @@
     box(g,0,126,1080,720,veil);
     box(g,0,0,1080,14,gold);
     box(g,62,60,7,40,gold);
-    label(g,data.club||'老和山足球　/　星辰杯',91,79,32,white,554,'left');
-    label(g,data.club?'队内挑战':'银泉足球场　2026',1018,79,28,pale,385,'right',600);
+    const matchup=data.club?'':window.LaohePenalty.matchup(pair);
+    label(g,data.club||'老和山足球　/　'+(matchup||'星辰杯'),91,79,32,white,554,'left');
+    label(g,data.club?'队内挑战':matchup?'好友对阵':'银泉足球场　2026',1018,79,28,pale,385,'right',600);
     box(g,62,124,956,2,'#6192b6');
     g.save();g.transform(1,0,-.09,1,18,0);
     g.shadowColor='#040f21';g.shadowOffsetY=6;g.shadowBlur=16;

@@ -103,7 +103,7 @@ test('a test account never initializes CloudBase, formal initialization is once 
   wx.cloud={init:args=>{called++;assert.equal(args.env,ui.ENV);}};
   for(const sandbox of [true,false]){
     let entry;
-    vm.runInNewContext(source('app.js'),{App:o=>{entry=o;},wx,require:id=>id==='./utils/cloud'?ui:{sandbox}});
+    vm.runInNewContext(source('app.js'),{App:o=>{entry=o;},wx,require:id=>id==='./utils/cloud'?ui:id==='./generated/penalty'?game:{sandbox}});
     entry.onLaunch({query:{team:BIRDS,duel:'18-77-duo',secret:'no'}});
     assert.equal(entry.globalData.cloudReady,!sandbox);
     assert.equal(called,sandbox?0:1);
@@ -120,7 +120,7 @@ test('a test account never initializes CloudBase, formal initialization is once 
 test('a forwarded stand opens the public feed without a profile, screenshot, private draft or team access',async()=>{
   const {app,page}=device();
   let entry;
-  vm.runInNewContext(source('app.js'),{App:o=>{entry=o;},wx,require:id=>id==='./utils/cloud'?ui:{sandbox:false}});
+  vm.runInNewContext(source('app.js'),{App:o=>{entry=o;},wx,require:id=>id==='./utils/cloud'?ui:id==='./generated/penalty'?game:{sandbox:false}});
   entry.globalData=app.globalData;
   app.globalData.cloudReady=true;
   const board=page('board');
@@ -251,7 +251,7 @@ test('two people use one phone without revealing the shot and effects persist on
   const p=page('penalty');
   p.onShow();
   assert.equal(p.data.mode,1);
-  assert.equal(p.data.options.length,33);
+  assert.equal(p.data.options.length,46);
   assert.deepEqual(p.data.pair.map(a=>a.name),['张天乐','汪昌强']);
   const link=p.onShareAppMessage();
   assert.match(link.path,/^\/pages\/penalty\/penalty\?team=wings-8&duel=18-77-duo$/);

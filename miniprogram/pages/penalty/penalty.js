@@ -5,15 +5,21 @@ const Field=require('../../utils/penalty-field')
 const poster=require('../../utils/penalty-poster')
 const modes=['人机对战','双人同屏','闪电扑救']
 const rules=['你先射门，下一球换你守门。每人 3 球，平局加赛。','射手先选方向，再把手机交给门将。每人 3 球，平局加赛。','你来守门，跟着亮起的位置扑 8 球。越往后越快。']
-const players=[]
+const current=[]
 for(const key of game.teams){
   const team=ui.teams[key]
   team.starters.concat(team.bench).sort((a,b)=>a.num-b.num).forEach(p=>{
     const club=key==='wings-8'?'之翼':'只因'
-    players.push({...p,team:key,club,special:game.specials[p.name],option:club+' · '+p.num+' 号 '+p.name})
+    current.push({...p,team:key,club,special:game.specials[p.name]})
   })
 }
-const storeKey=p=>'laohe.penalty.26.'+p.team+'.'+p.num
+const old=ui.teams['legacy-11']
+const players=game.withHistory(current,[...old.starters,...old.bench,...ui.legends,...ui.archive,...old.staff])
+const filters=[...game.teams,'legacy-11']
+const identity=p=>p.club+' · '+(p.num==='领'?'领队':p.num+' 号')
+// Current players keep their original local storage keys. A history code
+// identifies a different person even if their shirt number is still in use.
+const storeKey=p=>'laohe.penalty.26.'+p.team+'.'+game.playerKey(p)
 const cache={}
 function read(p){
   const key=storeKey(p)
@@ -25,7 +31,8 @@ function save(p,record){
   try{wx.setStorageSync(key,cache[key]);return true}catch(e){return false}
 }
 function card(p,r,red){
-  return {...p,cover:red?p.home:p.cover,badge:game.badge(p,r),light:p.name==='张天乐'?r.light:0,
+  return {...p,playerKey:game.playerKey(p),identity:identity(p),
+    cover:red?p.home:p.cover,badge:game.badge(p,r),light:p.name==='张天乐'?r.light:0,
     stats:r.games+' 场 · '+r.wins+' 胜',best:r.best}
 }
 function cards(pair,records,red){return pair.map((p,i)=>card(p,records[i],red))}
@@ -45,9 +52,9 @@ const blank={
   drill:false,need:0,count:0,compared:false,previewing:false,temporary:false
 }
 const data={
-  ...blank,phase:'select',pair:[],mode:0,red:false,modes,rules,options:players.map(p=>p.option),
+  ...blank,phase:'select',pair:[],mode:0,red:false,modes,rules,options:players.map(p=>identity(p)+' '+p.name),
   dirs:game.directions,arrows:['↖','↑','↗'],stages:game.titles,haptic:false,showLevels:false,
-  slots:[0,1,2,3,4],filters:['全部','之翼','只因']
+  slots:[0,1,2,3,4],filters:['全部','之翼','只因','队史']
 }
 
 Page({
@@ -59,7 +66,7 @@ Page({
     const app=getApp().globalData
     if(app.challenge || !this.pair){
       const start=game.initial(players,app.challenge)
-      const valid=app.challenge===start.pair[0].num+'-'+start.pair[1].num+'-'+start.mode
+      const valid=app.challenge===game.matchCode(start.pair,start.mode)
       const link=valid && game.parseChallenge(app.play,start.mode)
       const saved=game.parseSharedSaves(link,app.saved)
       const red=!!(valid && app.red)
@@ -107,7 +114,7 @@ Page({
     this.draft=[]
     this.shareCode=challenge?challenge.code:''
     this.setData({...blank,phase:challenge?'invite':'select',pair:cards(pair,this.before,red),mode,red,
-      draft:[],results:[],ledger:[],filter:0,search:'',wanRank:read(players.find(p=>p.num===77)).rank,
+      draft:[],results:[],ledger:[],filter:0,search:'',wanRank:read(players.find(p=>game.playerKey(p)==='77')).rank,
       tip:challenge?challengeTitle(pair,challenge,sharedSaves,true):'',kicker:challenge?challenge.shooter:0,
       drill:!!(challenge&&!challenge.flash),need:challenge?challenge.need:0,count:challenge?challenge.shots.length:0})
     scroll()
@@ -115,7 +122,7 @@ Page({
   },
   model(){
     const d=this.data, complete=d.phase==='result'
-    const title=complete?d.tip:d.phase==='invite'||d.phase==='build'?'好友挑战':modes[d.mode]
+    const title=complete?d.tip:game.matchup(this.pair)||(d.phase==='invite'||d.phase==='build'?'好友挑战':modes[d.mode])
     const subtitle=complete?d.award:d.phase==='build'?'猜 5 球，扑出 3 球就过关':d.phase==='invite'?d.tip:'选方向，来踢一场'
     const score=d.drill?[d.score[1-d.kicker],d.count]:d.mode===2?[d.score[0],game.flashRounds]:d.score
     return {pair:d.pair,score,mode:d.drill?'drill':game.modes[d.mode],title,subtitle,complete,changes:d.changes}
@@ -146,10 +153,11 @@ Page({
     const forwarded=d.phase==='invite'
     const own=d.phase==='result' && d.drill && this.summary
     const saved=game.parseSharedSaves(c,own?this.summary.count:forwarded?this.sharedSaves:null)
-    const query='team='+p[0].team+'&duel='+p[0].num+'-'+p[1].num+'-'+mode+
+    const query='team='+p[0].team+'&duel='+game.matchCode(p,mode)+
       (c?'&play='+c.code:'')+(d.red?'&kit=red':'')+(saved===null?'':'&saved='+saved)
     const score=c && d.phase==='result' && !d.drill && d.mode!==2 ? d.score.join('∶')+' · ':''
-    const title=c?score+challengeTitle(p,c,saved,forwarded):p[0].name+' vs '+p[1].name+' · '+modes[d.mode]+'，来试一场！'
+    const matchup=game.matchup(p)
+    const title=(matchup?matchup+' · ':'')+(c?score+challengeTitle(p,c,saved,forwarded):p[0].name+' vs '+p[1].name+' · '+modes[d.mode]+'，来试一场！')
     return {title,query,imageUrl:this.image||'/generated/board-cover.jpg'}
   },
   onShareAppMessage(){
@@ -165,6 +173,12 @@ Page({
   kit(){this.configure(this.pair,this.data.mode,null,!this.data.red)},
   swap(){this.configure(this.pair.slice().reverse(),this.data.mode)},
   resetPair(){this.configure(game.initial(players).pair,this.data.mode)},
+  generations(){
+    const code='h14-14-'+game.modes[this.data.mode]
+    const {pair,mode}=game.initial(players,code)
+    if(game.matchCode(pair,mode)!==code)return ui.toast('暂未找到两代 14 号的球员卡')
+    this.configure(pair,this.data.mode)
+  },
   shuffle(){
     const i=Math.floor(Math.random()*players.length)
     const j=(i+1+Math.floor(Math.random()*(players.length-1)))%players.length
@@ -194,7 +208,7 @@ Page({
     const {filter,seat,red}=this.data
     const results=[]
     players.forEach((p,i)=>{
-      if(filter && p.team!==game.teams[filter-1])return
+      if(filter && p.team!==filters[filter-1])return
       const r=read(p)
       if(!game.matches(p,term,game.badge(p,r)))return
       results.push({...card(p,r,red),i,opponent:p===this.pair[1-seat],selected:p===this.pair[seat]})
@@ -202,9 +216,10 @@ Page({
     this.setData({results,search:term})
   },
   select(e){
-    const p=players[Number(event(e).index)]
+    const {playerKey,index}=event(e)
+    const p=playerKey===undefined?players[Number(index)]:players.find(v=>game.playerKey(v)===String(playerKey))
     const seat=this.data.seat
-    if(!p || p===this.pair[1-seat] || ![0,1].includes(seat))return
+    if(this.data.phase!=='pick'||!p || ![0,1].includes(seat) || p.name===this.pair[1-seat].name)return
     const pair=this.pair.slice()
     pair[seat]=p
     this.configure(pair,this.data.mode)

@@ -68,6 +68,30 @@ test('unbuilt Pages loads each original just once, preserving the exact download
     assert.equal(photos.matches(other),false);
   }
 });
+test('scorecard export reads the embedded WebP of all 92 source-only shootout thumbnails, never remote markup',async()=>{
+  const cards=require('../assets/penalty').allPlayers(competition,master);
+  let count=0;
+  const source=sourceContext(async (path,opts)=>{
+    count++;
+    assert.match(path,/^\.\/media\/pages\/[0-9a-f]{16}\.svg$/);
+    assert.equal(opts.redirect,'error');
+    return {ok:true,text:async()=>read(path)};
+  });
+  for(const p of cards)for(const src of [p.src,p.home]){
+    const tile=source.LAOHE_PORTRAIT_PREVIEWS[src];
+    const url=await source.LaoheSourcePhotos.preview(tile);
+    assert.match(url,/^data:image\/webp;base64,/);
+    const bytes=Buffer.from(url.split(',')[1],'base64');
+    assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0,16),tile.slice(-20,-4));
+  }
+  for(const src of [null,{},'https://example.com/abc.svg','media/pages/../../art.svg',
+    'media/pages/0000000000000000.svg?other','data:image/svg+xml,x']){
+    await assert.rejects(source.LaoheSourcePhotos.preview(src),/Unknown preview/);
+  }
+  assert.equal(count,92);
+  const broken=sourceContext(async()=>({ok:true,text:async()=>'<svg><image xlink:href="https://example.com/evil" /></svg>'}));
+  await assert.rejects(broken.LaoheSourcePhotos.preview('media/pages/0000000000000000.svg'),/Invalid preview/);
+});
 test('an interrupted or invalid original may be retried, without caching the error',async()=>{
   let count=0;
   const photos=sourceContext(async url=>({ok:++count!==1,text:async()=>count===2?'not an image':read(url)})).LaoheSourcePhotos;

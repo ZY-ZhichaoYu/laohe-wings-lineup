@@ -31,5 +31,16 @@
     }
     return pending.get(path);
   }
-  window.LaoheSourcePhotos = {matches, load};
+  // A self-contained SVG displays in <img> but some browsers then block
+  // canvas export. Extract only the bundled WebP for downloadable posters.
+  async function preview(tile) {
+    if(typeof tile!=='string' || !/^media\/pages\/[a-f0-9]{16}\.svg$/.test(tile))throw Error('Unknown preview');
+    const response=await fetch('./'+tile,{redirect:'error'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const svg=await response.text();
+    const payload=svg.length<=1000000 && svg.match(/xlink:href="(data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+)"/);
+    if(!payload)throw Error('Invalid preview');
+    return payload[1];
+  }
+  window.LaoheSourcePhotos = {matches, load, preview};
 })();

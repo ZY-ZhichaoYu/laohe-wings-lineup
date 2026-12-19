@@ -350,6 +350,8 @@ body:has(#pk[open]) { overflow:hidden; }
 #pk .pk-pick strong,#pk .pk-badge,#pk .pk-tools span {overflow-wrap:anywhere}
 #pk .pk-tools,#pk .pk-bottom {flex-wrap:wrap}
 #pk[data-screen=home] .pk-tools {gap:4px 16px}
+#pk[data-screen=home] .pk-classic {color:var(--gold);font-weight:750}
+#pk[data-screen=pick] .pk-modes button {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:clamp(12px,3.4vw,14px);padding-inline:1px}
 #pk[data-screen=build] .pk-controls {padding:0}
 #pk[data-screen=build] .pk-controls .pk-dir {height:65px}
 #pk .pk-primary,#pk .pk-outline {overflow-wrap:anywhere}
