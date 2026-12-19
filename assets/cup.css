@@ -109,14 +109,40 @@ body:has(#cup-dialog[open]) { overflow: hidden; }
 #cup-dialog #cup-close:focus-visible { outline-color: #f5d28a; }
 .cup-copy, .cup-search { display: block; font: inherit; font-size: 16px; padding: 12px; border-radius: 8px; width: 100%; margin-top: 12px; }
 .cup-search::placeholder { color: #536b83; }
-.cup-filter { font-size: 15px; }
-#cup-dialog .cup-filter a { color: var(--club-blue); background: transparent; padding: 4px; border: none; text-decoration: underline; text-underline-offset: 4px; }
-.cup-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px 12px; margin-top: 20px; }
-#cup-dialog .cup-tile { flex-direction: column; padding: 0 0 8px; gap: 8px; border: 0; box-shadow: 0 2px 5px #102f5912; }
+#cup-dialog[data-view=album] { height: min(820px, 94dvh); }
+#cup-dialog[data-view=album] #cup-body { padding-top: 0; scroll-padding-top: 166px; flex: 1; }
+.cup-browser {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 12px;
+  background: var(--club-paper);
+  border-bottom: 1px solid var(--club-line);
+}
+.cup-scopes { display: grid; grid-template-columns: .8fr 1.1fr 1.1fr; gap: 5px; }
+#cup-dialog .cup-scopes button { gap: 6px; padding: 5px; }
+.cup-scopes span { font-size: 12px; }
+#cup-dialog .cup-scopes button[aria-pressed=true] { background: #102d4c; color: #fff; border-color: #102d4c; }
+.cup-scopes [aria-pressed=true] span { color: #f6cf82; }
+.cup-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
+.cup-search-row .cup-search { margin: 0; min-height: 44px; padding: 8px 12px; }
+.cup-colors { display: flex; gap: 4px; }
+#cup-dialog button[data-color=home] { color: #ad3036; }
+#cup-dialog button[data-color=home][aria-pressed=true] { background: #ad3036; color: #fff; border-color: #ad3036; }
+#cup-dialog button[data-color=away][aria-pressed=true] { background: #1559a6; color: #fff; border-color: #1559a6; }
+.cup-filter { font-size: 14px; color: #445e75; font-weight: 600; }
+#cup-dialog .cup-classic { background: transparent; color: var(--club-blue); padding: 4px; border-color: transparent; }
+.cup-no-match { grid-column: 1 / -1; display: grid; justify-items: center; gap: 14px; margin: 20px 0; }
+.cup-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px 12px; margin-top: 14px; }
+#cup-dialog .cup-tile { flex-direction: column; justify-content: flex-start; padding: 0 0 8px; gap: 5px; border: 0; box-shadow: 0 2px 5px #102f5912; overflow-wrap: anywhere; }
 .cup-thumb,.cup-empty { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; display: block; }
 .cup-empty { display: grid; place-items: center; background: #d8e4f0; }
 .cup-tile b { color: #1559a6; padding-right: 4px; }
-.cup-tile em { display: inline-block; font-style: normal; font-size: 11px; padding: 2px 4px; background: #fff0c7; color: #784000; border-radius: 4px; margin-left: 4px; }
+.cup-tile small { color: #4a617a; font-size: 11px; font-weight: 500; }
+.cup-grid[data-color=home] b, .cup-detail[data-color=home] .cup-profile b { color: #ad3036; }
+.cup-profile b { overflow-wrap: anywhere; }
+#cup-dialog[data-view=memory] .cup-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+#cup-dialog[data-view=memory] .cup-buttons[hidden] { display: none; }
 .cup-detail { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 24px; }
 .cup-picture, .cup-print { display: grid; place-items: center; color: white; border-radius: 10px; background: #081d37; min-height: 120px; }
 .cup-full { max-width: 100%; max-height: 58vh; max-height: 58dvh; border-radius: 8px; display: block; object-fit: contain; }
@@ -180,7 +206,9 @@ body:has(#cup-dialog[open]) { overflow: hidden; }
   .cup-bar h2 { font-size: 16px; }
   .cup-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px 8px; }
   #cup-dialog .cup-tile { font-size: 13px; }
-  .cup-tile em { font-size: 10px; margin-left: 2px; padding-inline: 2px; }
+  .cup-tile small { font-size: 10px; }
+  .cup-search-row .cup-search { padding: 7px; }
+  #cup-dialog .cup-scopes button, #cup-dialog .cup-colors button { font-size: 13px; padding: 4px 7px; }
   .cup-detail { display: block; }
   .cup-profile { margin: 8px 0 0; justify-content: center; }
   .cup-profile b { font-size: 26px; }
@@ -204,8 +232,13 @@ body:has(#cup-dialog[open]) { overflow: hidden; }
   .cup-header #cup-deck img:nth-child(2) { height: 100%; bottom: 0; }
   #cup-deck img:not(:nth-child(2)) { display: none; }
   .cup-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #cup-dialog .cup-scopes button, #cup-dialog .cup-colors button { gap: 3px; padding-inline: 4px; }
   #cup-dialog .cup-editions button { font-size: 12px; }
   .team-overview h2 { font-size: 16px; }
+}
+@media(max-height: 490px) {
+  .cup-browser { position: static; }
+  #cup-dialog[data-view=album] #cup-body { scroll-padding-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #cup-dialog *, .cup-actions * { transition: none; }

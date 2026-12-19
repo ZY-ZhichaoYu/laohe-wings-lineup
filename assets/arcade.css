@@ -1,0 +1,161 @@
+/* Self-contained so a downloaded team can play without loading fonts or artwork. */
+body:has(#lh-arcade[open]) {overflow:hidden}
+#lh-arcade {
+  --ac-gold:#f6cf82;--ac-ink:#102d4c;--ac-green:#16745a;--ac-red:#ad3036;--ac-paper:#f5f6f3;
+  --ac-num:"DIN Alternate","Cascadia Mono",Consolas,monospace;
+  width:min(96vw,526px);max-width:none;max-height:95vh;max-height:95dvh;position:fixed;inset:0;
+  margin:auto;border:1px solid #42607b;border-radius:19px;padding:0;overflow:hidden;text-align:left;
+  background:var(--ac-paper);color:var(--ac-ink);isolation:isolate;box-shadow:0 20px 90px #0009;
+  font:15px/1.45 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  font-variant-numeric:tabular-nums;color-scheme:light
+}
+#lh-arcade[open] {display:flex;flex-direction:column}
+#lh-arcade::backdrop {background:#02172ad9;backdrop-filter:blur(4px)}
+#lh-arcade,#lh-arcade * {box-sizing:border-box}
+#lh-arcade [hidden] {display:none}
+#lh-arcade :is(b,strong,h2,h3,p,em,ul) {margin:0;padding:0;font-style:normal}
+#lh-arcade button {
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  border:0;appearance:none;background:transparent;color:inherit;line-height:1.35;min-width:0;
+  font:inherit;font-weight:700;padding:0 6px;min-height:44px;margin:0;cursor:pointer;
+  border-radius:10px;white-space:normal;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:box-shadow .17s,background-color .17s,transform .17s
+}
+#lh-arcade button[aria-disabled="true"] {cursor:default}
+#lh-arcade :focus-visible {outline:3px solid #ed9b18;outline-offset:2px}
+#lh-arcade button:active:not([aria-disabled="true"]) {transform:scale(.975)}
+#lh-arcade .ac-bar {
+  position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  height:54px;background:var(--ac-ink);color:white;border-bottom:1px solid #375776
+}
+#lh-arcade .ac-bar h2 {font-size:18px;font-weight:750;letter-spacing:1px}
+#lh-arcade .ac-bar button {position:absolute;top:5px;font-size:14px;left:9px;color:#d5e6f6}
+#lh-arcade .ac-bar button:last-child {left:auto;right:5px;width:44px;font:27px/1 system-ui}
+#lh-arcade .ac-body {
+  min-height:0;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,4vw,22px);
+  padding-bottom:max(12px,env(safe-area-inset-bottom))
+}
+#lh-arcade[data-screen="hub"] {background:#0b2139;color:white}
+#lh-arcade .ac-team {display:flex;justify-content:space-between;align-items:center;gap:9px;margin:0 3px 15px;overflow-wrap:anywhere;font-weight:700}
+#lh-arcade .ac-team span {color:var(--ac-gold);font-family:var(--ac-num);flex-shrink:0}
+#lh-arcade .ac-pool {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 15px;background:#06182b;border-radius:12px}
+#lh-arcade .ac-pool button {font-size:14px;color:#c9d8ea;min-height:40px}
+#lh-arcade .ac-pool [aria-pressed=true] {background:#224462;color:#fff;box-shadow:0 1px 4px #0004}
+#lh-arcade .ac-empty {display:grid;gap:12px;padding:8px 0}
+#lh-arcade .ac-empty p,#lh-arcade .ac-foot {font-size:13px;color:#c4d3e4}
+#lh-arcade .ac-foot {text-align:center;padding:4px 0}
+#lh-arcade .ac-ticket {
+  position:relative;overflow:hidden;justify-content:flex-start;gap:5%;text-align:left;width:100%;
+  padding:19px 4%;margin-bottom:12px;border:1px solid #ffffff38;border-radius:14px;
+  background:linear-gradient(108deg,#21486e 36%,#17395b 36%);color:white
+}
+#lh-arcade .ac-ticket[data-ac="faces"] {background:linear-gradient(108deg,#157054 36%,#105443 36%)}
+#lh-arcade .ac-intro {display:grid;gap:5px;flex:1;min-width:0;font-size:13px;font-weight:500;color:#edf5fa}
+#lh-arcade .ac-intro b {font-size:clamp(19px,5.3vw,24px);color:white}
+#lh-arcade .ac-intro em {display:flex;align-items:center;gap:6px;color:var(--ac-gold);font-weight:700;margin-top:7px}
+#lh-arcade .ac-art {width:35%;position:relative;display:grid;place-items:center}
+#lh-arcade .ac-portrait {position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:3/4;border:2px solid #3071ad;border-radius:7px;background:#174674}
+#lh-arcade .ac-portrait.home {background:var(--ac-red);border-color:#d45d55}
+#lh-arcade .ac-art .ac-portrait {width:53%;box-shadow:0 5px 9px #0006;transform:translateX(-25%) rotate(-12deg)}
+#lh-arcade .ac-art .away {position:absolute;transform:translateX(25%) rotate(10deg)}
+#lh-arcade .ac-art .ac-circle {width:71%;aspect-ratio:1;border:2px solid var(--ac-gold);border-radius:50%;transform:none}
+#lh-arcade img {width:100%;height:100%;object-fit:cover;display:block;user-select:none;max-width:none;max-height:none}
+#lh-arcade .ac-kit {color:white;font:800 clamp(22px,7vw,32px)/1 var(--ac-num)}
+#lh-arcade .ac-stats {
+  display:flex;justify-content:space-evenly;align-items:center;background:var(--ac-ink);color:#d2e0ed;
+  font-size:12px;border-radius:10px;padding:8px 0;text-align:center
+}
+#lh-arcade .ac-stats span {flex:1;min-width:0}
+#lh-arcade .ac-stats span + span {border-left:1px solid #ffffff30}
+#lh-arcade .ac-stats b {display:block;color:white;font:800 clamp(17px,5vw,21px)/1.35 var(--ac-num)}
+#lh-arcade .ac-stats :nth-child(2) b {color:var(--ac-gold)}
+#lh-arcade .ac-note {text-align:center;padding:12px 0;font-size:14px;overflow-wrap:anywhere;font-weight:700}
+#lh-arcade .ac-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+  margin:0 auto;width:min(100%,442px);width:min(100%,max(254px,92dvh - 240px),442px)}
+#lh-arcade .ac-grid[data-count="3"] {grid-template-columns:repeat(3,minmax(0,1fr));max-width:336px}
+#lh-arcade .ac-grid[data-count="2"] {grid-template-columns:repeat(2,minmax(0,1fr));max-width:238px}
+#lh-arcade .ac-card {
+  position:relative;aspect-ratio:3/4;width:100%;overflow:hidden;padding:0;text-align:center;
+  background:#184675;border:2px solid #2d6aa5;border-radius:8px;color:white
+}
+#lh-arcade .ac-down {
+  background:repeating-linear-gradient(130deg,#ffffff07 0 11px,transparent 11px 22px),#143557;
+  border-color:#325576;box-shadow:inset 0 0 0 3px #123451,inset 0 0 0 4px #83a2bc7f
+}
+#lh-arcade .ac-shirt {
+  display:grid;place-items:center;overflow:hidden;width:55%;aspect-ratio:1;
+  background:var(--ac-gold);color:var(--ac-ink);font:800 clamp(12px,3.5vw,17px)/1 var(--ac-num);
+  clip-path:polygon(32% 4%,39% 11%,50% 13%,61% 11%,68% 4%,93% 14%,100% 38%,81% 46%,77% 40%,77% 94%,23% 94%,23% 40%,19% 46%,0 38%,7% 14%)
+}
+#lh-arcade .ac-up.home {border-color:var(--ac-red);background:var(--ac-red)}
+#lh-arcade .ac-name {position:absolute;left:0;bottom:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:3px 2px;background:#143e75ed;color:white;font-size:clamp(11px,3.5vw,14px)}
+#lh-arcade .home .ac-name {background:#9f2831ed}
+#lh-arcade .ac-hit.ac-card,#lh-arcade .ac-hit .ac-name {border-color:var(--ac-green);background:var(--ac-green)}
+#lh-arcade .ac-hit::after {
+  position:absolute;top:0;right:0;content:"✓";color:white;background:var(--ac-green);
+  border-bottom-left-radius:7px;padding:0 5px;font-size:13px
+}
+#lh-arcade .ac-finder {
+  display:grid;place-items:center;margin-top:12px;padding:11px;
+  background:linear-gradient(120deg,#19466b 15%,transparent 15% 85%,#19466b 85%),#102d4c;border-radius:12px
+}
+#lh-arcade .ac-face {
+  position:relative;isolation:isolate;overflow:hidden;border:2px solid var(--ac-gold);border-radius:50%;
+  background:#163f69;display:grid;place-items:center;width:min(49vw,224px);width:min(49vw,30dvh,224px);aspect-ratio:1
+}
+#lh-arcade .ac-face .ac-kit {font-size:clamp(50px,16vw,86px)}
+#lh-arcade:not(.ac-local) :is(.ac-face,.ac-circle) img {position:absolute;width:221%;height:294%;top:-34%;left:-60.5%}
+#lh-arcade:not(.ac-local) .ac-face.ac-high img {top:-12%}
+#lh-arcade .ac-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#lh-arcade .ac-answer,#lh-arcade .ac-outline {
+  padding:11px 8px;background:white;border:1px solid #c5d1dc;
+  font-size:clamp(14px,4vw,16px);min-height:52px;overflow-wrap:anywhere
+}
+#lh-arcade .ac-answer b {color:#566d84;font:700 13px/1 var(--ac-num)}
+#lh-arcade .ac-answer.right {color:white;background:var(--ac-green);border-color:var(--ac-green)}
+#lh-arcade .ac-answer.wrong {color:white;background:var(--ac-red);border-color:var(--ac-red)}
+#lh-arcade .ac-answer:is(.wrong,.right) b {color:white;font-size:17px}
+#lh-arcade .ac-note.right {color:var(--ac-green)}
+#lh-arcade .ac-note.wrong {color:var(--ac-red)}
+#lh-arcade .ac-tools {display:flex;justify-content:center;gap:5px;margin-top:8px}
+#lh-arcade .ac-tools button {font-size:13px;flex:1;color:#425e78;padding:1px}
+#lh-arcade .ac-tools [data-ac="share"] {flex:1.2;color:var(--ac-green)}
+#lh-arcade .ac-primary,#lh-arcade .ac-retry {width:100%;background:var(--ac-gold);color:var(--ac-ink);margin:12px 0;min-height:52px}
+#lh-arcade .ac-options .ac-primary {margin:0}
+#lh-arcade .ac-retry {background:var(--ac-green);color:white}
+#lh-arcade .ac-result {
+  text-align:center;margin-bottom:12px;padding:20px 7px;color:white;border-radius:14px;
+  background:linear-gradient(120deg,#163e62 16%,transparent 16% 84%,#163e62 84%),var(--ac-ink)
+}
+#lh-arcade .ac-result strong {display:block;font:800 clamp(33px,10vw,46px)/1.5 var(--ac-num);color:var(--ac-gold)}
+#lh-arcade .ac-result span {font-weight:700;font-size:18px}
+#lh-arcade .ac-result p {color:#dce8f4;font-size:14px;line-height:1.75}
+#lh-arcade .ac-wrong li {display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #d7e1e8;overflow-wrap:anywhere}
+#lh-arcade .ac-wrong .ac-portrait {width:44px;flex:none;border:none}
+#lh-arcade .ac-wrong .ac-portrait .ac-kit {font-size:16px}
+#lh-arcade .ac-wrong li>span:last-child {font-size:13px;color:var(--ac-red);margin-left:auto}
+#lh-arcade .ac-message {text-align:center;font-size:14px;font-weight:700;color:var(--ac-green)}
+#lh-arcade .ac-message textarea {width:100%;padding:9px;font-size:16px}
+@media (hover:hover) {
+  #lh-arcade button:hover:not([aria-disabled=true]) {box-shadow:inset 0 0 0 2px #d5a654}
+}
+@media (max-width:355px),(max-height:625px) {
+  #lh-arcade .ac-bar {height:46px}
+  #lh-arcade .ac-bar button {top:1px}
+  #lh-arcade .ac-body {padding:10px}
+  #lh-arcade .ac-grid {gap:5px}
+  #lh-arcade .ac-ticket {padding:16px 3%}
+  #lh-arcade .ac-finder {padding:7px;margin-top:8px}
+  #lh-arcade .ac-face {width:min(43vw,24dvh,160px)}
+  #lh-arcade .ac-note {font-size:13px;padding:8px 0}
+  #lh-arcade .ac-answer,#lh-arcade .ac-primary {min-height:45px}
+  #lh-arcade .ac-tools {margin-top:3px}
+}
+@keyframes ac-turn {from {transform:perspective(360px) rotateY(77deg)} to {transform:perspective(360px) rotateY(0)}}
+@media (prefers-reduced-motion:no-preference) {
+  #lh-arcade .ac-turning {animation:ac-turn .18s ease-out}
+}
+@media (prefers-reduced-motion:reduce) {
+  #lh-arcade button {transition:none}
+}

@@ -36,7 +36,7 @@
     if(g.roundRect){g.beginPath();g.roundRect(-141,-188,282,376,13);g.clip();}
     if(img){
       g.drawImage(img,-141,-188,282,376);
-      if(p.name==='张天乐'&&r.light>0){
+      if(!p.custom && p.name==='张天乐'&&r.light>0){
         g.globalAlpha=r.light*.057;
         g.globalCompositeOperation='screen';
         for(const [cx,cy,w,h] of [[.503,.35,.17,.20],[.11,.97,.12,.18],[.83,.97,.12,.18]]){
@@ -82,15 +82,15 @@
     const bg=g.createLinearGradient(0,0,0,1440);
     bg.addColorStop(0,navy);bg.addColorStop(.48,'#0c345b');bg.addColorStop(1,'#05172e');
     box(g,0,0,1080,1440,bg);
-    g.drawImage(window.LaohePitch.backdrop(),-100,126,1280,720);
+    g.drawImage(window.LaohePitch.backdrop(data.club),-100,126,1280,720);
     const veil=g.createLinearGradient(0,126,0,846);
     veil.addColorStop(0,navy);veil.addColorStop(.1,'#0a244715');
     veil.addColorStop(.47,'#02142bb7');veil.addColorStop(.84,'#082442f2');veil.addColorStop(1,'#0b3054');
     box(g,0,126,1080,720,veil);
     box(g,0,0,1080,14,gold);
     box(g,62,60,7,40,gold);
-    label(g,'老和山足球　/　星辰杯',91,79,32,white,554,'left');
-    label(g,'银泉足球场　2026',1018,79,28,pale,385,'right',600);
+    label(g,data.club||'老和山足球　/　星辰杯',91,79,32,white,554,'left');
+    label(g,data.club?'队内挑战':'银泉足球场　2026',1018,79,28,pale,385,'right',600);
     box(g,62,124,956,2,'#6192b6');
     g.save();g.transform(1,0,-.09,1,18,0);
     g.shadowColor='#040f21';g.shadowOffsetY=6;g.shadowBlur=16;
@@ -114,16 +114,16 @@
     const hasQR=qr(g,url);
     const width=hasQR?647:942;
     const boast=quick ? '本机最佳 '+live[0].best+' 球'+(saves.length?'　最快 '+Math.min(...saves.map(s=>s.ms))+' ms':'') :
-      pair[winner].name==='汪昌强'?'现在请叫我 '+window.LaohePenalty.badge(pair[winner],live[winner]) :
+      data.club?'点球决胜 · '+pair[winner].num+' 号':pair[winner].name==='汪昌强'?'现在请叫我 '+window.LaohePenalty.badge(pair[winner],live[winner]) :
       pair[winner].name==='张天乐'?'天乐开灯　亮度 '+live[winner].light+'°':pair[winner].special[0];
     label(g,boast,64,1166,42,white,width,'left');
     label(g,comment,64,1232,31,pale,width,'left',600);
-    label(g,hasQR?'扫码用这两人再战一场  ↗':'老和山足球　·　再战一场',64,1333,39,'#d1ff8f',width,'left');
+    label(g,hasQR?'扫码挑战同一组射门  ↗':(data.club||'老和山足球')+'　·　再战一场',64,1333,39,'#d1ff8f',width,'left');
     box(g,0,1426,1080,14,gold);
     return board.toDataURL('image/png');
   }
   window.penaltyScorecard=async data=>{
-    const images=await Promise.all(data.sources.map(src=>loadCard(src).catch(()=>null)));
+    const images=await Promise.all(data.sources.map(src=>src?loadCard(src).catch(()=>null):null));
     try{return render(data,images);}
     catch(e){
       // Some browsers restrict canvas export after decoding an SVG preview.

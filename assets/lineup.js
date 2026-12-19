@@ -555,7 +555,7 @@ function updateEditMode() {
   });
   if (!unlocked) {
     document.querySelectorAll('.photo-manager input, .photo-manager select, .photo-manager button').forEach(el => {
-      el.disabled = true;
+      if (!el.hasAttribute('data-roster-view')) el.disabled = true;
     });
   }
   [
@@ -2578,73 +2578,232 @@ function renderLegends() {
   });
 }
 
+const rosterStatusLabels = { fit: '健康', injured: '受伤', yellow: '黄牌', red: '红牌', suspended: '停赛' };
+
 function renderStatusOptions(selectedStatus) {
-  const options = [
-    ['fit', '健康'],
-    ['injured', '受伤'],
-    ['yellow', '黄牌'],
-    ['red', '红牌'],
-    ['suspended', '停赛']
-  ];
-  return options.map(([value, label]) => (
+  return Object.entries(rosterStatusLabels).map(([value, label]) => (
     `<option value="${value}" ${value === selectedStatus ? 'selected' : ''}>${label}</option>`
   )).join('');
 }
 
-function renderPhotoManager() {
-  photoManager.innerHTML = '';
-  const rows = [
-    ...SQUAD_DATA.starters.map((player, index) => ({ player, list: 'starters', index })),
-    ...SQUAD_DATA.bench.map((player, index) => ({ player, list: 'bench', index })),
-    ...LEGENDS_DATA.map((legend, index) => ({ player: normalizeLegend(legend), list: 'legends', index }))
-  ].sort((a, b) => {
-    const numA = Number.parseInt(a.player.num, 10);
-    const numB = Number.parseInt(b.player.num, 10);
-    if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) return numA - numB;
-    return String(a.player.num).localeCompare(String(b.player.num), 'zh-CN');
+// The manager is a sorted view. All writes keep the original squad index.
+function getRosterEntries(squad, legends) {
+  return [
+    ...squad.starters.map((player, index) => ({ player, list: 'starters', index })),
+    ...squad.bench.map((player, index) => ({ player, list: 'bench', index })),
+    ...legends.map((player, index) => ({ player, list: 'legends', index }))
+  ].sort((a, b) => String(a.player.num).localeCompare(String(b.player.num), 'zh-CN', { numeric: true }));
+}
+
+function rosterMemberKey(player, list) {
+  // Legacy players have no id. A legend can also be playing in this lineup.
+  return JSON.stringify([list === 'legends', player.id || [String(player.num), player.name]]);
+}
+
+function rosterPhotoSources(player) {
+  // Legacy avatar is a home photo only. Never refill an explicitly cleared slot.
+  return { avatarHome: player.avatarHome || player.avatar || '', avatarAway: player.avatarAway || '' };
+}
+
+function rosterPhotoState(player, jerseys) {
+  const sources = rosterPhotoSources(player);
+  const shirt = jerseys.has(sources.avatarHome) || jerseys.has(sources.avatarAway);
+  return { sources, shirt, missing: shirt || !sources.avatarHome || !sources.avatarAway };
+}
+
+function rosterMatches(name, number, query) {
+  const clean = value => String(value ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  const needle = clean(query);
+  if (/^#\d+号?$|^\d+号$/.test(needle)) return clean(number) === needle.replace(/^#|号$/g, '');
+  return (clean(name) + clean(number)).includes(needle) || (clean(number) + clean(name)).includes(needle);
+}
+
+function renderRosterPhoto(field, source, editable) {
+  const home = field === 'avatarHome';
+  const side = home ? '主场' : '客场';
+  const url = source ? resolveImageSource(source) : '';
+  const image = url ? renderImageTag('roster-portrait', url) : `<span class="roster-placeholder" aria-hidden="true">${source ? '…' : editable ? '+' : '缺'}</span>`;
+  return `<button type="button" class="roster-photo" data-action="upload-photo" data-field="${field}"
+      ${editable ? '' : 'disabled'}>${image}<span>${side}</span></button>`;
+}
+
+function rosterEditor(player, list, editable) {
+  const legend = list === 'legends';
+  const { avatarHome, avatarAway } = rosterPhotoSources(player);
+  if (!editable) {
+    const details = legend
+      ? [['角色', player.role], ['位置', 'HOF']]
+      : [['角色', player.role], ['擅长位置', player.positions.join(' / ')], ['状态', rosterStatusLabels[player.status]],
+        ['进球', player.stats.goals], ['助攻', player.stats.assists], ['出场', player.stats.appearances]];
+    return `<dl class="roster-facts">${details.map(([key, value]) =>
+      `<div><dt>${key}</dt><dd>${escapeHtml(value === '' ? '暂无' : value)}</dd></div>`).join('')}</dl>`;
+  }
+  const input = (field, label, value, extra = '', stat = false) => `
+    <label class="roster-${field}">${label}
+      <input class="ctrl-input" type="${stat ? 'number' : 'text'}" value="${escapeAttr(value)}"
+        data-action="${stat ? 'update-stat' : 'update-player-field'}" data-field="${field}"
+        aria-label="${label}" ${stat ? 'min="0" step="1" inputmode="numeric"' : ''} ${extra}>
+    </label>`;
+  return `
+    <div class="roster-fields">
+      ${input('num', '号码', player.num)}
+      ${input('name', '姓名', player.name)}
+      ${legend ? '' : `<label class="roster-status">状态
+        <select class="ctrl-select" data-action="update-status" aria-label="状态">
+          ${renderStatusOptions(player.status)}
+        </select></label>`}
+      ${input('positions', '擅长位置', legend ? 'HOF' : (player.positions || []).join(', '), legend ? 'disabled' : 'placeholder="如 LW, CAM"')}
+      ${input('role', '角色', player.role)}
+    </div>
+    ${legend ? '' : `<div class="roster-stats">
+      ${input('goals', '进球', player.stats.goals, '', true)}
+      ${input('assists', '助攻', player.stats.assists, '', true)}
+      ${input('appearances', '出场', player.stats.appearances, '', true)}
+    </div>`}
+    ${avatarHome || avatarAway ? `<button type="button" class="roster-clear" data-action="clear-photo">清除${avatarHome && avatarAway ? '主客场' : avatarHome ? '主场' : '客场'}照片</button>` : ''}`;
+}
+
+function updateRosterSummary(row, player, jerseys = cupJerseySources(window.LAOHE_PLAYER_DATA)) {
+  const { list } = row.dataset;
+  const { sources, shirt, missing } = rosterPhotoState(player, jerseys);
+  const group = { starters: '首发', bench: '替补', legends: '绝版人物' }[list];
+  const status = player.status !== 'fit' && rosterStatusLabels[player.status];
+  const label = [group, status, shirt && '球衣卡', list === 'legends' ? !shirt && '金色卡' : (player.positions || []).join(' / ')].filter(Boolean).join(' · ');
+  const name = player.name || '未命名';
+  row.dataset.key = rosterMemberKey(player, list);
+  row.dataset.name = player.name;
+  row.dataset.number = player.num;
+  row.dataset.status = status || '';
+  const toggle = row.querySelector('.roster-toggle');
+  toggle.innerHTML = `<strong class="roster-number">${escapeHtml(player.num === '' ? '–' : player.num)}</strong>
+    <span class="roster-identity"><b>${escapeHtml(name)}${player.captain ? '<i aria-label="队长">C</i>' : ''}</b>
+      <small>${escapeHtml(label)}</small></span>`;
+  row.dataset.missing = String(missing);
+  for (const button of row.querySelectorAll('.roster-photo')) {
+    const field = button.dataset.field;
+    const side = field === 'avatarHome' ? '主场' : '客场';
+    const action = button.disabled ? (sources[field] ? '已有' : '缺少') : (sources[field] ? '更换' : '上传');
+    button.title = `${name} · ${action}${side}${jerseys.has(sources[field]) ? '球衣背号卡' : '照'}`;
+    button.setAttribute('aria-label', button.title);
+  }
+}
+
+function setRosterExpanded(row, open) {
+  const { list, index } = row.dataset;
+  const panel = row.querySelector('.roster-editor');
+  row.querySelector('.roster-toggle').setAttribute('aria-expanded', String(open));
+  panel.hidden = !open;
+  const player = list === 'legends' ? LEGENDS_DATA[index] : SQUAD_DATA[list][index];
+  panel.innerHTML = open ? rosterEditor(player, list, canEdit()) : '';
+  // Retain the action contract used by the existing upload and input handlers.
+  row.querySelectorAll('[data-action]').forEach(control => {
+    control.dataset.list = list;
+    control.dataset.index = index;
   });
-  photoManager.innerHTML = `
-    <div class="photo-header">
-      <div>成员（号 / 名 / 擅长位置 / 角色）</div>
-      <div>进球 / 助攻 / 出场</div>
-      <div>状态</div>
-      <div>主场/照片</div>
-      <div>客场照</div>
-      <div>清除</div>
-      </div>
-    `;
-  rows.forEach(({ player, list, index }) => {
-    const isLegend = list === 'legends';
-    const row = document.createElement('div');
-    const hasHome = isLegend ? Boolean(player.avatarHome || player.avatar) : Boolean(player.avatarHome);
-    const hasAway = Boolean(player.avatarAway);
-    const disabledAttr = canEdit() ? '' : 'disabled';
-    row.className = 'photo-row';
-    row.innerHTML = `
-      <div class="player-fields ${isLegend ? 'legend-fields' : ''}">
-        <input class="ctrl-input player-field-input" type="text" value="${escapeAttr(player.num)}" data-action="update-player-field" data-list="${list}" data-index="${index}" data-field="num" aria-label="号码" ${disabledAttr}>
-        <input class="ctrl-input player-field-input" type="text" value="${escapeAttr(player.name)}" data-action="update-player-field" data-list="${list}" data-index="${index}" data-field="name" aria-label="姓名" ${disabledAttr}>
-        <input class="ctrl-input player-field-input" type="text" value="${escapeAttr(isLegend ? 'HOF' : (player.positions || []).join(', '))}" ${isLegend || !canEdit() ? 'disabled' : ''} data-action="update-player-field" data-list="${list}" data-index="${index}" data-field="positions" placeholder="${isLegend ? '' : 'LW, CAM...'}" aria-label="擅长位置（逗号分隔）">
-        <input class="ctrl-input player-field-input" type="text" value="${escapeAttr(player.role || '')}" data-action="update-player-field" data-list="${list}" data-index="${index}" data-field="role" aria-label="角色" ${disabledAttr}>
-      </div>
-      ${isLegend ? '<div class="row-note">绝版人物</div>' : `<div class="stats-inputs" title="进球 / 助攻 / 出场">
-        <input class="ctrl-input stat-input" type="number" min="0" step="1" value="${escapeAttr(player.stats.goals)}" data-action="update-stat" data-list="${list}" data-index="${index}" data-field="goals" aria-label="进球" ${disabledAttr}>
-        <input class="ctrl-input stat-input" type="number" min="0" step="1" value="${escapeAttr(player.stats.assists)}" data-action="update-stat" data-list="${list}" data-index="${index}" data-field="assists" aria-label="助攻" ${disabledAttr}>
-        <input class="ctrl-input stat-input" type="number" min="0" step="1" value="${escapeAttr(player.stats.appearances)}" data-action="update-stat" data-list="${list}" data-index="${index}" data-field="appearances" aria-label="出场" ${disabledAttr}>
-      </div>`}
-      ${isLegend ? '<div class="row-note">金色卡</div>' : `<select class="ctrl-select status-select" data-action="update-status" data-list="${list}" data-index="${index}" aria-label="状态">
-        ${renderStatusOptions(player.status)}
-      </select>`}
-      <button class="ctrl-btn photo-btn ${hasHome ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarHome" ${disabledAttr}>${hasHome ? '更换主场照' : '上传主场照'}</button>
-      <button class="ctrl-btn photo-btn ${hasAway ? 'is-uploaded' : ''}" data-action="upload-photo" data-list="${list}" data-index="${index}" data-field="avatarAway" ${disabledAttr}>${hasAway ? '更换客场照' : '上传客场照'}</button>
-      <button class="ctrl-btn photo-btn" data-action="clear-photo" data-list="${list}" data-index="${index}" ${hasHome || hasAway ? disabledAttr : 'disabled'}>清除</button>
-    `;
-    if (!isLegend && !canEdit()) {
-      const statusSelect = row.querySelector('select[data-action="update-status"]');
-      if (statusSelect) statusSelect.disabled = true;
+}
+
+function filterRoster({ pin = null, resetScroll = false } = {}) {
+  const query = photoManager.querySelector('.roster-query').value;
+  const list = photoManager.querySelector('.roster-members');
+  const filter = photoManager.dataset.activeFilter;
+  const counts = { all: 0, starters: 0, bench: 0, legends: 0, missing: 0 };
+  for (const row of list.children) {
+    const { name, number, list: group, missing } = row.dataset;
+    const match = row === pin || rosterMatches(name, number, query);
+    if (match) {
+      counts.all++;
+      counts[group]++;
+      if (missing === 'true') counts.missing++;
     }
-    photoManager.appendChild(row);
-  });
+    row.hidden = !match || !(filter === 'all' || group === filter || (filter === 'missing' && missing === 'true'));
+  }
+  for (const button of photoManager.querySelectorAll('[data-filter]')) {
+    const key = button.dataset.filter;
+    button.setAttribute('aria-pressed', String(key === filter));
+    button.querySelector('span').textContent = counts[key];
+  }
+  photoManager.querySelector('.roster-empty').hidden = counts[filter] > 0;
+  photoManager.querySelector('.roster-count').textContent = `${counts[filter]} 人`;
+  if (resetScroll) list.scrollTop = 0;
+}
+
+function renderPhotoManager() {
+  // Looking at the pitch shouldn't resolve a second kit of cloud portraits.
+  if (!photoManager.closest('details').open) return;
+  if (!photoManager.querySelector('.roster-query')) {
+    const groups = [['all', '全部'], ['starters', '首发'], ['bench', '替补']];
+    if (PLAYER_COUNT === 11) groups.push(['legends', '绝版']);
+    groups.push(['missing', '缺照']);
+    photoManager.dataset.activeFilter = 'all';
+    photoManager.innerHTML = `
+      <label class="roster-find">${uiIcon('search')}<input id="roster-search" class="ctrl-input roster-query" data-roster-view type="search"
+        placeholder="搜索姓名或号码" autocomplete="off" aria-label="按姓名或号码搜索名单"></label>
+      <div class="roster-filters" role="group" aria-label="筛选球员">
+        ${groups.map(([key, label]) => `<button type="button" data-roster-view data-filter="${key}" data-action="roster-filter">${label} <span></span></button>`).join('')}
+      </div>
+      <div class="roster-hint"><span class="roster-count" role="status"></span><span class="roster-tip"></span>
+        <button type="button" data-roster-view data-action="roster-unlock">去解锁</button></div>
+      <div class="roster-members" id="workspace-roster"></div>
+      <div class="roster-empty" hidden>暂无匹配的球员<button type="button" data-roster-view data-action="roster-reset">查看全部</button></div>`;
+  }
+  const editable = canEdit();
+  const list = photoManager.querySelector('.roster-members');
+  const scroll = list.scrollTop;
+  const expanded = list.querySelector('.roster-toggle[aria-expanded="true"]')?.closest('.roster-member');
+  const active = document.activeElement;
+  const focusedRow = list.contains(active) ? active.closest('.roster-member') : null;
+  const rows = getRosterEntries(SQUAD_DATA, LEGENDS_DATA);
+  const jerseys = cupJerseySources(window.LAOHE_PLAYER_DATA);
+  const restore = previous => {
+    if (!previous) return null;
+    const matches = rows.filter(({ player, list }) => rosterMemberKey(player, list) === previous.dataset.key);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const openEntry = restore(expanded);
+  const focusEntry = restore(focusedRow);
+  let focused;
+  const fragment = document.createDocumentFragment();
+  const unlock = photoManager.querySelector('[data-action="roster-unlock"]');
+  unlock.hidden = editable;
+  unlock.textContent = isCloudBaseSyncHost() ? '去解锁' : '去编辑草稿';
+  photoManager.querySelector('.roster-tip').textContent = editable ? '点姓名改资料，点照片换图' : '只读 · 点姓名看资料';
+  for (const entry of rows) {
+    const { player, list: group, index } = entry;
+    const row = document.createElement('div');
+    const sources = rosterPhotoSources(player);
+    const panelId = `roster-${group}-${index}`;
+    row.className = 'roster-member';
+    row.dataset.list = group;
+    row.dataset.index = index;
+    row.innerHTML = `
+      <button type="button" class="roster-toggle" data-roster-view data-action="roster-toggle" aria-controls="${panelId}"></button>
+      ${renderRosterPhoto('avatarHome', sources.avatarHome, editable)}
+      ${renderRosterPhoto('avatarAway', sources.avatarAway, editable)}
+      <div class="roster-editor" id="${panelId}" hidden></div>`;
+    updateRosterSummary(row, player, jerseys);
+    setRosterExpanded(row, entry === openEntry);
+    if (entry === focusEntry) focused = row;
+    fragment.appendChild(row);
+  }
+  list.replaceChildren(fragment);
+  filterRoster({ pin: focused });
+  list.scrollTop = scroll;
+  if (focused && !focused.hidden) {
+    const target = [...focused.querySelectorAll('[data-action]')].find(item =>
+      item.dataset.action === active.dataset.action && item.dataset.field === active.dataset.field);
+    const next = target && !target.disabled ? target : focused.querySelector('.roster-toggle');
+    next.focus({ preventScroll: true });
+    if (next.type === 'text') {
+      // A background portrait refresh must not swallow a separator just typed.
+      const normalized = active.dataset.field === 'positions'
+        ? active.value.split(/[,，、]/).map(value => value.trim()).filter(Boolean).join(', ')
+        : active.value.trim();
+      if (normalized === next.value) next.value = active.value;
+      next.setSelectionRange(active.selectionStart, active.selectionEnd);
+    }
+  } else if (focusedRow) {
+    photoManager.querySelector('.roster-query').focus({ preventScroll: true });
+  }
 }
 
 function getReviewablePlayers() {
@@ -3789,7 +3948,7 @@ function updatePlayerField(list, index, field, value) {
   const item = list === 'legends' ? LEGENDS_DATA[index] : SQUAD_DATA[list]?.[index];
   if (!item || (list === 'legends' && (field === 'pos' || field === 'positions'))) return;
   if (field === 'positions') {
-    item.positions = value.split(',').map(s => s.trim()).filter(Boolean);
+    item.positions = value.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
   } else {
     item[field] = value.trim();
   }
@@ -3825,19 +3984,76 @@ function updatePlayerStatus(list, index, status) {
   queueSaveLastState();
 }
 
+function confirmRosterClear(player) {
+  const photos = rosterPhotoSources(player);
+  const sides = [photos.avatarHome && '主场', photos.avatarAway && '客场'].filter(Boolean);
+  if (!sides.length) return false;
+  return window.confirm(`确认清除 ${player.num} 号 ${player.name} 的${sides.join('和')}照片？\n清除后不会自动恢复默认照片，需要重新上传。`);
+}
+
+function refreshRosterMember(control) {
+  const row = control.closest('.roster-member');
+  const { list, index } = row.dataset;
+  const player = list === 'legends' ? LEGENDS_DATA[index] : SQUAD_DATA[list][index];
+  updateRosterSummary(row, player);
+  // Keep the editor visible while changing the very name/number searched for.
+  filterRoster({ pin: row });
+}
+
+photoManager.closest('details').addEventListener('toggle', renderPhotoManager);
 photoManager.addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
-  if (!button) return;
+  if (!button || button.disabled) return;
   const { action, list, field } = button.dataset;
   const index = Number(button.dataset.index);
+  if (action === 'roster-unlock') {
+    const target = isCloudBaseSyncHost() ? editPasswordInput : unlockEditBtn;
+    target.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
+    return;
+  }
+  if (action === 'roster-filter' || action === 'roster-reset') {
+    photoManager.dataset.activeFilter = button.dataset.filter || 'all';
+    if (action === 'roster-reset') {
+      const search = photoManager.querySelector('.roster-query');
+      search.value = '';
+      search.focus({ preventScroll: true });
+    }
+    filterRoster({ resetScroll: true });
+    return;
+  }
+  if (action === 'roster-toggle') {
+    const row = button.closest('.roster-member');
+    const expanded = photoManager.querySelector('.roster-toggle[aria-expanded="true"]');
+    if (expanded) setRosterExpanded(expanded.closest('.roster-member'), false);
+    if (expanded !== button) setRosterExpanded(row, true);
+    filterRoster();
+    if (!row.hidden && expanded !== button) {
+      const viewport = row.parentElement;
+      const bounds = viewport.getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      if (box.top < bounds.top || box.bottom > bounds.bottom) viewport.scrollTop += box.top - bounds.top;
+    }
+    return;
+  }
+  if (!canEdit()) return;
   if (action === 'upload-photo') uploadPhoto(list, index, field);
-  if (action === 'clear-photo') clearPhoto(list, index);
+  if (action === 'clear-photo') {
+    const player = list === 'legends' ? LEGENDS_DATA[index] : SQUAD_DATA[list]?.[index];
+    if (player && confirmRosterClear(player)) clearPhoto(list, index);
+  }
 });
 
 photoManager.addEventListener('input', event => {
+  if (event.target.matches('.roster-query')) {
+    filterRoster({ resetScroll: true });
+    return;
+  }
+  if (!canEdit()) return;
   const fieldInput = event.target.closest('input[data-action="update-player-field"]');
   if (fieldInput) {
     updatePlayerField(fieldInput.dataset.list, Number(fieldInput.dataset.index), fieldInput.dataset.field, fieldInput.value);
+    refreshRosterMember(fieldInput);
     return;
   }
   const input = event.target.closest('input[data-action="update-stat"]');
@@ -3846,9 +4062,11 @@ photoManager.addEventListener('input', event => {
 });
 
 photoManager.addEventListener('change', event => {
+  if (!canEdit()) return;
   const statusSelect = event.target.closest('select[data-action="update-status"]');
   if (statusSelect) {
     updatePlayerStatus(statusSelect.dataset.list, Number(statusSelect.dataset.index), statusSelect.value);
+    refreshRosterMember(statusSelect);
   }
 });
 

@@ -5,6 +5,8 @@
     "pages/penalty/penalty",
     "pages/me/me",
     "pages/draw/draw",
+    "pages/arcade/arcade",
+    "pages/cards/cards",
     "pages/memory/memory",
     "pages/about/about"
   ],
@@ -31,7 +33,7 @@
       },
       {
         "pagePath": "pages/penalty/penalty",
-        "text": "点球"
+        "text": "游戏"
       },
       {
         "pagePath": "pages/me/me",

@@ -27,6 +27,8 @@ App({
       /^\/?pages\/board\/board$/.test(options.path || '') ? data.team : ''
     if (data && typeof data.duel === 'string' && /^\d{1,2}-\d{1,2}-(solo|duo|flash)$/.test(data.duel)) {
       this.globalData.challenge = data.duel
+      this.globalData.play = typeof data.play==='string' && /^[kf][a-z0-9]{2,5}$/.test(data.play) ? data.play : ''
+      this.globalData.red = data.kit==='red'
     }
   }
 })

@@ -1,0 +1,109 @@
+<view wx:if="{{v}}" class="screen no-tab arcade">
+  <block wx:if="{{v.screen === 'hub'}}">
+    <view class="split ar-heading">
+      <text>老和山足球 · {{v.size}} 人</text>
+      <button class="minor" bindtap="home">看阵容</button>
+    </view>
+    <view class="choices">
+      <button class="{{!v.history?'active':''}}" bindtap="act" data-act="cup">本届</button>
+      <button class="{{v.history?'active':''}}" bindtap="act" data-act="history">历届一起玩</button>
+    </view>
+    <button class="ar-ticket" data-act="memory" bindtap="act">
+      <view class="ar-art">
+        <block wx:for="{{v.sample}}" wx:key="num">
+          <view wx:if="{{index < 2}}" class="ar-tiny ar-tiny-{{index}}">
+            <image wx:if="{{item.src}}" webp mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
+            <text wx:else class="num">{{item.num}}</text>
+          </view>
+        </block>
+      </view>
+      <view class="ar-intro">
+        <view class="ar-label">阵容翻牌</view>
+        <view>配齐 {{v.count.memory}} 对，比谁步数少</view>
+        <view class="ar-invite">{{v.memoryBest ? '本机最佳 · '+v.memoryBest : '开一局'}} →</view>
+      </view>
+    </button>
+    <button class="ar-ticket ar-green" data-act="faces" bindtap="act">
+      <view class="ar-art">
+        <view class="ar-portrait">
+          <image wx:if="{{v.sample[2].src}}" webp mode="aspectFill" src="{{v.sample[2].src}}" data-src="{{v.sample[2].src}}" binderror="broken"/>
+          <text wx:else class="num">{{v.sample[2].num}}</text>
+        </view>
+      </view>
+      <view class="ar-intro">
+        <view class="ar-label">看脸猜队友</view>
+        <view>连猜 {{v.count.faces}} 人，挑战全对</view>
+        <view class="ar-invite">{{v.facesBest ? '本机最佳 · '+v.facesBest : '开一局'}} →</view>
+      </view>
+    </button>
+    <view class="note center">玩完可以把同一局发给朋友，比比战绩。</view>
+  </block>
+  <block wx:else>
+    <view class="split ar-heading">
+      <text>{{v.title}}</text>
+      <button class="minor" data-act="hub" bindtap="act">选游戏</button>
+    </view>
+    <block wx:if="{{v.screen !== 'result'}}">
+      <view class="ar-stats">
+        <view>{{v.game === 'memory' ? '已配对' : '题目'}}<view class="num">{{v.game === 'memory' ? v.hits : v.turn + 1}}/{{v.total}}</view></view>
+        <view>{{v.game === 'memory' ? '步数' : '答对'}}<view class="num ar-gold">{{v.score}}</view></view>
+        <view>{{v.target ? '对手' : (v.game === 'memory' ? '连配' : '连对')}}<view class="num">{{v.target || v.streak}}</view></view>
+      </view>
+      <block wx:if="{{v.game === 'memory'}}">
+        <view class="ar-note" aria-live="polite">{{v.note}}</view>
+        <view class="ar-grid">
+          <button wx:for="{{v.cards}}" wx:key="index" class="ar-card {{item.up ? item.kit : 'ar-down'}} {{item.hit ? 'ar-hit' : ''}} {{item.turning ? 'ar-turning' : ''}}"
+            bindtap="act" data-act="pick" data-i="{{index}}" aria-label="第 {{index+1}} 张，{{item.up ? item.name : '翻牌'}}">
+            <block wx:if="{{item.up}}">
+              <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
+              <text wx:else class="num">{{item.num}}</text>
+              <view class="ar-name">{{item.name}}</view>
+              <text wx:if="{{item.hit}}" class="ar-check">✓</text>
+            </block>
+            <view wx:else class="ar-shirt num">{{index+1 < 10 ? '0' : ''}}{{index+1}}</view>
+          </button>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="ar-finder">
+          <view class="ar-portrait {{v.high ? 'ar-high' : ''}}">
+            <image wx:if="{{v.src}}" webp src="{{v.src}}" data-src="{{v.src}}" mode="aspectFill" binderror="broken"/>
+            <text wx:else class="num">{{v.number}}</text>
+          </view>
+        </view>
+        <view class="ar-note {{v.answered ? (v.right ? 'ar-yes' : 'ar-no') : ''}}" aria-live="polite">{{v.note}}</view>
+        <view class="ar-options">
+          <button wx:for="{{v.options}}" wx:key="index" class="ar-answer {{item.state}}" bindtap="act"
+            data-act="answer" data-i="{{index}}" data-turn="{{v.turn}}">
+            <text class="num">{{item.state ? (item.state === 'right' ? '✓' : '×') : item.label}}</text>{{item.name}}
+          </button>
+        </view>
+        <button wx:if="{{v.answered}}" class="ar-main" data-act="next" data-turn="{{v.turn}}" bindtap="act">{{v.turn+1 === v.total ? '看成绩' : '下一题'}} →</button>
+      </block>
+      <view class="ar-tools">
+        <button class="minor" data-act="restart" bindtap="act">{{v.practice ? '重做原题' : '本局重来'}}</button>
+        <button class="minor" data-act="new" bindtap="act">换一局</button>
+        <button class="minor" wx:if="{{!v.practice}}" open-type="share">邀好友同题</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="ar-end">
+        <view class="heading">{{v.verdict}}</view>
+        <view class="ar-score num">{{v.result}}</view>
+        <view>{{v.game === 'memory' ? '配对率' : '正确率'}} {{v.rate}}% · 最长连中 {{v.longest}} 次</view>
+        <view>{{v.target ? '对手 '+v.target+' · ' : ''}}{{v.best ? '本机最佳 '+v.best : '错题重练不记入战绩'}}</view>
+      </view>
+      <button wx:if="{{!v.practice}}" class="ar-main" open-type="share">发给朋友挑战同一局 →</button>
+      <view class="ar-options">
+        <button class="ar-answer" data-act="{{v.practice ? 'restart' : 'relay'}}" bindtap="act">{{v.practice ? '重做原题' : '同机换人'}}</button>
+        <button class="ar-answer" data-act="new" bindtap="act">换一局</button>
+      </view>
+      <button wx:if="{{v.wrong.length}}" class="ar-main ar-practice" bindtap="act" data-act="practice">重练 {{v.wrong.length}} 道错题</button>
+      <view wx:for="{{v.wrong}}" wx:key="name" class="row ar-wrong">
+        <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
+        <view class="grow strong">{{item.num ? item.num+' 号' : item.role}} {{item.name}}</view>
+        <view class="ar-no note">选了 {{item.guess}}</view>
+      </view>
+    </block>
+  </block>
+</view>

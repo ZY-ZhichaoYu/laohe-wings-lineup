@@ -12,6 +12,7 @@
   const rounds = 3;
   const flashRounds = 8;
   // Nicknames and lines are game dialogue, never written to the real roster.
+  // team-specials:start
   const specials = {
     '张天乐': ['天乐开灯', '银泉的灯光师，今晚可以提前下班了。'],
     '汪昌强': ['强者认证', '看台齐声改口，今天该怎么喊你？'],
@@ -47,22 +48,27 @@
     '张宏飞': ['展翅高飞', '银泉上空，球速刷新了晚风纪录。'],
     '徐乾洲': ['八八大顺', '两个 8，今天一个负责进球，一个负责赢。']
   };
+  // team-specials:end
   function roster(competition, data) {
     return teams.flatMap((team, side) => {
       const pool = competition.buildPlayerData(team, data);
       return [...pool.starters,...pool.bench].sort((a,b)=>a.num-b.num).map(p => ({
-        id:p.id, name:p.name, num:p.num, team, side, src:p.avatarAway,
+        id:p.id, name:p.name, num:p.num, team, side, src:p.avatarAway, home:p.avatarHome,
         club:side ? '只因' : '之翼', special:specials[p.name] || ['银泉之星','全场的欢呼都属于你。']
       }));
     });
   }
-  function shareLink(href, pair, mode) {
+  function shareLink(href, pair, mode, play='', red=false) {
     const url = new URL(href);
+    url.username = '';
+    url.password = '';
     url.search = '';
     url.hash = '';
     url.searchParams.set('team', pair[0].team);
     url.searchParams.set('cup', 'penalty');
     url.searchParams.set('card', [pair[0].num,pair[1].num,mode].join('-'));
+    if (parseChallenge(play,mode)) url.searchParams.set('play',play);
+    if (red) url.searchParams.set('kit','red');
     return url.href;
   }
   function initial(players, code) {
@@ -76,6 +82,73 @@
     return {played:[], score:[0,0], taken:[0,0], winner:null};
   }
   function validDirection(d) { return Number.isInteger(d) && d>=0 && d<3; }
+  // A challenge is a tiny local drill, never evidence of a win or a public score.
+  // Fixed-length ternary keeps leading lefts. Only exact canonical codes are valid.
+  function challengeCode(shots,shooter,benchmark) {
+    const flash=benchmark!==undefined;
+    if (!Array.isArray(shots) || shots.filter(validDirection).length!==shots.length ||
+        (flash ? shots.length!==flashRounds || !Number.isInteger(benchmark) || benchmark<0 ||
+          benchmark>flashRounds || shooter!==1 : shots.length<2 || shots.length>5 || ![0,1].includes(shooter))) return '';
+    const value=shots.reduce((n,d)=>n*3+d,0).toString(36);
+    return (flash?'f'+benchmark:'k'+shooter+shots.length)+value;
+  }
+  function parseChallenge(code,mode) {
+    if (typeof code!=='string' || code.length>6) return null;
+    const flash=mode==='flash';
+    if (flash ? !/^f[0-8][a-z0-9]{1,3}$/.test(code) :
+        mode!=='solo'||!/^k[01][2-5][a-z0-9]{1,2}$/.test(code)) return null;
+    const shooter=flash?1:Number(code[1]), length=flash?flashRounds:Number(code[2]);
+    const benchmark=flash?Number(code[1]):undefined;
+    let value=parseInt(code.slice(flash?2:3),36);
+    const shots=[];
+    for (let i=0;i<length;i++) {
+      shots.unshift(value%3);
+      value=Math.floor(value/3);
+    }
+    if (value || challengeCode(shots,shooter,benchmark)!==code) return null;
+    const need=flash ? Math.min(flashRounds,benchmark+1):Math.ceil(length/2);
+    return {code,flash,shooter,keeper:1-shooter,shots,need,benchmark};
+  }
+  function invite(mode,match,flash) {
+    if (mode==='flash') return challengeCode(flash.map(p=>p.target),1,flash.filter(p=>p.saved).length);
+    if (!match || match.winner===null) return '';
+    return challengeCode(match.played.filter(p=>p.kicker===match.winner).slice(-5).map(p=>p.shot),match.winner);
+  }
+  function challengeText(pair,c) {
+    if(c.flash) return '同样的 8 球，我扑出 '+c.benchmark+' 球。'+(c.benchmark===8?'你能全扑吗？':'你能超过我吗？');
+    return pair[c.shooter].name+' 的 '+c.shots.length+' 脚点球，你能扑出 '+c.need+' 球吗？';
+  }
+  function drillStep(c,attempts,guess) {
+    if(!c || c.flash || !validDirection(guess) || attempts.length>=c.shots.length) throw Error('Invalid challenge');
+    const shot=c.shots[attempts.length], saved=shot===guess;
+    const plays=attempts.concat({shot,dive:guess,saved});
+    const saves=plays.filter(p=>p.saved).length;
+    const score=[0,0];
+    score[c.shooter]=plays.length-saves;
+    score[c.keeper]=saves;
+    return {plays,score,saves,saved,shot,complete:plays.length===c.shots.length,passed:saves>=c.need};
+  }
+  function matches(p,term,badgeText='') {
+    const text=String(term||'').trim().replace(/^[#＃]/,'').replace(/強/g,'强').toLowerCase();
+    return !text || p.name.includes(text) || String(p.num).includes(text) || badgeText.toLowerCase().includes(text) ||
+      (!p.custom && p.name==='汪昌强' && titles.some(title=>title.includes(text)));
+  }
+  function award(match,flash) {
+    if(flash) {
+      const total=flash.filter(p=>p.saved).length;
+      return total===flashRounds?'八臂门神':total>=5?'银泉铁闸':'反应训练';
+    }
+    return match.taken[0]>rounds?'加赛绝杀':match.score[1-match.winner]===0?'零封对手':
+      match.score[match.winner]===match.taken[match.winner]?'弹无虚发':'点球胜者';
+  }
+  function reaction(shot,dive,shooter,keeper,oldRank,newRank,keeperBadge) {
+    if(shot!==dive && !shooter.custom && shooter.name==='汪昌强') return oldRank===newRank?'强神继续封神！':titles[oldRank]+' → '+titles[newRank]+'！';
+    if(shot===dive && !keeper.custom && keeper.name==='汪昌强') return keeperBadge+' 把这条路封了！';
+    if(shot!==dive && !shooter.custom && shooter.name==='张天乐') return '天乐进球，灯光师就位！';
+    if(shooter.custom) return shot===dive?'门将判断正确':'射门得分';
+    if(shot===1) return shot===dive?'站着不动，也是一种预判。':'一记勺子，骗过了门将！';
+    return (shot===dive?keeper:shooter).special[0]+'！';
+  }
   function resolve(match,shot,dive) {
     if (match.winner!==null || !validDirection(shot) || !validDirection(dive)) throw new Error('Invalid kick');
     const kicker=match.played.length%2, goal=shot!==dive;
@@ -119,12 +192,32 @@
       goals:number(r.goals,999999),saves:number(r.saves,999999),best:number(r.best,flashRounds),runs:number(r.runs,999999)};
   }
   function badge(p, r) {
-    if(p.name==='汪昌强') return titles[r.rank];
-    if(p.name==='张天乐') return r.light ? '天乐白了 '+r.light+' 度' : '天乐开灯';
+    if(!p.custom && p.name==='汪昌强') return titles[r.rank];
+    if(!p.custom && p.name==='张天乐') return r.light ? '天乐白了 '+r.light+' 度' : '天乐开灯';
     return p.special[0];
   }
   function rankAfterGoal(p,r,goal) {
-    return p.name==='汪昌强' && goal ? Math.min(5,r.rank+1) : r.rank;
+    return !p.custom && p.name==='汪昌强' && goal ? Math.min(5,r.rank+1) : r.rank;
+  }
+  // One source of truth for the scoreboard, final standings and match report.
+  function progression(player,record,goals,lost) {
+    let rank=profile(record).rank;
+    const events=[];
+    if(!player.custom && player.name==='汪昌强'){
+      let capped=0;
+      for(let i=0;i<goals;i++) {
+        const next=rankAfterGoal(player,{rank},true);
+        if(next===rank)capped++;
+        else events.push('第 '+(i+1)+' 球升档 · '+titles[rank]+' → '+titles[next]);
+        rank=next;
+      }
+      if(capped)events.push('已达强神 · 余下 '+capped+' 球不再升级');
+      if(lost) {
+        events.push(rank?'输球降一档 · '+titles[rank]+' → '+titles[rank-1]:'已是强弟 · 输球不再降档');
+        rank=Math.max(0,rank-1);
+      }
+    }
+    return {rank,events};
   }
   // Use completed matches only. Live ranks are previews until the last kick.
   function finish(pair,records,match) {
@@ -133,29 +226,58 @@
       const p=pair[i], r=profile(record), won=match.winner===i;
       r.games++;
       if(won) r.wins++;
-      for(const play of match.played) {
-        if(play.kicker===i && play.goal) {
-          r.goals++;
-          r.rank=rankAfterGoal(p,r,true);
-        }
-        if(play.kicker!==i && !play.goal) r.saves++;
-      }
-      if(p.name==='汪昌强' && !won) r.rank=Math.max(0,r.rank-1);
-      if(p.name==='张天乐' && won) r.light=Math.min(6,r.light+1);
+      r.goals+=match.score[i];
+      r.saves+=match.taken[1-i]-match.score[1-i];
+      r.rank=progression(p,r,match.score[i],!won).rank;
+      if(!p.custom && p.name==='张天乐' && won) r.light=Math.min(6,r.light+1);
       return r;
     });
   }
   function change(p, before, after, goals=0, lost=false) {
-    if(p.name==='张天乐' && after.light!==before.light) return '张天乐赢了，皮肤白一度！  '+before.light+'° → '+after.light+'°';
-    if(p.name==='汪昌强' && lost) {
+    if(!p.custom && p.name==='张天乐' && after.light!==before.light) return '张天乐赢了，皮肤白一度！  '+before.light+'° → '+after.light+'°';
+    if(!p.custom && p.name==='汪昌强' && lost) {
       const peak=Math.min(titles.length-1,before.rank+goals);
       if(peak===0)return '强弟，下一球就能翻身！';
       const up=peak>before.rank ? titles[before.rank]+' → ' : '';
       return '输球降一档　'+up+titles[peak]+' → '+titles[after.rank];
     }
-    if(p.name==='汪昌强' && after.rank!==before.rank) return titles[before.rank]+' → '+titles[after.rank];
+    if(!p.custom && p.name==='汪昌强' && after.rank!==before.rank) return titles[before.rank]+' → '+titles[after.rank];
     return '';
   }
+  function report(pair,before,match) {
+    const records=finish(pair,before,match);
+    const changes=[];
+    pair.forEach((p,i)=>{
+      const step=progression(p,before[i],match.score[i],match.winner!==i);
+      changes.push(...step.events);
+      if(!p.custom && p.name==='张天乐') {
+        const line=change(p,before[i],records[i]);
+        if(line)changes.push(line);
+      }
+    });
+    return {records,changes,achievement:award(match,null)};
+  }
+  function flashReport(record,plays,challenge) {
+    if(!Array.isArray(plays) || plays.length!==flashRounds)throw Error('Unfinished flash');
+    const after=profile(record), saves=plays.filter(p=>p.saved);
+    const count=saves.length;
+    after.best=Math.max(after.best,count);
+    after.runs++;
+    const target=challenge && challenge.flash ? challenge.benchmark : null;
+    const changes=[];
+    if(target!==null)changes.push(count===target?'和好友打平 · 各扑出 '+count+' 球':
+      count>target?'超过好友 '+(count-target)+' 球':'比好友少扑 '+(target-count)+' 球');
+    if(count)changes.push('最快扑救 '+Math.min(...saves.map(q=>q.ms))+' 毫秒');
+    changes.push('本机最佳 '+after.best+' / '+flashRounds);
+    return {record:after,count,changes,achievement:award(null,plays)};
+  }
+  function recap(pair,match,flash) {
+    if(flash && flash.length)return flash.map((q,i)=>({label:'第 '+(i+1)+' 球 · '+directions[q.target],
+      result:q.saved?'扑出':q.guess===null?'超时':'扑错',details:q.ms==null?'—':q.ms+' ms'}));
+    return match.played.map(q=>({label:(q.round>rounds?'加赛 '+(q.round-rounds):'第 '+q.round+' 轮')+' · '+pair[q.kicker].name,
+      result:q.goal?'进球':'被扑',details:'射'+directions[q.shot]+' / 扑'+directions[q.dive]}));
+  }
   return {teams, modes, directions, titles, rounds, flashRounds, specials, roster, shareLink, initial,
+    challengeCode,parseChallenge,invite,challengeText,drillStep,matches,award,reaction,progression,report,flashReport,recap,
     create, resolve, cpu, roundText, flashWindow, flashAttempt, profile, badge, rankAfterGoal, finish, change};
 });

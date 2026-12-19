@@ -18,7 +18,20 @@ const write = (rel,content) => {
 };
 const source = JSON.parse(read('media/pages/portraits.js').match(/LAOHE_PORTRAIT_PREVIEWS = ([^;]+);/)[1]);
 const cards = new Set();
+const compact = JSON.parse(read('media/mini-kits.json'));
+const sha = bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function picture(url) {
+  if (compact[url]) {
+    const item = compact[url];
+    if (!/^assets\/(players|legends|cup26|staff)\/[^/\\]+\.(png|webp|jpg)$/i.test(url) ||
+        item.source!==sha(fs.readFileSync(path.join(root,url)))) throw Error('Refresh the card using npm run build:mini-cards · '+url);
+    const data = Buffer.from(item.image,'base64');
+    if (data.toString('ascii',0,4)!=='RIFF' || data.toString('ascii',8,12)!=='WEBP' || data.readUInt32LE(4)+8!==data.length) throw Error('Invalid compact card');
+    const file = 'generated/cards/'+sha(data).slice(0,16)+'.webp';
+    if (!cards.has(file)) write('miniprogram/'+file,data);
+    cards.add(file);
+    return '/'+file;
+  }
   const svg = source[url];
   if (!svg) return '';
   if (!/^media\/pages\/[0-9a-f]{16}\.svg$/.test(svg)) throw Error('Unknown preview path');
@@ -36,31 +49,35 @@ function picture(url) {
   }
   return '/'+file;
 }
-const archive = master.alumni.map(person=>({
-  num:Number(person.num), name:person.name, caption:person.caption,
-  status:person.status==='exchange'?'交流中':'已毕业',
-  pictures:(person.photos || [person.avatarHome,person.avatarAway,person.avatar].map(src=>({src})))
-    .map(p=>picture(p.src)).filter(Boolean)
-}));
+const kits = p=>({home:picture(p.avatarHome),cover:picture(p.avatarAway),jersey:!!p.jerseyCard});
+const archive = master.alumni.map(person=>{
+  const originals = person.photos || (person.avatar?[{src:person.avatar,label:'校园旧照'}]:[]);
+  const art = [{src:person.avatarHome,label:originals.length?'主场纪念卡':'主场旧卡'},
+    {src:person.avatarAway,label:originals.length?'客场纪念卡':'客场旧卡'}];
+  const pages = [...originals,...art].filter(p=>!!p.src);
+  return {num:Number(person.num),name:person.name,caption:person.caption,...kits(person),
+    status:person.status==='exchange'?'交流中':'已毕业',
+    pictures:pages.map(p=>picture(p.src)),labels:pages.map(p=>p.label)};
+});
 if (archive.some(p=>!p.pictures.length)) throw Error('Incomplete archive');
 const teams = {};
 for (const [team,profile] of Object.entries(profiles)) {
   const data = buildPlayerData(team,master);
   function player(p) {
-    const memory = archive.find(m=>m.name===p.name && m.num===Number(p.num));
-    const cover = picture(p.avatarAway)||picture(p.avatarHome)||picture(p.avatar)||(memory && memory.pictures[0])||'';
-    if (!cover && team!=='legacy-11') throw Error('Missing cup thumbnail');
-    return { num:Number(p.num),name:p.name,pos:p.pos||'',role:p.role||'',captain:!!p.captain,cover };
+    const pair = kits(p);
+    if ((!pair.cover || !pair.home) && team!=='legacy-11') throw Error('Missing cup thumbnail');
+    return { num:Number(p.num),name:p.name,pos:p.pos||'',role:p.role||'',captain:!!p.captain,...pair };
   }
   teams[team] = {
     key:team, title:team==='legacy-11'?'十一人制':profile.name, doc:profile.docId,
     formation:profile.defaultFormation, starters:data.starters.map(player), bench:data.bench.map(player),
-    staff:[data.coach,data.manager].filter(p=>p&&p.name&&p.show!==false).map(p=>({name:p.name,role:p.role||p.posLabel||''}))
+    staff:[data.coach,data.manager].filter(p=>p&&p.name&&p.show!==false).map(p=>({name:p.name,role:p.role||p.posLabel||'', ...kits(p)}))
   };
 }
-const legends = master.legends.map(p=>({name:p.name,num:Number(p.num),role:'绝版人物',cover:picture(p.avatarAway)||picture(p.avatarHome)}));
+const legends = master.legends.map(p=>({name:p.name,num:Number(p.num),role:'绝版人物',...kits(p)}));
 write('miniprogram/generated/roster.js',"'use strict';\nmodule.exports = "+JSON.stringify({teams,archive,legends})+';\n');
-write('miniprogram/generated/penalty.js',read('assets/penalty.js'));
+const games=['penalty.js','penalty-pitch.js','arcade.js'];
+for (const file of games) write('miniprogram/generated/'+file,read('assets/'+file));
 const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js'];
 for (const name of serverFiles) write('cloudfunctions/clubWeChat/shared/'+name,read('cloudfunctions/publishLineup/'+name));
 const project = JSON.parse(read('miniprogram/project.config.json'));
@@ -69,7 +86,7 @@ const pages = config.pages;
 // A bundled public logo replaces the default screenshot on discussion shares.
 const boardCover = 'generated/board-cover.jpg';
 write('miniprogram/'+boardCover,fs.readFileSync(path.join(root,'assets/team/logo-home.jpg')));
-const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js','generated/penalty.js',boardCover,...cards]);
+const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js',...games.map(f=>'generated/'+f),boardCover,...cards]);
 for (const dir of ['utils']) {
   for (const filename of fs.readdirSync(path.join(root,'miniprogram',dir))) {
     if (/^[a-z-]+\.js$/.test(filename)) sources.add(dir+'/'+filename);
@@ -92,8 +109,6 @@ for (const file of sources) {
     if (/\?\.|\?\?/.test(src)) throw Error('Unsupported mini syntax '+file);
     new (require('node:vm').Script)(src,{filename:file});
   }
-  if (pack) write(output+'miniprogram/'+file,trial && file==='generated/channel.js'
-    ? read('scripts/mini-sandbox.cjs') : data);
   total += data.length;
 }
 if (total > 2*1024*1024) throw Error('Main package exceeds 2 MiB');
@@ -114,6 +129,15 @@ if (pack) {
   if (fs.existsSync(path.join(root,projectFile))) {
     const old = JSON.parse(read(projectFile));
     if (old.appid !== 'touristappid' && old.appid !== appid) throw Error('Refusing to switch an existing Mini Program AppID');
+  }
+  // Check the destination and limit before changing an existing IDE project.
+  for (const file of sources) write(output+'miniprogram/'+file,trial && file==='generated/channel.js'
+    ? read('scripts/mini-sandbox.cjs') : fs.readFileSync(path.join(root,'miniprogram',file)));
+  const cache = path.join(root,output,'miniprogram/generated/cards');
+  for (const name of fs.readdirSync(cache)) {
+    if (!/^[0-9a-f]{16}\.webp$/.test(name) || cards.has('generated/cards/'+name)) continue;
+    const old = path.join(cache,name);
+    if (fs.lstatSync(old).isFile() && sha(fs.readFileSync(old)).startsWith(name.slice(0,16))) fs.unlinkSync(old);
   }
   write(projectFile,JSON.stringify(target,null,2)+'\n');
   if (trial) {

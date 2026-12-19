@@ -31,13 +31,22 @@ Page({
     const edition=ui.teams[this.data.team]
     const canDuel=this.data.team!=='legacy-11' && edition.starters.concat(edition.bench)
       .some(p=>p.num===num && p.name===selected.name)
-    this.setData({ picked:{...selected,canDuel} })
+    this.setData({ picked:{...selected,canDuel},red:!!selected.home && !selected.cover })
+  },
+  flip(){this.setData({red:!this.data.red})},
+  preview(){
+    const {picked,red}=this.data
+    if(!picked)return
+    const current=red?picked.home:picked.cover
+    if(current)wx.previewImage({current,urls:[picked.home,picked.cover].filter(Boolean)})
   },
   dismiss(){ this.setData({picked:null}) },
   stop(){},
   toDuel(){
     const p=this.data.picked
-    if (p && p.canDuel) getApp().globalData.challenge=p.num+'-'+(p.num===77?18:77)+'-solo'
+    if (p && p.canDuel) Object.assign(getApp().globalData,{
+      challenge:p.num+'-'+(p.num===77?18:77)+'-solo',play:'',red:this.data.red
+    })
     this.dismiss()
     wx.switchTab({url:'/pages/penalty/penalty'})
   },
@@ -47,9 +56,9 @@ Page({
   },
   open(e){
     const page=e.currentTarget.dataset.page
-    if (page==='draw'||page==='memory') wx.navigateTo({url:'/pages/'+page+'/'+page})
+    if (['draw','memory','cards','arcade'].includes(page)) wx.navigateTo({url:'/pages/'+page+'/'+page})
   },
   imageError(){
-    this.setData({'picked.cover':''})
+    this.setData({[this.data.red?'picked.home':'picked.cover']:''})
   }
 })

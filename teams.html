@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102d4c">
+  <title>球队工作台</title>
+  <link rel="stylesheet" href="./assets/team-studio.css" data-studio-file="team-studio.css">
+  <link rel="stylesheet" href="./assets/penalty.css" data-studio-file="penalty.css">
+  <link rel="stylesheet" href="./assets/arcade.css" data-studio-file="arcade.css">
+</head>
+<body>
+<div id="studio-shell">
+<!-- studio-start -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ts-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 6H9l-2-6 5-4ZM12 7V2m5 9 4.5-2M15 17l3 3M9 17l-3 3m1-9L2.5 9"/><path d="m12 7 5 4-2 6H9l-2-6Z" fill="currentColor"/></symbol>
+    <symbol id="ts-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="ts-edit" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5ZM13 6l5 5"/></symbol>
+    <symbol id="ts-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 13v7h16v-7"/></symbol>
+    <symbol id="ts-import" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 13v7h16v-7"/></symbol>
+    <symbol id="ts-undo" viewBox="0 0 24 24"><path d="m8 3-5 5 5 5M3 8h11a6 6 0 0 1 0 12H8"/></symbol>
+    <symbol id="ts-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="ts-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="ts-memory" viewBox="0 0 24 24"><rect x="8" y="6" width="13" height="15" rx="2"/><path d="M16 3H5a2 2 0 0 0-2 2v12m9-4h5m-2.5-2.5v5"/></symbol>
+    <symbol id="ts-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="ts-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="ts-shirt" viewBox="0 0 60 52" stroke="none">
+      <path fill="currentColor" d="M21 2Q30 11 39 2L53 8l6 15-11 4-3-6v29H15V21l-3 6-11-4L7 8Z"/>
+      <path fill="#081a372c" d="m1 23 12-3 1-3 1 4-3 6zm58 0-12-3-1-3-1 4 3 6zM15 45h30v5H15z"/>
+      <path fill="none" stroke="#ffffffe0" stroke-width="2.3" d="M20 2Q30 15 40 2M7 10l11-5m35 5L42 5"/>
+    </symbol>
+  </defs>
+</svg>
+<div id="studio" aria-busy="true">
+  <header class="ts-header">
+    <div class="ts-wrap">
+      <div class="ts-brand"><svg class="ts-icon"><use href="#ts-ball"/></svg>球队工作台</div>
+      <span id="ts-save" role="status">读取本机名单…</span>
+      <div class="ts-tools">
+        <button type="button" data-ts="import"><svg class="ts-icon"><use href="#ts-import"/></svg>导入</button>
+        <button type="button" class="ts-gold" data-ts="share"><svg class="ts-icon"><use href="#ts-share"/></svg>分享球队</button>
+      </div>
+    </div>
+  </header>
+  <main class="ts-wrap">
+    <noscript>请在启用 JavaScript 的浏览器中打开球队工作台。</noscript>
+    <p id="ts-alert" role="alert" hidden></p>
+    <section class="ts-team" aria-label="当前球队">
+      <div class="ts-title">
+        <div class="ts-switcher">
+          <select id="ts-teams" aria-label="切换球队"></select>
+        </div>
+        <button type="button" data-ts="edit-team" aria-label="修改队名和球衣" title="修改队名和球衣"><svg class="ts-icon"><use href="#ts-edit"/></svg></button>
+        <span id="ts-example" hidden>示例</span>
+      </div>
+      <button type="button" data-ts="new-team" class="ts-primary"><svg class="ts-icon"><use href="#ts-plus"/></svg>新建球队</button>
+    </section>
+    <nav class="ts-mobile" aria-label="工作台视图">
+      <button type="button" data-ts="lineup" aria-pressed="true">阵容</button>
+      <button type="button" data-ts="squad" aria-pressed="false">球员名单</button>
+      <button type="button" data-ts="play"><svg class="ts-icon"><use href="#ts-ball"/></svg>开局</button>
+    </nav>
+    <div class="ts-board" data-view="lineup">
+      <section class="ts-field" aria-label="调整首发阵容">
+        <div class="ts-bar">
+          <select id="ts-formation" aria-label="选择人数和阵型"></select>
+          <div class="ts-kits" aria-label="球衣" role="group">
+            <button type="button" data-ts="home" aria-pressed="true"><i></i>主场</button>
+            <button type="button" data-ts="away" aria-pressed="false"><i></i>客场</button>
+          </div>
+        </div>
+        <div class="ts-ground">
+          <svg class="ts-lines" viewBox="0 0 480 500" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="12" y="12" width="456" height="476"/>
+            <path d="M12 250h456M125 12v76h230V12M187 12v30h106V12m-93 76q40 44 80 0M125 488v-76h230v76m-168 0v-30h106v30m-93-76q40-44 80 0M12 25a13 13 0 0 0 13-13m430 0a13 13 0 0 0 13 13M12 475a13 13 0 0 1 13 13m430 0a13 13 0 0 1 13-13"/>
+            <circle cx="240" cy="250" r="54"/>
+            <g fill="currentColor"><circle cx="240" cy="250" r="2"/><circle cx="240" cy="66" r="2"/><circle cx="240" cy="434" r="2"/></g>
+          </svg>
+          <div id="ts-pitch"></div>
+        </div>
+        <div class="ts-controls">
+          <strong id="ts-count"></strong>
+          <button type="button" data-ts="arrange">按位置排阵</button>
+          <button type="button" data-ts="undo" disabled><svg class="ts-icon"><use href="#ts-undo"/></svg>撤销</button>
+        </div>
+        <div id="ts-guide"></div>
+        <div id="ts-bench" aria-label="替补席"></div>
+      </section>
+      <section class="ts-roster" aria-label="管理球员名单">
+        <div class="ts-bar">
+          <h2>球员名单 <span id="ts-total"></span></h2>
+          <button type="button" data-ts="bulk">批量录入</button>
+          <button type="button" data-ts="new" class="ts-primary"><svg class="ts-icon"><use href="#ts-plus"/></svg>新增</button>
+        </div>
+        <div class="ts-mobile-tools">
+          <button type="button" data-ts="undo" disabled><svg class="ts-icon"><use href="#ts-undo"/></svg>撤销</button>
+          <div class="ts-kits" aria-label="切换照片" role="group">
+            <button type="button" data-ts="home" aria-pressed="true"><i></i>主场照</button>
+            <button type="button" data-ts="away" aria-pressed="false"><i></i>客场照</button>
+          </div>
+        </div>
+        <div class="ts-filter">
+          <label><svg class="ts-icon"><use href="#ts-search"/></svg><input type="search" id="ts-search-box" aria-label="搜索姓名、号码或位置" placeholder="姓名或号码"></label>
+          <select id="ts-filter" aria-label="筛选球员">
+            <option value="all">所有球员</option><option value="start">首发</option><option value="bench">替补</option><option value="missing">缺照片</option>
+          </select>
+        </div>
+        <div id="ts-cards"></div>
+        <p class="ts-tip">点球员改资料，点头像换照片</p>
+      </section>
+    </div>
+    <section class="ts-games" aria-labelledby="ts-games-title">
+      <div><h2 id="ts-games-title">用这支球队开局</h2><p id="ts-game-info"></p></div>
+      <button type="button" id="penalty-btn" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-ball"/></svg>点球大战</button>
+      <button type="button" data-arcade="memory" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-memory"/></svg>阵容翻牌</button>
+      <button type="button" data-arcade="faces" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-person"/></svg>看脸猜队友</button>
+    </section>
+    <footer>名单和照片只保存在此浏览器。换设备或清理缓存前，请导出名单备份。</footer>
+  </main>
+  <input type="file" id="ts-upload" accept="image/jpeg,image/webp,image/png" hidden>
+  <input type="file" id="ts-import-file" accept=".json,application/json" hidden>
+  <dialog id="studio-modal" aria-labelledby="ts-modal-heading">
+    <form id="ts-form">
+      <div class="ts-bar">
+        <h2 id="ts-modal-heading"></h2>
+        <button type="button" data-ts="close" aria-label="关闭"><svg class="ts-icon"><use href="#ts-close"/></svg></button>
+      </div>
+      <div id="ts-content"></div>
+      <p id="ts-error" role="alert" hidden></p>
+      <div id="ts-actions"></div>
+    </form>
+  </dialog>
+  <div id="ts-toast" role="status" hidden></div>
+</div>
+<dialog id="pk" aria-labelledby="pk-title">
+  <div class="pk-bar">
+    <div class="pk-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 6H9l-2-6 5-4Zm0 0V2m5 9 4.5-2M15 17l3 3M9 17l-3 3m1-9L2.5 9"/><path d="M12 7l5 4-2 6H9l-2-6 5-4Z" fill="currentColor"/></svg></div>
+    <h2 id="pk-title" tabindex="-1">点球大战</h2>
+    <button type="button" id="pk-sound" aria-pressed="false">音效关</button>
+    <button type="button" id="pk-close" aria-label="关闭点球大战">×</button>
+  </div>
+  <div id="pk-main"></div>
+</dialog>
+<!-- studio-end -->
+</div>
+<script id="studio-seed" type="application/json">{"scope":"web","data":null}</script>
+<script src="./assets/team-studio.js" data-studio-file="team-studio.js"></script>
+<script src="./assets/team-studio-ui.js" data-studio-file="team-studio-ui.js"></script>
+<script src="./assets/penalty.js" data-studio-file="penalty.js"></script>
+<script src="./assets/penalty-pitch.js" data-studio-file="penalty-pitch.js"></script>
+<script src="./assets/penalty-poster.js" data-studio-file="penalty-poster.js"></script>
+<script src="./assets/penalty-ui.js" data-studio-file="penalty-ui.js"></script>
+<script src="./assets/arcade.js" data-studio-file="arcade.js"></script>
+<script src="./assets/arcade-ui.js" data-studio-file="arcade-ui.js"></script>
+</body>
+</html>

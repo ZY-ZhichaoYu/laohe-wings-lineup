@@ -1,5 +1,5 @@
 Component({
-  data: { selected:0, tabs:[{"pagePath":"pages/home/home","text":"阵容"},{"pagePath":"pages/board/board","text":"看台"},{"pagePath":"pages/penalty/penalty","text":"点球"},{"pagePath":"pages/me/me","text":"我的"}] },
+  data: { selected:0, tabs:[{"pagePath":"pages/home/home","text":"阵容"},{"pagePath":"pages/board/board","text":"看台"},{"pagePath":"pages/penalty/penalty","text":"游戏"},{"pagePath":"pages/me/me","text":"我的"}] },
   methods: {
     choose(e) {
       const index = Number(e.currentTarget.dataset.slot)

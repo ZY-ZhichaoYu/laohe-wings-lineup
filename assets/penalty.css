@@ -321,3 +321,28 @@ body:has(#pk[open]) { overflow:hidden; }
 @media (prefers-reduced-motion:reduce) {
   #pk *,#pk *::after,#penalty-btn {animation:none;transition:none;}
 }
+
+.pk-drill {text-align:center;padding:18px 8px;line-height:1.65}
+.pk-drill .pk-pass {display:block;margin:4px auto 14px;width:min(38%,158px);max-height:none}
+.pk-drill h3 {font-size:22px;margin:10px 0;color:var(--gold);overflow-wrap:anywhere}
+.pk-drill p {font-size:15px;color:#c7dae9;margin:6px 0}
+.pk-stamps {display:flex;gap:8px;justify-content:center;margin:22px auto 8px}
+.pk-stamps i {display:grid;place-items:center;font-size:18px;font-weight:800;font-style:normal;color:#a9bbcd;border:1px solid #4d667b;border-radius:10px;width:44px;height:48px}
+.pk-stamps .filled {background:#123f42;border-color:#58cd9e;color:#ccffbc}
+#pk .pk-invite .pk-start {margin:4px auto 16px}
+#pk .pk-controls [data-pk=replay] {flex:0 0 auto;min-width:65px}
+#pk .pk-shirt {display:grid;place-items:center;position:absolute;inset:0;color:#134479;background:linear-gradient(135deg,#fff8eb,#b3d3e9);font-size:clamp(17px,5vw,34px);font-weight:900}
+#pk .pk-cover .pk-shirt {font-size:clamp(42px,14vw,88px)}
+#pk .pk-side .pk-shirt {font-size:18px}
+#pk .pk-pick strong,#pk .pk-badge,#pk .pk-tools span {overflow-wrap:anywhere}
+#pk .pk-tools,#pk .pk-bottom {flex-wrap:wrap}
+#pk[data-screen=home] .pk-tools {gap:4px 16px}
+#pk[data-screen=build] .pk-controls {padding:0}
+#pk[data-screen=build] .pk-controls .pk-dir {height:65px}
+#pk .pk-primary,#pk .pk-outline {overflow-wrap:anywhere}
+@media(max-width:445px){
+  #pk[data-screen=home] :is(.pk-bottom,.pk-tools){gap:2px;justify-content:space-around}
+  #pk[data-screen=home] :is(.pk-bottom,.pk-tools) button {font-size:12px;gap:2px;padding:3px}
+  .cup-header .cup-actions{gap:5px}
+  .cup-header .cup-actions button{font-size:clamp(12px,3.6vw,14px);padding:7px 2px;white-space:nowrap}
+}

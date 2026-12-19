@@ -98,22 +98,19 @@ function setupWorkspaceShell() {
   panel.querySelectorAll(':scope > .control-row, :scope > .control-section').forEach(row => {
     if (!coreRows.includes(row) && row !== editRow && !row.classList.contains('sync-row')) advanced.lastElementChild.appendChild(row);
   });
-  const roster = document.createElement('details');
-  roster.className = 'control-section roster-section';
-  roster.innerHTML = '<summary>完整名单与照片</summary><input type="search" class="ctrl-input roster-search" id="roster-search" aria-label="按姓名或号码搜索名单" placeholder="搜索姓名或号码"><div id="workspace-roster" class="roster-list"></div><button type="button" class="ctrl-btn" id="manage-roster-photos">管理球员照片</button><p class="help">队员可向领队索取个人换照链接，自行上传主场照和客场照。</p>';
+  // One roster for browsing and editing. Opening it never grants edit access.
+  const roster = document.getElementById('photo-manager').closest('details');
+  roster.classList.add('roster-section');
+  roster.querySelector('summary').textContent = '球员管理与照片';
+  const photoHelp = document.createElement('p');
+  photoHelp.className = 'help';
+  photoHelp.textContent = '队员可向领队索取个人换照链接，自行上传主场照和客场照。';
+  roster.appendChild(photoHelp);
   panel.insertBefore(roster, advanced);
   setupMemberPhotoUI(roster);
-  document.getElementById('roster-search').addEventListener('input', renderWorkspaceSummary);
   const help = panel.querySelector(':scope > .help');
   if (help && help.id !== 'draft-notice') advanced.lastElementChild.appendChild(help);
   panel.querySelectorAll(':scope > .help:not(#draft-notice)').forEach(item => advanced.lastElementChild.appendChild(item));
-  document.getElementById('manage-roster-photos').addEventListener('click', () => {
-    setMobileWorkspaceView('controls');
-    advanced.open = true;
-    const manager = document.getElementById('photo-manager').closest('details');
-    manager.open = true;
-    (canEdit() ? manager : editRow).scrollIntoView({behavior:'smooth',block:'center'});
-  });
   const reload = document.createElement('button');
   reload.type = 'button'; reload.className = 'ctrl-btn'; reload.textContent = '重新载入云端';
   reload.hidden = !isCloudBaseSyncHost();
@@ -164,30 +161,20 @@ function renderWorkspaceSummary() {
   document.getElementById('workspace-team-meta').textContent = `队长 ${captains} · ${MANAGER_DATA.role} ${MANAGER_DATA.name}`;
   document.getElementById('workspace-roster-note').textContent = `蓝卡 ${away}/${roster.length} · 红卡 ${home}/${roster.length}`;
   renderCupDeck();
-  const list = document.getElementById('workspace-roster');
-  if (!list) return;
-  list.replaceChildren();
-  const query = (document.getElementById('roster-search')?.value || '').trim().toLowerCase();
-  roster.filter(player => `${player.name} ${player.num}`.toLowerCase().includes(query)).sort((a,b)=>Number(a.num)-Number(b.num)).forEach(player => {
-    const row = document.createElement('div'); row.className = 'roster-person';
-    row.dataset.injured = String(player.status === 'injured');
-    const number = document.createElement('strong'); number.textContent = `#${player.num}`;
-    const name = document.createElement('span'); name.textContent = player.name + (player.captain ? ' C' : '');
-    const status = document.createElement('small'); status.className = player.status === 'injured' ? 'status-pill' : '';
-    const kits = [player.avatarAway && '蓝', (player.avatar || player.avatarHome) && '红'].filter(Boolean);
-    const health = { injured: '受伤', suspended: '停赛', red: '红牌', yellow: '黄牌' }[player.status];
-    status.textContent = [health, kits.length ? kits.join(' / ') + '卡' : '待补照片'].filter(Boolean).join(' · ');
-    row.append(number,name,status); list.append(row);
-  });
-  if (!list.children.length) { const empty = document.createElement('p'); empty.className = 'help'; empty.textContent = '没有匹配的队员，请换一个姓名或号码。'; list.appendChild(empty); }
 }
 
 // The archive is bundled separately from every editable squad and vote list.
-function archivePortraits(person) {
-  const photos = person.photos || (person.avatar
-    ? [{ src: person.avatar, label: '校园旧照' }]
-    : [{ src: person.avatarHome, label: '主场旧卡' }, { src: person.avatarAway, label: '客场旧卡' }]);
-  return photos.filter(p => /^assets\/(?:alumni|legends|players|cup26)\/[^/\\?#]+\.(?:png|jpe?g|webp)$/i.test(p.src || ''));
+function archivePortraits(person, includeCards = false) {
+  const valid = p => /^assets\/(?:alumni|legends|players|cup26)\/[^/\\?#]+\.(?:png|jpe?g|webp)$/i.test(p?.src || '');
+  const originals = (person.photos || [{ src: person.avatar, label: '校园旧照' }]).filter(valid);
+  // Keep original photo indexes and the compact homepage layout. Extra cards
+  // belong in the full archive dialog, after all of the original photos.
+  if (originals.length && !includeCards) return originals;
+  const cards = [
+    { src: person.avatarHome, label: originals.length ? '主场纪念卡' : '主场旧卡' },
+    { src: person.avatarAway, label: originals.length ? '客场纪念卡' : '客场旧卡' }
+  ].filter(valid);
+  return [...originals, ...cards.filter(card => !originals.some(photo => photo.src === card.src))];
 }
 
 function archiveStatus(person) {

@@ -10,17 +10,18 @@ const master = require('../data/players.json');
 const all = data => data.starters.concat(data.bench);
 const seed = team => competition.buildPlayerData(team, master);
 
-test('the new edition contains 33 distinct away cards, 23 home cards and four separate posters', () => {
+test('the new edition contains 33 distinct away cards, 33 home cards and four separate posters', () => {
   const players = ['wings-8','zhiyin-8'].flatMap(team => all(seed(team)));
   assert.equal(new Set(players.map(p => p.avatarAway)).size, 33);
-  assert.deepEqual(players.filter(p => !p.avatarHome).map(p => p.num).sort((a,b) => a-b), [11,14,17,29,33,35,41,82,83,86]);
+  assert.equal(new Set(players.map(p => p.avatarHome)).size, 33);
+  assert.deepEqual(players.filter(p => p.avatarHome && p.avatarHome.includes('/cup26/red-')).map(p => p.num).sort((a,b) => a-b), [11,14,17,29,33,35,41,82,83,86]);
   for (const player of players.filter(p => p.avatarAway.includes('/cup26/'))) {
     assert.equal(player.avatarAway, `assets/cup26/blue-${player.num}.webp`);
   }
   assert.equal(master.cupFinal.posters.length, 4);
   assert.equal(new Set(master.cupFinal.posters.map(p => p.src)).size, 4);
   for (const file of [master.cupFinal.coach, ...master.cupFinal.posters.map(p => p.src),
-    ...players.map(p => p.avatarAway).filter(name => name.endsWith('.webp'))]) {
+    ...players.flatMap(p => [p.avatarHome, p.avatarAway]).filter(name => name.endsWith('.webp'))]) {
     const actual = fs.readFileSync(path.resolve(__dirname, '..', file));
     assert.equal(actual.toString('ascii',8,12),'WEBP');
     assert.equal(actual.readUInt32LE(4) + 8, actual.length);

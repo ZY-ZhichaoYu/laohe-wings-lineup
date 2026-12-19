@@ -6,7 +6,10 @@
   const mix=(a,b,t)=>a+(b-a)*t, smooth=t=>clamp(t)**2*(3-2*clamp(t));
   const colors=['#3bdeff','#ffb562'];
   function ellipse(g,x,y,rx,ry,c) {
-    g.beginPath();g.ellipse(x,y,rx,ry,0,0,PI*2);g.fillStyle=c;g.fill();
+    g.beginPath();
+    if(g.ellipse)g.ellipse(x,y,rx,ry,0,0,PI*2);
+    else {g.save();g.translate(x,y);g.scale(rx,ry);g.arc(0,0,1,0,PI*2);g.restore();}
+    g.fillStyle=c;g.fill();
   }
   function stroke(g,pts,c,w=1) {
     g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
@@ -30,8 +33,8 @@
     g.font=bold+' '+size+'px "Segoe UI","Microsoft YaHei",sans-serif';
     g.textAlign='center';g.fillStyle=color;g.fillText(label,x,y);
   }
-  function stadium() {
-    const layer=document.createElement('canvas');
+  function stadium(layer,club) {
+    if(!layer)layer=document.createElement('canvas');
     layer.width=W;layer.height=H;
     const g=layer.getContext('2d');
     let seed=8608;
@@ -81,7 +84,7 @@
     }
     g.fillStyle='#0b2744';g.fillRect(0,245,W,29);
     g.fillStyle='#4bdfed';g.fillRect(0,245,W,2);
-    for(let i=0;i<6;i++)type(g,i%2?'★  STAR CUP  ★':'老 和 山 足 球',80+i*160,265,15,i%2?'#ffe2a6':'#a4dffb');
+    for(let i=0;i<6;i++)type(g,i%2?(club?'★  MATCHDAY  ★':'★  STAR CUP  ★'):(club?Array.from(club).slice(0,9).join(''):'老 和 山 足 球'),80+i*160,265,15,i%2?'#ffe2a6':'#a4dffb');
     g.fillStyle=fade(g,274,266,'#349476','#177455','#08533d','#083f35');g.fillRect(0,274,W,266);
     for(let n=-4;n<5;n+=2)poly(g,[[480+n*90,274],[480+(n+1)*90,274],[480+(n+1)*260,H],[480+n*260,H]],'#bcffb715');
     for(let i=0;i<3600;i++) {
@@ -216,20 +219,36 @@
     }
   }
   class Pitch {
-    static backdrop() { return stadium(); }
-    constructor(canvas) {
+    static backdrop(club,layer) { return stadium(layer,club); }
+    constructor(canvas,options={}) {
       this.canvas=canvas;
       canvas.width=W;canvas.height=H;
-      this.ctx=canvas.getContext('2d',{alpha:false});
-      this.layer=stadium();
-      this.reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.ctx=canvas.getContext('2d');
+      this.layer=options.layer || stadium(null,options.club);
+      this.platform=options.platform || window;
+      this.clock=options.clock || (()=>performance.now());
+      this.reduced=options.reduced || !!(this.platform.matchMedia && this.platform.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      this.active=options.active || (()=>this.canvas.isConnected!==false);
+      this.onError=options.onError;
       this.frame=0;
     }
-    stop() { cancelAnimationFrame(this.frame); this.frame=0; }
+    stop() {
+      if(this.frame && this.platform.cancelAnimationFrame)this.platform.cancelAnimationFrame(this.frame);
+      this.frame=0;
+      this.generation=(this.generation||0)+1;
+    }
+    schedule(frame) {
+      const generation=this.generation;
+      this.frame=this.platform.requestAnimationFrame(()=>{
+        if(generation!==this.generation || !this.active())return;
+        try { frame(this.clock()); }
+        catch(error) { if(this.onError)this.onError(error); else throw error; }
+      });
+    }
     render(keeper,side,move,time,targets,flash) {
       const g=this.ctx;
       const goal=move && move.shot!==move.dive;
-      const miss=move?.dive==null;
+      const miss=!move || move.dive==null;
       const sign=miss ? 0 : move.dive-1;
       const target=move ? move.shot-1 : 0;
       const travel=clamp(time/.52), react=smooth((time-.065)/.455);
@@ -290,23 +309,23 @@
           this.render(keeper,side,null,now,targets,flash);
           last=now;
         }
-        if(!this.reduced && this.canvas.isConnected)this.frame=requestAnimationFrame(frame);
+        if(!this.reduced && this.active())this.schedule(frame);
       };
       frame(0);
     }
     play(keeper,side,move,onHit,done) {
       this.stop();
-      let hit=false, start=performance.now();
+      let hit=false, start=this.clock();
       const frame=now=>{
-        if(!this.canvas.isConnected)return;
-        const time=this.reduced?1.22:(now-start)/1000;
+        const time=this.reduced?1.22:Math.max(0,now-start)/1000;
         this.render(keeper,side,move,time);
         if(time>=.52&&!hit){hit=true;onHit();}
-        if(time<1.19)this.frame=requestAnimationFrame(frame);
+        if(time<1.19)this.schedule(frame);
         else {this.frame=0;done();}
       };
-      this.frame=requestAnimationFrame(frame);
+      this.schedule(frame);
     }
   }
-  window.LaohePitch=Pitch;
+  if(typeof module==='object' && module.exports)module.exports=Pitch;
+  else window.LaohePitch=Pitch;
 })();

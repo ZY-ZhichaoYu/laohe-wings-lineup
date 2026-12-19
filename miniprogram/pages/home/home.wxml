@@ -31,8 +31,9 @@
       <button class="minor" bindtap="board">看看大家怎么说 →</button>
     </view>
     <view class="row">
-      <button class="grow primary" data-page="draw" bindtap="open">抽一张球星卡</button>
-      <button class="grow line" data-page="memory" bindtap="open">球队记忆 · 6 人</button>
+      <button class="grow primary" data-page="cards" bindtap="open">红蓝图鉴</button>
+      <button class="grow line" data-page="draw" bindtap="open">抽球星卡</button>
+      <button class="grow line" data-page="memory" bindtap="open">球队记忆</button>
     </view>
     <view class="paper">
       <view class="split"><view class="heading">替补席</view><view class="note">{{squad.bench.length}} 人</view></view>
@@ -48,11 +49,14 @@
   <view class="sheet-mask" wx:if="{{picked}}" bindtap="dismiss">
     <view class="sheet stack" catchtap="stop">
       <view class="split"><text class="strong">{{picked.num}} 号　{{picked.name}}</text><button class="minor" bindtap="dismiss">关闭</button></view>
-      <view class="player-photo card">
-        <image wx:if="{{picked.cover}}" webp mode="aspectFit" src="{{picked.cover}}" binderror="imageError"></image>
+      <view class="player-photo card" bindtap="preview">
+        <image wx:if="{{red?picked.home:picked.cover}}" webp mode="aspectFit" src="{{red?picked.home:picked.cover}}" binderror="imageError"></image>
         <text wx:else>{{picked.num}}</text>
       </view>
-      <view class="center note">{{squad.title}}　{{picked.role}}　{{picked.pos}}</view>
+      <view class="split">
+        <text class="note">{{picked.jersey?'背号纪念卡':squad.title}}　{{picked.role || picked.pos}}</text>
+        <button class="minor" wx:if="{{picked.home && picked.cover}}" bindtap="flip">{{red?'看蓝卡':'看红卡'}} ⇄</button>
+      </view>
       <view class="row">
         <button class="line grow" bindtap="board">去看台</button>
         <button wx:if="{{picked.canDuel}}" class="primary grow" bindtap="toDuel">让他罚点球</button>

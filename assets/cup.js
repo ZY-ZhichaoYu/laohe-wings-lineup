@@ -10,7 +10,7 @@ function cupShuffle(values, random = Math.random) {
 }
 
 function cupQuestions(players, random = Math.random) {
-  const pool = [...new Map(players.filter(p => p.src && p.name).map(p => [p.name, p])).values()];
+  const pool = [...new Map(players.filter(p => p.src && p.name && !p.jerseyCard).map(p => [p.name, p])).values()];
   if (pool.length < 4) return [];
   return cupShuffle(pool, random).slice(0, 5).map(answer => {
     const others = cupShuffle(pool.filter(p => p !== answer), random).slice(0, 3);
@@ -21,6 +21,8 @@ function cupQuestions(players, random = Math.random) {
 function cupPublicLink(href, team, view, card) {
   // Never forward a photo invitation, private fragment or other query string.
   const url = new URL(href);
+  url.username = '';
+  url.password = '';
   url.hash = '';
   url.search = '';
   url.searchParams.set('team', team);
@@ -30,9 +32,70 @@ function cupPublicLink(href, team, view, card) {
 }
 
 function cupMembers() {
+  const jerseys = cupJerseySources(window.LAOHE_PLAYER_DATA);
   return [...SQUAD_DATA.starters, ...SQUAD_DATA.bench].map((player, index) => ({
-    ...player, starter: index < PLAYER_COUNT, src: resolveImageSource(player.avatarAway)
+    ...player, starter: index < PLAYER_COUNT, src: resolveImageSource(player.avatarAway),
+    jerseyCard: jerseys.has(player.avatarAway)
   })).sort((a, b) => Number(a.num) - Number(b.num));
+}
+
+function cupJerseySources(master) {
+  // A custom photo replacing a shirt card is still a photo. Some historical
+  // snapshots lack the flag, so compare against the marked source files.
+  return new Set([...master.starters, ...master.bench, ...master.legends]
+    .filter(p => p.jerseyCard).flatMap(p => [p.avatarHome, p.avatarAway]).filter(Boolean));
+}
+
+function cupCatalogue(competition, master, activeTeam, active) {
+  const cards = [];
+  const jerseys = cupJerseySources(master);
+  function add(person, team, kind, starter = false) {
+    if (!person?.name) return;
+    const scope = kind === 'memory' ? 'memory' : team === 'legacy-11' ? 'legacy' : 'current';
+    const num = String(person.num ?? '');
+    const home = person.avatarHome || (scope === 'memory' ? '' : person.avatar) || '';
+    const away = person.avatarAway || '';
+    cards.push({
+      // The same person can wear two numbers or have separate staff and player cards.
+      key: [kind, num, competition.playerId(person.name).replace(/^player-/, '')].join('-'),
+      id: person.id, kind, scope, team, name: person.name, num, starter,
+      caption: { player: starter ? '首发' : '替补', legend: '绝版人物', coach: '教练', manager: '领队',
+        memory: person.status === 'exchange' ? '交流中' : '毕业队员' }[kind],
+      captain: person.captain, role: person.role || person.pos, status: person.status,
+      home, away, jersey: { home: jerseys.has(home), away: jerseys.has(away) }
+    });
+  }
+  const current = activeTeam === 'zhiyin-8' ? ['zhiyin-8', 'wings-8'] : ['wings-8', 'zhiyin-8'];
+  for (const team of [...current, 'legacy-11']) {
+    // Never load another team's draft into this workspace.
+    const squad = team === activeTeam ? active : competition.buildPlayerData(team, master);
+    const people = [...squad.starters, ...squad.bench].sort((a, b) => Number(a.num) - Number(b.num));
+    for (const person of people) add(person, team, 'player', squad.starters.includes(person));
+    if (team === 'legacy-11') {
+      for (const legend of squad.legends) add(legend, team, 'legend');
+      add(squad.coach, team, 'coach');
+      add(squad.manager, team, 'manager');
+    }
+  }
+  for (const person of master.alumni) add(person, 'legacy-11', 'memory');
+  return cards;
+}
+
+function cupLinkedCard(cards, team, key) {
+  if (!key) return null;
+  // Original links used only a shirt number. Never match a different team's
+  // card or fall back to a different person when the identity doesn't match.
+  const matches = cards.filter(p => p.team === team && (p.key === key ||
+    (/^\d+$/.test(key) && p.kind === 'player' && p.num === key)));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function cupSearch(cards, query) {
+  const clean = text => String(text).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  const term = clean(query);
+  if (!term) return cards;
+  if (/^#\d+号?$|^\d+号$/.test(term)) return cards.filter(p => p.num === term.replace(/^#|号$/g, ''));
+  return cards.filter(p => clean(p.name + p.num).includes(term) || clean(p.num + p.name).includes(term));
 }
 
 function appendCupInfo(grid) {
@@ -78,10 +141,18 @@ function setupCup() {
   const body = document.getElementById('cup-body');
   const posters = window.LAOHE_PLAYER_DATA.cupFinal.posters;
   const bestKey = `laohe-cup-2026-quiz-${ACTIVE_PROFILE.id}`;
-  const link = (view, card, team = ACTIVE_PROFILE.id) => cupPublicLink(location.href, team, view, card);
+  const base = location.protocol === 'file:' ? 'https://zy-zhichaoyu.github.io/laohe-wings-lineup/' : location.href;
+  const link = (view, card, team = ACTIVE_PROFILE.id) => cupPublicLink(base, team, view, card);
   let step = null;
   let query = '';
   let scroll = 0;
+  let scope = PLAYER_COUNT === 11 ? 'legacy' : 'current';
+  let color = 'away';
+  const scopes = { current: '本届', legacy: '历史阵容', memory: '球队记忆' };
+  const colors = { away: '客场蓝', home: '主场红' };
+  const catalogue = () => cupCatalogue(LaoheCompetition, window.LAOHE_PLAYER_DATA, ACTIVE_PROFILE.id, {
+    ...SQUAD_DATA, legends: LEGENDS_DATA, coach: COACH_DATA, manager: MANAGER_DATA
+  });
   let swipe;
 
   function show(view, heading, markup) {
@@ -147,7 +218,16 @@ function setupCup() {
         }
       };
       prepare();
-    } else a.href = src;
+    } else {
+      a.href = src;
+      // Chromium can ignore download for a file opened from disk. Keep the
+      // lineup tab intact when the original image opens in that case.
+      if (location.protocol === 'file:') {
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = '原图另存';
+      }
+    }
     return a;
   }
   function fullImage(src, alt) {
@@ -163,82 +243,194 @@ function setupCup() {
     return img;
   }
 
-  function album(restore = false) {
-    const players = cupMembers();
-    const other = ACTIVE_PROFILE.id === 'wings-8' ? 'zhiyin-8' : 'wings-8';
-    if (!restore) { query = ''; scroll = 0; }
+  function saveCard(src, file, image) {
+    if (/^assets\/.+\.(webp|jpe?g|png)$/i.test(src)) {
+      return download(src, file + '.' + src.split('.').pop(), image);
+    }
+    // The download attribute alone is ignored for cross-origin cloud URLs.
+    // Reuse the poster's image loader and save its bytes, never the signed URL.
+    const save = button('保存图片', async () => {
+      save.disabled = true;
+      save.textContent = '正在准备图片';
+      try {
+        const data = await getExportSafeImageSource(image.currentSrc || image.src || src);
+        const type = /^data:image\/(webp|png|jpe?g|gif);/i.exec(data)?.[1];
+        if (!type) throw new Error('无法下载此图片');
+        const a = document.createElement('a');
+        a.href = data;
+        a.download = file + '.' + type.replace('jpeg', 'jpg');
+        a.click();
+        save.textContent = '保存图片';
+      } catch {
+        save.textContent = '重试保存或长按图片';
+      } finally {
+        save.disabled = false;
+      }
+    }, 'cup-primary');
+    return save;
+  }
+
+  function waitForCardImage(value, placeholder, ready) {
+    // resolveImageSource already started the refresh. Don't request a second
+    // signed URL or redraw an unrelated card if the user has swiped away.
+    const fileID = parseCloudImageReference(value)?.fileID;
+    const pending = pendingCloudImageRefreshes.get(fileID);
+    if (!pending) { placeholder.textContent = '图片暂不可用'; return; }
+    pending.then(() => {
+      if (!placeholder.isConnected) return;
+      const cached = cloudImageUrlCache.get(fileID);
+      if (isCloudImageUrlFresh(cached)) ready(cached.url);
+      else placeholder.textContent = '图片暂不可用';
+    });
+  }
+
+  function album(restore = false, returnKey = '') {
+    if (!restore) {
+      query = '';
+      scroll = 0;
+      scope = PLAYER_COUNT === 11 ? 'legacy' : 'current';
+      color = 'away';
+    }
+    const cards = catalogue();
     show('album', '球员图鉴', `
-      <div class="cup-filter">
-        <strong>${ACTIVE_PROFILE.name} · ${players.length} 人</strong>
-        <a href="${escapeAttr(link('album', null, other))}">看${LaoheCompetition.profiles[other].name}</a>
+      <div class="cup-browser">
+        <div class="cup-scopes" role="group" aria-label="选择名单"></div>
+        <div class="cup-search-row">
+          <input class="cup-search" type="search" placeholder="搜姓名或号码" aria-label="搜索球员姓名或号码">
+          <div class="cup-colors" role="group" aria-label="选择球衣"></div>
+        </div>
+        <div class="cup-filter"><span role="status"></span></div>
       </div>
-      <input class="cup-search" type="search" placeholder="输入姓名或球衣号码" aria-label="搜索蓝卡">
       <div class="cup-grid"></div>`);
     const grid = body.querySelector('.cup-grid');
     const search = body.querySelector('.cup-search');
+    const tabs = body.querySelector('.cup-scopes');
+    const kits = body.querySelector('.cup-colors');
+    for (const [key, label] of Object.entries(scopes)) {
+      const tab = button(label, () => { scope = key; filter(); });
+      tab.dataset.scope = key;
+      tab.append(document.createElement('span'));
+      tabs.append(tab);
+    }
+    for (const [key, label] of Object.entries(colors)) {
+      const tab = button(label, () => { color = key; filter(); });
+      tab.dataset.color = key;
+      kits.append(tab);
+    }
+    body.querySelector('.cup-filter').append(button('经典猜队友', startQuiz, 'cup-classic'));
     function filter() {
       query = search.value;
+      const matches = cupSearch(cards, query);
+      const players = matches.filter(p => p.scope === scope);
+      for (const tab of tabs.children) {
+        const key = tab.dataset.scope;
+        tab.setAttribute('aria-pressed', String(key === scope));
+        tab.querySelector('span').textContent = matches.filter(p => p.scope === key).length;
+      }
+      for (const tab of kits.children) tab.setAttribute('aria-pressed', String(tab.dataset.color === color));
+      body.querySelector('.cup-filter span').textContent = `${players.filter(p => p[color]).length} / ${players.length} 张${colors[color]}卡`;
+      body.scrollTop = 0;
+      grid.dataset.color = color;
       grid.replaceChildren();
-      const term = query.trim().replace(/^#/, '');
-      for (const p of players) {
-        if (!p.name.includes(term) && !String(p.num).includes(term)) continue;
+      players.forEach((p, index) => {
         const item = button('', () => {
           scroll = body.scrollTop;
-          detail(p.id);
+          detail(players, index, color);
         }, 'cup-tile');
-        item.innerHTML = (p.src ? renderImageTag('cup-thumb', p.src) : '<span class="cup-empty">待补蓝卡</span>') +
-          `<span><b>${escapeHtml(p.num)}</b> ${escapeHtml(p.name)}${p.captain ? '<em>队长</em>' : ''}</span>`;
+        item.dataset.card = p.key;
+        const info = p.scope === 'current' ? LaoheCompetition.profiles[p.team].name : p.caption;
+        const src = resolveImageSource(p[color]);
+        const label = [info, p.jersey[color] ? '球衣卡' : p.captain ? '队长' : ''].filter(Boolean).join(' · ');
+        item.innerHTML = (src ? renderImageTag('cup-thumb', src) :
+          `<span class="cup-empty">${p[color] ? '载入中' : colors[color] + '待补'}</span>`) +
+          `<span><b>${escapeHtml(p.num)}</b>${escapeHtml(p.name)}</span><small>${escapeHtml(label)}</small>`;
         grid.appendChild(item);
+        if (!src && p[color]) {
+          const placeholder = item.querySelector('.cup-empty');
+          waitForCardImage(p[color], placeholder, url => { placeholder.outerHTML = renderImageTag('cup-thumb', url); });
+        }
+      });
+      if (!players.length) {
+        const empty = document.createElement('div');
+        empty.className = 'cup-no-match';
+        empty.textContent = matches.length ? '这份名单没有匹配项，试试其他分类。' : '没有找到这名球员。';
+        empty.append(button('清空搜索', () => { search.value = ''; filter(); search.focus(); }));
+        grid.append(empty);
       }
-      if (!grid.children.length) grid.textContent = '未找到队员，试试姓名或号码。';
     }
     search.value = query;
     search.addEventListener('input', filter);
     filter();
     body.scrollTop = scroll;
+    if (returnKey) [...grid.children].find(item => item.dataset.card === returnKey)?.focus({ preventScroll: true });
   }
 
-  function detail(id, kit = 'away') {
-    const players = cupMembers();
-    const index = players.findIndex(p => p.id === id);
+  function openCard(player, kit = 'away') {
+    if (!player) { album(); return; }
+    query = '';
+    scroll = 0;
+    scope = player.scope;
+    const players = catalogue().filter(p => p.scope === scope);
+    const index = players.findIndex(p => p.team === player.team && p.key === player.key);
     if (index < 0) { album(); return; }
+    detail(players, index, kit);
+  }
+
+  function detail(players, index, kit) {
     const p = players[index];
-    const home = resolveImageSource(p.avatarHome || p.avatar);
-    const src = kit === 'away' ? p.src : home;
-    const position = p.starter ? ['首发', p.role || p.pos].filter(Boolean).join(' · ') : '替补';
+    color = kit;
+    const src = resolveImageSource(p[kit]);
     const status = { injured: '受伤', suspended: '停赛', red: '红牌', yellow: '黄牌' }[p.status];
-    show('card', `${ACTIVE_PROFILE.name} · ${index + 1} / ${players.length}`, `
-      <div class="cup-detail">
+    const position = p.kind === 'player' && p.starter ? p.role : '';
+    const label = p.scope === 'current' ? LaoheCompetition.profiles[p.team].name : scopes[p.scope];
+    const info = [p.captain && '队长', p.caption, position, status, p.jersey[kit] && '球衣背号卡'].filter(Boolean);
+    show('card', `${label} · ${index + 1} / ${players.length}`, `
+      <div class="cup-detail" data-color="${kit}">
         <div class="cup-picture"></div>
         <div class="cup-caption">
           <div class="cup-profile"><b>${escapeHtml(p.num)}</b><h3>${escapeHtml(p.name)}</h3></div>
-          <p>${escapeHtml([p.captain && '队长', position, status].filter(Boolean).join(' · '))}</p>
+          <p>${escapeHtml(info.join(' · '))}</p>
           <div class="cup-buttons"></div>
           <div class="cup-links"></div>
         </div>
       </div><div class="cup-steps"></div>`);
     const picture = body.querySelector('.cup-picture');
-    if (src) picture.append(fullImage(src, p.name + (kit === 'away' ? '的蓝卡' : '的红卡')));
-    else picture.textContent = kit === 'away' ? '蓝卡待补' : '红卡待补';
+    const cardLabel = colors[kit] + (p.jersey[kit] ? '球衣背号卡' : '卡');
     const kits = body.querySelector('.cup-buttons');
-    for (const [key, label, image] of [['away','客场蓝',p.src], ['home','主场红',home]]) {
-      const btn = button(label + (image ? '' : ' · 待补'), () => detail(id, key));
+    for (const [key, kitLabel] of Object.entries(colors)) {
+      const btn = button(kitLabel + (p[key] ? '' : ' · 待补'), () => detail(players, index, key));
+      btn.dataset.color = key;
       btn.setAttribute('aria-pressed', String(kit === key));
-      btn.disabled = !image;
+      btn.disabled = !p[key];
       kits.append(btn);
     }
     const actions = body.querySelector('.cup-links');
-    if (src && /^assets\/.+\.(?:webp|jpe?g|png)$/i.test(src)) {
-      actions.append(download(src, `${p.num}-${p.name}-${kit === 'away' ? '蓝卡' : '红卡'}.${src.split('.').pop()}`, picture.firstElementChild));
+    actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.key, p.team)));
+    function display(url) {
+      const image = fullImage(url, p.name + '的' + cardLabel);
+      picture.replaceChildren(image);
+      const name = safeFileName(`${label}-${p.num}-${p.name}-${p.caption}-${cardLabel}`);
+      actions.prepend(saveCard(url, name, image));
     }
-    actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.num)));
-    const previous = ALUMNI_DATA.find(person => person.successor?.team === ACTIVE_PROFILE.id &&
+    if (src) display(src);
+    else if (p[kit]) {
+      picture.textContent = '图片载入中';
+      waitForCardImage(p[kit], picture, display);
+    } else picture.textContent = cardLabel + '待补';
+    const previous = ALUMNI_DATA.find(person => person.successor?.team === p.team &&
       person.successor.id === p.id && Number(person.num) === Number(p.num));
+    const back = () => album(true, p.key);
     if (previous) body.querySelector('.cup-caption').append(button(
-      '看老 ' + previous.num + ' 号 · ' + previous.name, () => memory(previous.id), 'cup-relay'));
-    step = delta => detail(players[(index + delta + players.length) % players.length].id, kit);
+      '看老 ' + previous.num + ' 号 · ' + previous.name, () => memory(previous.id, 0, back), 'cup-relay'));
+    if (p.kind === 'memory') body.querySelector('.cup-caption').append(button(
+      '查看原始档案', () => memory(p.id, 0, back), 'cup-relay'));
+    step = delta => detail(players, (index + delta + players.length) % players.length, kit);
     body.querySelector('.cup-steps').append(button('上一张', () => step(-1)),
-      button('返回图鉴', () => album(true)), button('下一张', () => step(1)));
+      button('返回图鉴', back), button('下一张', () => step(1)));
+    if (players.length === 1) {
+      body.querySelector('.cup-steps').firstElementChild.disabled = true;
+      body.querySelector('.cup-steps').lastElementChild.disabled = true;
+    }
   }
 
   function archiveIndex() {
@@ -251,15 +443,15 @@ function setupCup() {
   function currentCard(person) {
     const player = archiveSuccessor(person);
     if (!player) { archiveIndex(); return; }
-    if (person.successor.team === ACTIVE_PROFILE.id) detail(player.id);
+    if (person.successor.team === ACTIVE_PROFILE.id) openCard(catalogue().find(p => p.team === ACTIVE_PROFILE.id && p.id === player.id));
     else location.assign(link('member', player.id, person.successor.team));
   }
 
-  function memory(id, photo = 0) {
+  function memory(id, photo = 0, back = null) {
     const index = ALUMNI_DATA.findIndex(p => p.id === id);
     if (index < 0) { archiveIndex(); return; }
     const person = ALUMNI_DATA[index];
-    const photos = archivePortraits(person);
+    const photos = archivePortraits(person, true);
     if (!photos.length) { archiveIndex(); return; }
     if (!Number.isInteger(photo) || !photos[photo]) photo = 0;
     const { src, label } = photos[photo];
@@ -281,7 +473,7 @@ function setupCup() {
     const buttons = body.querySelector('.cup-buttons');
     if (photos.length === 1) buttons.hidden = true;
     else photos.forEach((item, i) => {
-      const b = button(item.label, () => memory(id, i));
+      const b = button(item.label, () => memory(id, i, back));
       b.setAttribute('aria-pressed', String(i === photo));
       buttons.append(b);
     });
@@ -292,9 +484,9 @@ function setupCup() {
       copyButton('复制档案链接', shared.href));
     if (successor) body.querySelector('.cup-caption').append(button(
       '看本届 ' + person.num + ' 号 · ' + successor.name, () => currentCard(person), 'cup-relay'));
-    step = delta => memory(ALUMNI_DATA[(index + delta + ALUMNI_DATA.length) % ALUMNI_DATA.length].id);
+    step = delta => memory(ALUMNI_DATA[(index + delta + ALUMNI_DATA.length) % ALUMNI_DATA.length].id, 0, back);
     body.querySelector('.cup-steps').append(button('上一位', () => step(-1)),
-      button('回到相册', archiveIndex), button('下一位', () => step(1)));
+      button(back ? '返回图鉴' : '回到相册', back || archiveIndex), button('下一位', () => step(1)));
   }
 
   document.getElementById('alumni-grid').addEventListener('click', event => {
@@ -394,7 +586,8 @@ function setupCup() {
 
   const actions = { poster: () => posterView(), quiz: startQuiz, album: () => album() };
   for (const btn of document.querySelectorAll('[data-cup]')) {
-    btn.hidden = PLAYER_COUNT !== 8 && btn.dataset.cup !== 'poster';
+    if (!Object.hasOwn(actions, btn.dataset.cup)) continue;
+    btn.hidden = false;
     btn.addEventListener('click', actions[btn.dataset.cup]);
   }
   document.getElementById('cup-close').addEventListener('click', () => dialog.close());
@@ -440,9 +633,7 @@ function setupCup() {
       e.preventDefault();
     }
     const player = card.matches('.player-card') ? SQUAD_DATA.starters[card.dataset.starterIndex] : SQUAD_DATA.bench[card.dataset.benchIndex];
-    query = '';
-    scroll = 0;
-    detail(player.id, currentKit);
+    openCard(catalogue().find(p => p.team === ACTIVE_PROFILE.id && p.id === player.id), currentKit);
   }
   poster.addEventListener('click', showFromPitch);
   poster.addEventListener('keydown', showFromPitch);
@@ -456,16 +647,16 @@ function setupCup() {
     } else if (view === 'poster') {
       const index = Number(card) - 1;
       posterView(Number.isInteger(index) && posters[index] ? index : 2);
-    } else if (PLAYER_COUNT === 8) {
+    } else {
       if (view === 'album' || view === 'quiz') actions[view]();
-      if (view === 'member') detail(card);
+      if (view === 'member') openCard(catalogue().find(p => p.team === ACTIVE_PROFILE.id && p.id === card));
       if (view === 'blue' || view === 'red') {
-        const player = cupMembers().find(p => String(p.num) === card);
-        if (player) detail(player.id, view === 'blue' ? 'away' : 'home');
-        else album();
+        openCard(cupLinkedCard(catalogue(), ACTIVE_PROFILE.id, card), view === 'blue' ? 'away' : 'home');
       }
     }
   };
 }
 let openRequestedCupView;
-if (typeof module === 'object' && module.exports) module.exports = { cupShuffle, cupQuestions, cupPublicLink };
+if (typeof module === 'object' && module.exports) {
+  module.exports = { cupShuffle, cupQuestions, cupPublicLink, cupCatalogue, cupLinkedCard, cupSearch, cupJerseySources };
+}
