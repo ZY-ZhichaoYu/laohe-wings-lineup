@@ -4,6 +4,7 @@ const ink='#071b33', gold='#f6cf82', paper='#f7fbff', muted='#c2d7e9'
 const modes={solo:'人机对战',duo:'双人同屏',flash:'闪电扑救',drill:'同题挑战'}
 const accents=['#89dcf4','#ffaf94']
 const failed=()=>new Error('无法生成战报')
+const cardPath=src=>typeof src==='string' && /^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(src)
 function clean(text,limit) {
   if(typeof text!=='string' || /(?:\w+:\/\/|data:|#photo-invite=)/i.test(text)) return ''
   const line=Array.from(text.trim().replace(/\s+/g,' '))
@@ -14,7 +15,7 @@ function snapshot(model) {
   if (!Object.keys(modes).includes(mode) || !Array.isArray(pair) || pair.length!==2 ||
       !Array.isArray(score) || score.length!==2 || Array.from(score).some(n=>!Number.isSafeInteger(n)||n<0||n>9999)) throw failed()
   const cards=Array.from(pair,p=>{
-    if (!p || typeof p.cover!=='string' || !/^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(p.cover)) throw failed()
+    if (!p || !cardPath(p.cover)) throw failed()
     const name=clean(p.name,9)
     if (!name || !Number.isInteger(p.num) || p.num<1 || p.num>99) throw failed()
     return {name,num:p.num,src:p.cover,badge:clean(p.badge,20),
@@ -30,6 +31,25 @@ function snapshot(model) {
     subtitle:clean(model.subtitle,38) || (complete ?
       (saves ? cards[0].name+' 扑出 '+score[0]+' 球' : winner<0 ? '平局' : cards[winner].name+' 获胜') : '来比一局'),
     changes:complete && Array.isArray(model.changes) ? model.changes.slice(-10).map(s=>clean(s,40)).filter(Boolean) : []
+  }
+}
+// Information for an arcade card comes only from the completed round. Never
+// print the answer key, wrong guesses, local best, identity or incoming link.
+function arcadeSnapshot(model) {
+  const {mode,score,total,longest,covers,history}=model
+  const memory=mode==='memory'
+  if ((!memory && mode!=='faces') || total!==(memory?6:8) || !Number.isSafeInteger(score) ||
+      (memory ? score<total || score>999999 : score<0 || score>total) ||
+      !Number.isInteger(longest) || longest<0 || longest>(memory?total:score) ||
+      !Array.isArray(covers) || covers.length!==2 || !cardPath(covers[0]) || !cardPath(covers[1])) throw failed()
+  const rate=Math.round(100*(memory?total/score:score/total))
+  const subtitle=memory ? (score===total?'6 步全配对，你也能一步不差吗？':'同样的 6 对卡，你能用更少的步数吗？') :
+    (score===total?'8 题全对，你也能认出所有人吗？':'同样的 8 张卡，你能认出几个？')
+  return {
+    title:memory?'阵容翻牌':'看脸猜队友',scope:history?'历届阵容 · 好友挑战':'本届阵容 · 好友挑战',
+    cards:[{src:covers[0],name:'客场',badge:'蓝卡'},{src:covers[1],name:'主场',badge:'红卡'}],
+    winner:-1,caption:memory?'配齐 6 对':'答对题数',score:memory?score+' 步':score+' / '+total,subtitle,
+    changes:[(memory?'配对率 ':'正确率 ')+rate+'%    ·    最长连'+(memory?'配 ':'对 ')+longest+(memory?' 对':' 题')]
   }
 }
 function rect(g,x,y,w,h,fill) {
@@ -86,7 +106,8 @@ function board(g,m,images,report) {
   g.stroke()
   rect(g,42,report?54:34,7,34,gold)
   label(g,'老和山足球',68,report?71:51,32,380,paper,'left')
-  label(g,m.title===modes[m.mode]?'点球大战':modes[m.mode],918,report?71:51,30,380,gold,'right')
+  const section=m.scope || (m.title===modes[m.mode]?'点球大战':modes[m.mode])
+  label(g,section,918,report?71:51,30,380,gold,'right')
   if(report) rect(g,42,123,876,2,'#396086')
   label(g,m.title,480,report?(m.changes.length?204:247):122,report?78:59,874)
   m.cards.forEach((p,i)=>card(g,images[i],p,i,y,m.winner===i))
@@ -165,7 +186,7 @@ async function exportImage(canvas,width,height) {
 
 async function render(model,format) {
   if(!model || !['report','cover'].includes(format) || typeof wx==='undefined' || !wx.createOffscreenCanvas) throw failed()
-  const m=snapshot(model)
+  const m=model.mode==='memory' || model.mode==='faces' ? arcadeSnapshot(model) : snapshot(model)
   const width=960, height=format==='report'?1280:768
   const canvas=wx.createOffscreenCanvas({type:'2d',width,height})
   const g=canvas && canvas.getContext('2d')

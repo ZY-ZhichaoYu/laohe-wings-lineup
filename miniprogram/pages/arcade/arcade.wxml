@@ -93,7 +93,10 @@
         <view>{{v.game === 'memory' ? '配对率' : '正确率'}} {{v.rate}}% · 最长连中 {{v.longest}} 次</view>
         <view>{{v.target ? '对手 '+v.target+' · ' : ''}}{{v.best ? '本机最佳 '+v.best : '错题重练不记入战绩'}}</view>
       </view>
-      <button wx:if="{{!v.practice}}" class="ar-main" open-type="share">发给朋友挑战同一局 →</button>
+      <view wx:if="{{!v.practice}}" class="ar-send">
+        <button class="ar-main" open-type="share">发给朋友挑战同一局</button>
+        <button class="ar-report" bindtap="report" disabled="{{previewing}}">{{previewing?'生成中…':'看战报图'}}</button>
+      </view>
       <view class="ar-options {{v.practice ? '' : 'ar-rounds'}}">
         <button class="ar-answer" data-act="restart" bindtap="act">{{v.practice ? '重做原题' : '原题再来'}}</button>
         <button wx:if="{{!v.practice}}" class="ar-answer" data-act="relay" bindtap="act">同机换人</button>
