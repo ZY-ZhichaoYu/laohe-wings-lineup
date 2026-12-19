@@ -44,7 +44,7 @@ test('photo reuse matches identities, never a recycled shirt number', () => {
   const roster = [...all(build('wings-8')), ...all(build('zhiyin-8'))];
   for (const name of ['范小睿', '王宇畅']) {
     const player = roster.find(item => item.name === name);
-    assert.equal(player.avatarHome, '');
+    assert.equal(player.avatarHome, 'assets/cup26/red-'+player.num+'.webp');
     assert.equal(player.avatarAway, `assets/cup26/blue-${player.num}.webp`);
   }
   const li = roster.find(player => player.name === '李炳灿');
@@ -59,14 +59,14 @@ test('photo reuse matches identities, never a recycled shirt number', () => {
   }
 });
 
-test('all 33 have blue cards while the 10 missing red cards remain empty', () => {
+test('all 33 have matching home and away cards', () => {
   const wings = all(build('wings-8'));
   const zhiyin = all(build('zhiyin-8'));
-  assert.equal(wings.filter(player => player.avatarHome).length, 10);
-  assert.equal(zhiyin.filter(player => player.avatarHome).length, 13);
+  assert.equal(wings.filter(player => player.avatarHome).length, 15);
+  assert.equal(zhiyin.filter(player => player.avatarHome).length, 18);
   assert.equal(wings.filter(player => player.avatarAway).length, 15);
   assert.equal(zhiyin.filter(player => player.avatarAway).length, 18);
-  assert.equal([...wings, ...zhiyin].filter(player => !player.avatarHome).length, 10);
+  assert.equal([...wings, ...zhiyin].filter(player => !player.avatarHome).length, 0);
   const lai = zhiyin.find(player => player.name === '赖飞扬');
   assert.equal(lai.avatarHome, 'assets/players/47-赖飞扬-home.png');
   assert.equal(lai.avatarAway, 'assets/players/47-赖飞扬-away.png');
@@ -145,7 +145,9 @@ test('the six shared club profiles are independent of the current squads and the
   assert.equal(exchange.name,'徐戈');
   assert.deepEqual(exchange.photos.map(p=>p.label),['正面','侧身']);
   assert.ok(exchange.photos.every(p=>fs.existsSync(path.join(__dirname,'..',p.src))));
-  assert.ok(!exchange.avatarHome && !exchange.avatarAway);
+  assert.equal(exchange.avatarHome,'assets/cup26/legacy-26-home.webp');
+  assert.equal(exchange.avatarAway,'assets/cup26/legacy-26-away.webp');
+  assert.ok(exchange.photos.every(p=>p.src!==exchange.avatarHome && p.src!==exchange.avatarAway));
   const before = JSON.stringify(master.alumni);
   for (const id of ['wings-8','zhiyin-8','legacy-11']) {
     const data = build(id);

@@ -1,0 +1,19 @@
+.album{gap:18rpx;padding-top:16rpx}
+.album .choices button{font-size:25rpx}
+.album .choices:not(.sides) button{font-size:23rpx;white-space:nowrap}
+.sides{min-width:306rpx}
+.sides .blue,.player-photo.blue{background:#144577;color:white}
+.sides .red,.player-photo.red{background:#ad3036;color:white}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20rpx 14rpx}
+.tiles .tile{display:flex;flex-direction:column;gap:6rpx;background:white;padding:7rpx 7rpx 12rpx;border:1rpx solid #dce4ea}
+.tile .player-photo{position:relative;width:100%;height:273rpx;border-radius:9rpx;font-size:94rpx}
+.tile .who{font-size:27rpx}
+.tile .who .num{font-size:30rpx;color:#426b91}
+.tile .tag{position:absolute;right:0;bottom:0;font-size:21rpx;color:white;background:#102d4cde;border-top-left-radius:10rpx;padding:4rpx 9rpx}
+.large{height:53vh;max-height:890rpx}
+.large .player-photo{width:100%;height:100%;border-radius:22rpx;font-size:30rpx}
+.large .num{font-size:160rpx;line-height:1.2}
+.album .row button{padding-left:8rpx;padding-right:8rpx}
+.viewer{position:fixed;z-index:10;inset:0;background:#071e36;color:white}
+.viewer .frame{width:100%;height:100%}
+.viewer .split{position:absolute;bottom:0;left:0;right:0;padding:14rpx 26rpx calc(18rpx + env(safe-area-inset-bottom));background:#102d4ce6}

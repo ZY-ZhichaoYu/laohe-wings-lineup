@@ -9,6 +9,7 @@
       <image webp mode="aspectFit" src="{{item}}" class="capture" bindtap="tapPhoto"></image>
     </swiper-item>
   </swiper>
+  <view class="split"><text class="note">{{person.labels[photo]}}</text><button class="minor" bindtap="tapPhoto">{{photo+1}} / {{person.pictures.length}}　下一张 →</button></view>
   <view class="caption">{{person.caption}}</view>
   <view class="people">
     <button wx:for="{{people}}" wx:key="name" data-index="{{index}}" class="person {{index===selected?'current':''}}" bindtap="select">

@@ -17,5 +17,5 @@ Page({
   },
   next(){ this.showPerson((this.data.selected+1)%ui.archive.length) },
   flip(e){ if (e.detail.source==='touch') this.setData({photo:e.detail.current}) },
-  tapPhoto(){ if(this.data.person.pictures.length>1)this.setData({photo:this.data.photo?0:1}) }
+  tapPhoto(){ this.setData({photo:(this.data.photo+1)%this.data.person.pictures.length}) }
 })

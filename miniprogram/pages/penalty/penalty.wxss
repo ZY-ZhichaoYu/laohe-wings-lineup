@@ -42,3 +42,53 @@
 .kick-0{left:23%}
 .kick-2{left:77%}
 .saved{bottom:57%;transform:scale(.72) rotate(170deg)}
+
+.pk.stack{gap:16rpx}
+.pk .other-game{min-height:108rpx;border:1rpx solid #d8e3ee;border-radius:20rpx;gap:20rpx;justify-content:flex-start;text-align:left;line-height:1.4;font-size:28rpx;padding:12rpx 18rpx;background:#fff;color:#102d4c}
+.other-game>view>view{font-size:22rpx;color:#567084;font-weight:500}
+.card-stack,.mystery{width:72rpx;height:80rpx;position:relative;flex-shrink:0}
+.card-stack image,.mystery image{width:53rpx;height:72rpx;border-radius:6rpx;position:absolute;top:4rpx;left:3rpx;transform:rotate(-10deg)}
+.card-stack image+image{left:20rpx;transform:rotate(9deg);border:1rpx solid white}
+.mystery image{width:70rpx;height:78rpx;transform:none;top:0;left:0;filter:brightness(.57)}
+.mystery text{position:absolute;inset:0;color:#ffdd91;text-align:center;line-height:75rpx;font:bold 54rpx/74rpx sans-serif}
+.pk .select-card{display:block;line-height:1.45;padding:14rpx 16rpx 18rpx;border-radius:20rpx}
+.select-card .photo{display:block;margin:10rpx auto 0;width:100%;height:clamp(244rpx,23vh,342rpx)}
+.select-card .moniker{line-height:1.55}
+.tools .minor{min-height:56rpx}
+.pk .kick-off{min-height:96rpx;font-size:32rpx;background:#126653}
+.pk .options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16rpx}
+.pk .option{display:block;background:white;border:3rpx solid transparent;line-height:1.6;text-align:center;padding:10rpx}
+.option image{width:100%;height:230rpx;border-radius:10rpx;display:block;margin-bottom:6rpx}
+.pk .chosen{border-color:#1a6699;background:#e8f3ff}
+.pk .levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8rpx;font-size:24rpx;color:#435872;line-height:1.5}
+.levels text{border-radius:10rpx;background:#e8eff5;padding:14rpx 10rpx;overflow-wrap:anywhere}
+.levels text.current{color:#173356;background:#f8d580;font-weight:700}
+.line-stat image{width:88rpx;height:112rpx;border-radius:10rpx}
+.line-stat+.line-stat{margin-top:22rpx}
+.challenge-card{width:272rpx;height:362rpx;display:block;margin:auto}
+.stamps{justify-content:center}
+.stamps text{border:2rpx solid #6386a4;width:76rpx;line-height:82rpx;font-weight:700;border-radius:12rpx}
+.stamps .set{color:#ffdb94;border-color:#ffdb94;background:#113655}
+.pk .pitch{width:100%;height:390rpx;border-radius:20rpx}
+.pitch-fallback,.field-2d,.aim,.curtain{position:absolute;top:0;left:0;width:100%;height:100%}
+.field-2d{pointer-events:none}
+.aim{display:flex;z-index:2}
+.pk .aim button{flex:1;height:100%;background:transparent;border-radius:0;padding:0}
+.curtain{z-index:3;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:38rpx;gap:15rpx;color:#f6d38e;background:#0c2a49ee}
+.curtain .small{color:#cae0f6;font-size:26rpx}
+.pk .time{height:8rpx;background:#d5e0eb;margin:-12rpx 0 -12rpx;overflow:hidden;border-radius:6rpx}
+.time view{height:100%;background:#197b61;animation:countdown linear both;transform-origin:left center}
+@keyframes countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.pk .dir{padding:10rpx 2rpx}
+.pk .scoreline{font-size:26rpx;line-height:1.5;overflow-wrap:anywhere}
+.pk .recap{gap:17rpx}
+.recap .kicker{font-size:24rpx}
+@media(max-height:650px){
+  .pk.stack{gap:12rpx}
+  .pk .game{padding:12rpx 22rpx}
+  .pk .small-photo{width:72rpx;height:86rpx}
+  .pk .photo{height:226rpx}
+  .pk .dir{min-height:84rpx}
+  .pk .tip{font-size:28rpx}
+}
+@media(min-width:560px){.pk .pitch{height:540rpx}}

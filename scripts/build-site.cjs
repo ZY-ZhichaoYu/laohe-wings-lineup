@@ -25,7 +25,7 @@ function readSiteFiles(root) {
     files.set(relative, content);
     if (relative.endsWith('.html')) {
       for (const match of content.toString('utf8').matchAll(/(?:src|href)=["']([^"'#]+)["']/g)) {
-        if (/^(?:\.\/)?assets\//.test(match[1])) pending.push(match[1]);
+        if (/^(?:\.\/)?assets\//.test(match[1]) || match[1]==='./teams.html') pending.push(match[1]);
       }
     } else if (relative.endsWith('.css')) {
       for (const match of content.toString('utf8').matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
@@ -79,14 +79,17 @@ function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
   addImagePreviews(root, files);
   const out = path.resolve(root, 'dist');
   if (path.dirname(out) !== root || path.basename(out) !== 'dist' || (fs.existsSync(out) && fs.lstatSync(out).isSymbolicLink())) throw new Error('Refusing to replace an unexpected build directory');
-  let html = files.get('index.html').toString('utf8');
-  // Direct branch hosting needs portable artwork. The built site already has
-  // native WebPs and its own content-hashed preview map.
-  html = html.replace(/^<script src="\.\/media\/[^"]+" data-source-only><\/script>\r?\n/gm, '')
-    .replace(/(\.\/assets\/[^"']+\.(?:js|css))\?source=\d+(")/g, '$1$2');
-  html = html.replace(/((?:src|href)=["'])(\.\/(?:assets\/[^"']+\.(?:js|css)|cloudbase-config\.js))(["'])/g,
-    (match, before, url, after) => `${before}${url}?v=${digest(files.get(url.slice(2))).slice(0, 12)}${after}`);
-  files.set('index.html', Buffer.from(html));
+  for (const filename of ['index.html','teams.html']) {
+    if (!files.has(filename)) continue;
+    let html = files.get(filename).toString('utf8');
+    // Direct branch hosting needs portable artwork. The built site already has
+    // native WebPs and its own content-hashed preview map.
+    html = html.replace(/^<script src="\.\/media\/[^"]+" data-source-only><\/script>\r?\n/gm, '')
+      .replace(/(\.\/assets\/[^"']+\.(?:js|css))\?source=\d+(")/g, '$1$2');
+    html = html.replace(/((?:src|href)=["'])(\.\/(?:assets\/[^"']+\.(?:js|css)|cloudbase-config\.js))(["'])/g,
+      (match, before, url, after) => `${before}${url}?v=${digest(files.get(url.slice(2))).slice(0, 12)}${after}`);
+    files.set(filename, Buffer.from(html));
+  }
   let sourceCommit = options.sourceCommit || null;
   if (!sourceCommit) {
     try { sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }

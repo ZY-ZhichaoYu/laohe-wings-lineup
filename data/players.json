@@ -9,16 +9,19 @@
     {
       "num": 11,
       "name": "田子玉",
+      "avatarHome": "assets/cup26/red-11.webp",
       "avatarAway": "assets/cup26/blue-11.webp"
     },
     {
       "num": 14,
       "name": "范小睿",
+      "avatarHome": "assets/cup26/red-14.webp",
       "avatarAway": "assets/cup26/blue-14.webp"
     },
     {
       "num": 35,
       "name": "徐潇",
+      "avatarHome": "assets/cup26/red-35.webp",
       "avatarAway": "assets/cup26/blue-35.webp"
     },
     {
@@ -29,36 +32,43 @@
     {
       "num": 82,
       "name": "徐粟一",
+      "avatarHome": "assets/cup26/red-82.webp",
       "avatarAway": "assets/cup26/blue-82.webp"
     },
     {
       "num": 86,
       "name": "黎兆荣",
+      "avatarHome": "assets/cup26/red-86.webp",
       "avatarAway": "assets/cup26/blue-86.webp"
     },
     {
       "num": 17,
       "name": "徐正昊",
+      "avatarHome": "assets/cup26/red-17.webp",
       "avatarAway": "assets/cup26/blue-17.webp"
     },
     {
       "num": 29,
       "name": "孙一凡",
+      "avatarHome": "assets/cup26/red-29.webp",
       "avatarAway": "assets/cup26/blue-29.webp"
     },
     {
       "num": 33,
       "name": "梁之恒",
+      "avatarHome": "assets/cup26/red-33.webp",
       "avatarAway": "assets/cup26/blue-33.webp"
     },
     {
       "num": 41,
       "name": "王宇畅",
+      "avatarHome": "assets/cup26/red-41.webp",
       "avatarAway": "assets/cup26/blue-41.webp"
     },
     {
       "num": 83,
       "name": "张宏飞",
+      "avatarHome": "assets/cup26/red-83.webp",
       "avatarAway": "assets/cup26/blue-83.webp"
     }
   ],
@@ -328,15 +338,16 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/legacy-12-home.webp",
+      "avatarAway": "assets/cup26/legacy-12-away.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
         "appearances": 0
       },
       "status": "fit",
-      "captain": false
+      "captain": false,
+      "jerseyCard": true
     },
     {
       "num": 14,
@@ -408,8 +419,8 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/memory-22-home.webp",
+      "avatarAway": "assets/cup26/memory-22-away.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
@@ -456,8 +467,8 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/legacy-26-home.webp",
+      "avatarAway": "assets/cup26/legacy-26-away.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
@@ -472,8 +483,8 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/legacy-32-home.webp",
+      "avatarAway": "assets/cup26/legacy-32-away.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
@@ -488,8 +499,8 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/red-33.webp",
+      "avatarAway": "assets/cup26/blue-33.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
@@ -520,15 +531,16 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/legacy-41-home.webp",
+      "avatarAway": "assets/cup26/legacy-41-away.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
         "appearances": 0
       },
       "status": "fit",
-      "captain": false
+      "captain": false,
+      "jerseyCard": true
     },
     {
       "num": 47,
@@ -568,8 +580,8 @@
       "pos": "",
       "role": "",
       "positions": [],
-      "avatarHome": "",
-      "avatarAway": "",
+      "avatarHome": "assets/cup26/red-86.webp",
+      "avatarAway": "assets/cup26/blue-86.webp",
       "stats": {
         "goals": 0,
         "assists": 0,
@@ -627,7 +639,9 @@
       "num": 10,
       "name": "王泊乔",
       "caption": "球场之外，也有值得珍藏的校园旧影。",
-      "avatar": "assets/alumni/10-王泊乔-original.png"
+      "avatar": "assets/alumni/10-王泊乔-original.png",
+      "avatarHome": "assets/cup26/legacy-10-home.webp",
+      "avatarAway": "assets/cup26/legacy-10-away.webp"
     },
     {
       "id": "alumnus-qian-chenghao",
@@ -657,7 +671,9 @@
       "photos": [
         { "src": "assets/cup26/memory-26-front.webp", "label": "正面" },
         { "src": "assets/cup26/memory-26-side.webp", "label": "侧身" }
-      ]
+      ],
+      "avatarHome": "assets/cup26/legacy-26-home.webp",
+      "avatarAway": "assets/cup26/legacy-26-away.webp"
     },
     {
       "id": "alumnus-tian-zhihua",
@@ -675,8 +691,9 @@
       "name": "张柔和",
       "role": "绝版人物",
       "avatar": "",
-      "avatarHome": "",
-      "avatarAway": ""
+      "avatarHome": "assets/cup26/legacy-23-home.webp",
+      "avatarAway": "assets/cup26/legacy-23-away.webp",
+      "jerseyCard": true
     },
     {
       "num": 36,

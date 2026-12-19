@@ -1,0 +1,63 @@
+<page-meta page-style="{{large ? 'overflow:hidden' : ''}}"/>
+<view class="screen no-tab stack album">
+  <block wx:if="{{!player}}">
+    <view class="row">
+      <input class="field grow" type="text" placeholder="搜全队姓名或背号" aria-label="搜索姓名或背号" maxlength="24" confirm-type="search" value="{{term}}" bindinput="search"/>
+      <button wx:if="{{term}}" class="minor" bindtap="clear">清空</button>
+    </view>
+    <view class="choices">
+      <button wx:for="{{groups}}" wx:key="key" class="{{item.key === group ? 'active' : ''}}" bindtap="select" data-key="{{item.key}}">{{item.name}}</button>
+    </view>
+    <view class="split">
+      <text class="note">{{cards.length}} 张 · 点卡看大图</text>
+      <view class="choices sides">
+        <button wx:for="{{sides}}" wx:key="key" data-key="{{item.key}}" class="{{kit === item.key ? item.key : ''}}" bindtap="select">{{item.name}}</button>
+      </view>
+    </view>
+    <view wx:if="{{cards.length}}" class="tiles">
+      <button wx:for="{{cards}}" wx:key="key" class="tile" bindtap="open" data-key="{{item.key}}">
+        <view class="player-photo {{kit}}">
+          <image wx:if="{{item.src}}" webp lazy-load src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="error"/>
+          <text wx:else class="num">{{item.num}}</text>
+          <text class="tag" wx:if="{{item.original || item.jersey || !item.src}}">{{item.original ? '原照' : '背号卡'}}</text>
+        </view>
+        <view class="who"><text class="num">{{item.num}}</text> {{item.name}}</view>
+        <text wx:if="{{group === 'all'}}" class="small pale">{{item.group}}</text>
+      </button>
+    </view>
+    <view wx:else class="empty">没有匹配的球员，换个名字或背号试试。</view>
+  </block>
+  <block wx:else>
+    <view class="split">
+      <button class="minor" bindtap="back">‹ 图鉴</button>
+      <text class="heading"><text class="num">{{player.num}}</text> {{player.name}}</text>
+      <text class="pill">{{player.group}}</text>
+    </view>
+    <view class="choices sides">
+      <button wx:for="{{player.pages}}" wx:key="key" data-i="{{index}}" class="{{slide === index ? 'active '+item.key : ''}}" bindtap="flip">{{item.name}}</button>
+    </view>
+    <swiper class="large" current="{{slide}}" bindchange="flip">
+      <swiper-item wx:for="{{player.pages}}" wx:key="key">
+        <view class="player-photo {{item.key}}">
+          <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFit" bindtap="zoom" data-src="{{item.src}}" binderror="error"/>
+          <view wx:else class="center"><view class="num">{{player.num}}</view>背号卡</view>
+        </view>
+      </swiper-item>
+    </swiper>
+    <view class="note center">{{player.mark}} {{player.jersey ? ' · 背号卡' : ''}}　左右滑动换卡{{player.pages[slide].src ? ' · 点图放大' : ''}}</view>
+    <view class="row">
+      <button wx:if="{{cards.length > 1}}" class="line grow" bindtap="step" data-dir="prev">上一位</button>
+      <button class="gold grow" open-type="share">分享这张卡</button>
+      <button wx:if="{{cards.length > 1}}" class="line grow" bindtap="step" data-dir="next">下一位</button>
+    </view>
+    <view wx:if="{{player.caption}}" class="paper">{{player.caption}}</view>
+    <view wx:if="{{large}}" class="viewer">
+      <movable-area scale-area class="frame">
+        <movable-view class="frame" direction="all" scale scale-min="1" scale-max="4">
+          <image class="frame" webp src="{{large}}" mode="aspectFit" data-src="{{large}}" binderror="error"/>
+        </movable-view>
+      </movable-area>
+      <view class="split"><text>双指缩放 · 拖动查看</text><button class="gold" bindtap="zoom">收起大图</button></view>
+    </view>
+  </block>
+</view>

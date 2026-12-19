@@ -49,7 +49,7 @@ test('unbuilt Pages loads each original just once, preserving the exact download
   let reads=0;
   const photos=sourceContext(async url => {
     reads++;
-    assert.match(url,/^\.\/media\/cup26\/(?:blue-\d+|final-\d+|coach|memory-\d+-(?:away|home|front|side))\.webp\.b64$/);
+    assert.match(url,/^\.\/media\/cup26\/(?:(?:blue|red)-\d+|legacy-\d+-(?:home|away)|final-\d+|coach|memory-\d+-(?:away|home|front|side))\.webp\.b64$/);
     return {ok:true,text:async()=>read(url)};
   }).LaoheSourcePhotos;
   const list=fs.readdirSync(path.join(root,'media/cup26')).filter(n=>n.endsWith('.b64'));
@@ -63,7 +63,7 @@ test('unbuilt Pages loads each original just once, preserving the exact download
     assert.deepEqual(Buffer.from(await (await fetch(item.url)).arrayBuffer()),bytes);
     URL.revokeObjectURL(item.url);
   }
-  assert.equal(reads,20);
+  assert.equal(reads,42);
   for(const other of ['assets/players/20.png','assets/cup26/../x.webp','https://example.com/photo','cloud://saved/photo','']) {
     assert.equal(photos.matches(other),false);
   }

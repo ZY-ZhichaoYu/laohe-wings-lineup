@@ -283,33 +283,149 @@ summary:focus-visible, a:focus-visible {
 .advanced-controls > .advanced-inner { padding: 4px 12px 12px; }
 .coach-field label, .inline-check, .row-note { color: var(--club-muted); }
 .coach-settings { grid-template-columns: 1fr; }
-.control-panel .photo-manager { max-height: 640px; overflow: auto; padding: 8px; }
-.control-panel .photo-header { display: none; }
-.control-panel .photo-row {
-  min-width: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas: "fields fields fields" "stats stats status" "home away clear";
-  gap: 7px;
-  margin-bottom: 10px;
+.control-panel .photo-manager {
+  --roster-navy: #102d4c;
+  --roster-green: #16745a;
+  --roster-red: #ad3036;
+  max-height: none;
   padding: 10px;
-  border: 1px solid var(--club-line);
-  border-radius: 7px;
+  overflow: visible;
   background: #fff;
+  color: var(--roster-navy);
 }
-.control-panel .photo-row > :nth-child(1) { grid-area: fields; }
-.control-panel .photo-row > :nth-child(2) { grid-area: stats; }
-.control-panel .photo-row > :nth-child(3) { grid-area: status; }
-.control-panel .photo-row > :nth-child(4) { grid-area: home; }
-.control-panel .photo-row > :nth-child(5) { grid-area: away; }
-.control-panel .photo-row > :nth-child(6) { grid-area: clear; }
-.control-panel .player-fields, .control-panel .legend-fields {
-  grid-template-columns: 58px minmax(0, 1fr);
+.photo-manager button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.photo-manager button:disabled { cursor: default; opacity: 1; }
+.photo-manager .ctrl-input, .photo-manager .ctrl-select {
+  min-height: 44px;
+  padding: 7px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.photo-manager .ctrl-input:disabled, .photo-manager .ctrl-select:disabled {
+  background: #f4f7fa;
+  color: var(--roster-navy);
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+  border-color: transparent;
+}
+.roster-find { display: flex; position: relative; align-items: center; }
+.roster-find .ui-icon { position: absolute; left: 11px; color: #526c84; pointer-events: none; }
+.roster-find .roster-query { padding-left: 36px; }
+.roster-filters { display: flex; gap: 3px; margin-top: 6px; }
+.roster-filters button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  border-radius: 6px;
+  background: #eef3f8;
+}
+.roster-filters span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.roster-filters [aria-pressed="true"] { background: var(--roster-navy); color: #fff; }
+.roster-hint, .roster-empty { display: flex; align-items: center; gap: 8px; min-height: 36px; color: #526c84; font-size: 12px; }
+.roster-count { font-weight: 700; color: var(--roster-green); }
+.roster-empty { justify-content: center; padding: 20px 0; }
+.roster-hint button, .roster-empty button { min-height: 44px; color: var(--club-blue); font-weight: 700; }
+.roster-hint button { margin-left: auto; }
+.roster-members {
+  max-height: min(58vh, 480px);
+  overflow-y: auto;
+  border-top: 1px solid var(--club-line);
+  scroll-padding: 6px;
+}
+.roster-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
   gap: 7px;
+  padding: 7px 4px;
+  align-items: center;
+  border-bottom: 1px solid var(--club-line);
 }
-.control-panel .player-fields .player-field-input:nth-child(n+3) { grid-column: 1 / -1; }
-.control-panel .stats-inputs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.control-panel .stat-input, .control-panel .status-select, .control-panel .photo-btn { width: 100%; min-width: 0; padding: 7px 4px; font-size: 12px; }
-.control-panel .photo-player, .control-panel .photo-player .num { color: var(--club-ink); }
+.roster-member:has(.roster-toggle[aria-expanded="true"]) { background: #f6f9fc; }
+.roster-toggle {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 10px;
+  align-items: center;
+  min-height: 54px;
+  gap: 7px;
+  text-align: left;
+  border-radius: 5px;
+}
+.roster-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: solid #557089;
+  border-width: 0 1.5px 1.5px 0;
+}
+.roster-toggle[aria-expanded="true"]::after { transform: rotate(225deg); }
+.roster-number {
+  background: #e8eef5;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  min-height: 34px;
+  font: 750 15px/1.2 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.roster-member[data-list="starters"] .roster-number { color: #fff; background: var(--roster-green); }
+.roster-member[data-list="legends"] .roster-number, .roster-identity i { color: var(--roster-navy); background: #f6cf82; }
+.roster-identity { min-width: 0; }
+.roster-identity b, .roster-identity small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roster-identity b { font-size: 15px; }
+.roster-identity i { margin-left: 5px; padding: 0 3px; border-radius: 3px; font: 800 11px/1.5 system-ui, sans-serif; }
+.roster-identity small { margin-top: 3px; color: #526c84; font-size: 12px; }
+.roster-member:not([data-status=""]) .roster-identity small { color: var(--roster-red); font-weight: 650; }
+.photo-manager .roster-photo {
+  --kit: var(--club-blue);
+  display: grid;
+  grid-template-rows: 36px 18px;
+  align-items: center;
+  border: 1px solid var(--kit);
+  border-radius: 5px;
+  overflow: hidden;
+  background: #edf4fc;
+  color: var(--kit);
+}
+.photo-manager .roster-photo[data-field="avatarHome"] { --kit: var(--roster-red); background: #fff2f0; }
+.roster-portrait { width: 100%; height: 36px; object-fit: cover; object-position: 50% 20%; }
+.roster-placeholder { font-size: 16px; font-weight: 650; }
+.roster-photo span:last-child { font-size: 11px; font-weight: 650; line-height: 18px; color: white; background: var(--kit); }
+.roster-editor { grid-column: 1 / -1; min-width: 0; padding: 0 3px; }
+.roster-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 5px 0; }
+.roster-facts dt { font-size: 12px; color: #526c84; }
+.roster-facts dd { margin-top: 2px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.roster-fields, .roster-stats { display: grid; gap: 7px; margin: 2px 0 7px; }
+.roster-fields { grid-template-columns: 1.25fr 1fr 1fr 1.75fr; }
+.roster-fields .roster-name { grid-column: 2 / 4; }
+.roster-member[data-list="legends"] .roster-name { grid-column-end: -1; }
+.roster-fields .roster-positions, .roster-fields .roster-role { grid-column: span 2; }
+.roster-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.roster-editor label { min-width: 0; color: #425f77; font-size: 12px; font-weight: 600; }
+.roster-editor .ctrl-input, .roster-editor .ctrl-select { display: block; width: 100%; margin-top: 3px; font-weight: 400; }
+.roster-editor .roster-clear { display: block; margin-left: auto; color: var(--roster-red); font-size: 13px; min-height: 44px; }
+@media (hover: hover) {
+  .roster-toggle:hover, .roster-filters [aria-pressed="false"]:hover { background: #e1ecf6; }
+  .roster-photo:enabled:hover { box-shadow: 0 0 0 2px var(--kit); }
+  .roster-hint button:hover, .roster-empty button:hover, .roster-clear:hover { text-decoration: underline; }
+}
+@media (max-width: 380px) {
+  .roster-filters span { display: block; }
+  .roster-toggle { gap: 4px; grid-template-columns: 28px minmax(0, 1fr) 8px; }
+  .roster-member { gap: 5px; }
+  .roster-fields { grid-template-columns: 1.25fr 1fr 1fr 2fr; }
+  .roster-editor .ctrl-input, .roster-editor .ctrl-select { padding-inline: 4px; }
+}
 .photo-btn.is-uploaded { color: #1f6040; background: #e8f5ed; border-color: #95c1a7; }
 .help { color: var(--club-muted); line-height: 1.8; }
 .help code { color: var(--club-navy); background: #e5eef7; }
@@ -443,12 +559,7 @@ summary:focus-visible, a:focus-visible {
 .control-panel, #poster-stage, #draw-panel { scroll-margin-top: 20px; }
 #draft-notice { padding: 10px 12px; background: #f2f6fb; border-left: 3px solid #7d9fbe; border-radius: 0 5px 5px 0; }
 #draft-notice a { color: var(--club-blue); text-underline-offset: 3px; }
-.roster-search { margin: 8px 12px; width: calc(100% - 24px) !important; }
-.roster-person .status-pill, .staff-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 4px; color: #855e15; background: #fff3d8; font-size: 11px; font-weight: 600; line-height: 1.4; }
-.roster-person[data-injured="true"] { background: #fffaf0; }
-.roster-person[data-injured="true"] strong { color: #8c641b; }
-.roster-person .portrait { width: 32px; height: 38px; object-fit: cover; object-position: top; border-radius: 4px; }
-.roster-person:last-child { border-bottom: 0; }
+.staff-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border-radius: 4px; color: #855e15; background: #fff3d8; font-size: 11px; font-weight: 600; line-height: 1.4; }
 .poster .staff-status { margin-top: 5px; color: #ffe2aa; background: #5b482a; }
 .draw-tool { min-width: 0; }
 .draw-tool > .control-row { margin-bottom: 12px; }
@@ -493,7 +604,6 @@ summary:focus-visible, a:focus-visible {
   .control-panel h2 { font-size: 17px; margin-bottom: 14px; }
   .control-panel .control-row { margin-bottom: 13px; }
   .ctrl-btn, .ctrl-select, .ctrl-input { min-height: 44px; font-size: 14px; }
-  .control-panel .photo-manager { max-height: none; }
   .side-tools .team-play-grid { grid-template-columns: minmax(0,1fr); }
   .mobile-view-switch { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; padding: 4px; width: 100%; max-width: 760px; position: sticky; top: 4px; z-index: 20; background: #e1ebf5; border: 1px solid #c8d9e9; border-radius: 10px; box-shadow: 0 3px 8px rgba(20,48,77,.08); }
   .mobile-view-switch a, .mobile-view-switch button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #365570; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; }
@@ -521,11 +631,6 @@ summary:focus-visible, a:focus-visible {
 body.exporting-poster .app-layout { display: block; width: 760px; max-width: none; }
 body.exporting-poster .poster-stage { display: block !important; width: 760px !important; max-width: none !important; }
 body.exporting-poster .control-panel { position: static; max-height: none; }
-.roster-list { display:grid; gap:0; padding:0 12px; }
-.roster-person { display:grid; grid-template-columns:42px 1fr auto; gap:8px; align-items:center; padding:10px 0; border-bottom:1px solid var(--club-line); font-size:13px; }
-.roster-person strong {color:var(--club-blue)}
-.roster-person small {color:var(--club-muted);font-size:11px}
-#manage-roster-photos {margin:12px}
 .roster-section .help {margin:0 12px 12px}
 #draft-notice {margin:0 0 16px;line-height:1.7}
 .poster .pitch {

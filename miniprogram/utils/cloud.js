@@ -73,13 +73,22 @@ function normalize(team,snapshot) {
   const player=p=>{
     const num=Number(p.num)
     const fallback=roster.find(q=>q.num===num && q.name===p.name)
-    const bundled=p.useDefaultPhotos!==false || String(p.avatarAway||'').startsWith('assets/')
-    const cover=imageRef(p.avatarAway)||imageRef(p.avatarHome)||(bundled && (imageRef(p.avatar)||fallback && fallback.cover))||''
+    // Never resurrect an explicitly removed photo, borrow the other strip or
+    // match an older player using a recycled shirt number alone.
+    const kit=(src,field)=>imageRef(src) || (p.useDefaultPhotos!==false || String(src||'').startsWith('assets/')) &&
+      fallback && fallback[field] || ''
+    const cover=kit(p.avatarAway,'cover')
+    const home=kit(p.avatarHome || (p.avatarHome == null ? imageRef(p.avatar) : ''),'home')
     return {num,name:p.name.slice(0,24),role:String(p.role || '').slice(0,24),pos:String(p.pos || '').slice(0,10),
-      captain:!!p.captain,cover}
+      captain:!!p.captain,cover,home,jersey:!!(fallback && fallback.jersey && !imageRef(p.avatarAway) && !imageRef(p.avatarHome))}
   }
   const staff=[snapshot.coachData,snapshot.managerData].filter(p=>p && p.show!==false && p.name)
-    .map(p=>({name:String(p.name).slice(0,24),role:String(p.role||p.posLabel||'').slice(0,24)}))
+    .map(p=>{
+      const original=base.staff.find(s=>s.name===p.name)
+      return {name:String(p.name).slice(0,24),role:String(p.role||p.posLabel||'').slice(0,24),
+        cover:imageRef(p.avatarAway)||p.useDefaultPhotos!==false && original && original.cover||'',
+        home:imageRef(p.avatarHome || (p.avatarHome == null ? p.avatar : ''))||p.useDefaultPhotos!==false && original && original.home||''}
+    })
   const formation=(team==='legacy-11'?['433','442','352','4231']:['8-322','8-331','8-232']).includes(snapshot.formation)
     ? snapshot.formation:base.formation
   return lineupView({...base,formation,starters:squad.starters.map(player),bench:squad.bench.map(player),staff},true)
@@ -107,10 +116,10 @@ function drawPool(team) {
     for (const legend of legends) pool.push({...legend,kind:'绝版人物'})
     for (const staff of team.staff) pool.push({...staff,num:'★',kind:'球队幕后'})
     const extra=archive.find(m=>m.name==='王泊乔')
-    if (extra) pool.push({name:extra.name,cover:extra.pictures[0],num:'∞',kind:'隐藏人物',role:'航院大前锋'})
+    if (extra) pool.push({name:extra.name,cover:extra.cover||extra.pictures[0],home:extra.home,num:'∞',kind:'隐藏人物',role:'航院大前锋'})
   }
   return pool
 }
 
-module.exports={ENV,teamList,teams,archive,appTeam,ready,valid,setTeam,restoreTeam,selectTab,share,toast,confirm,
+module.exports={ENV,teamList,teams,archive,legends,appTeam,ready,valid,setTeam,restoreTeam,selectTab,share,toast,confirm,
   humanFormation,lineupView,normalize,lineup,imageRef,drawPool}

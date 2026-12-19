@@ -14,7 +14,8 @@ Page({
     if(!this.pool || !this.pool.length)return
     if(!this.deck.length)this.deck=this.pool.slice()
     const card=this.deck.splice(Math.floor(Math.random()*this.deck.length),1)[0]
-    this.setData({card,draws:this.pool.length-this.deck.length})
+    this.setData({card,red:!!card.home && !card.cover,draws:this.pool.length-this.deck.length})
   },
+  flip(){ if(this.data.card.home && this.data.card.cover)this.setData({red:!this.data.red}) },
   next(){ wx.navigateTo({url:'/pages/memory/memory'}) }
 })

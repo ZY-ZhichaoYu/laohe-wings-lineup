@@ -9,9 +9,10 @@
 <link rel="icon" href="./assets/team/logo-home.jpg">
 <script src="./cloudbase-config.js"></script>
 <link rel="stylesheet" href="./assets/lineup.css">
-<link rel="stylesheet" href="./assets/app-shell.css?source=13">
-<link rel="stylesheet" href="./assets/cup.css?source=13">
-<link rel="stylesheet" href="./assets/penalty.css">
+<link rel="stylesheet" href="./assets/app-shell.css?source=19">
+<link rel="stylesheet" href="./assets/cup.css?source=19">
+<link rel="stylesheet" href="./assets/penalty.css?source=19">
+<link rel="stylesheet" href="./assets/arcade.css?source=19">
 <link rel="stylesheet" href="./assets/club.css?source=15">
 </head>
 <body>
@@ -27,8 +28,8 @@
   <div id="cup-deck" aria-hidden="true"></div>
   <div class="cup-actions">
     <button type="button" id="penalty-btn" aria-haspopup="dialog">点球大战</button>
-    <button type="button" data-cup="album" hidden>球员图鉴</button>
-    <button type="button" data-cup="quiz" hidden>猜队友</button>
+    <button type="button" data-arcade="hub" aria-label="阵容翻牌与看脸猜队友" aria-haspopup="dialog">翻牌猜人</button>
+    <button type="button" data-cup="album" aria-haspopup="dialog">球员图鉴</button>
     <button type="button" data-cup="poster">全队海报</button>
     <a href="#team-play-tool" class="club-community-link">报名与互动</a>
   </div>
@@ -89,7 +90,7 @@
   <p class="help member-photo-message" id="member-photo-status" role="status"></p>
   <button type="button" class="ctrl-btn" id="member-photo-retry" hidden>重新验证链接</button>
 </section>
-<section class="team-overview" aria-live="polite"><div><h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p></div><div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a></div></section>
+<section class="team-overview" aria-live="polite"><div><h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p></div><div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a><a class="club-history-link new-squad" href="./teams.html" rel="noreferrer">＋ 创建我的球队</a></div></section>
 <nav class="mobile-view-switch" aria-label="比赛日快捷操作">
   <a href="#poster-stage" data-mobile-view="lineup">看阵容</a>
   <a href="#lineup-controls" data-mobile-view="controls">调整</a>
@@ -418,21 +419,23 @@
 <footer class="club-footer">老和山足球队 · 两队阵容分别保存</footer>
 <script src="./assets/vendor/qrcode-1.0.0.min.js"></script>
 <script src="./assets/vendor/html2canvas-1.4.1.min.js"></script>
-<script src="./assets/players-data.js?source=13"></script>
-<script src="./media/pages/portraits.js?source=13" data-source-only></script>
-<script src="./media/pages-originals.js?source=13" data-source-only></script>
+<script src="./assets/players-data.js?source=19"></script>
+<script src="./media/pages/portraits.js?source=19" data-source-only></script>
+<script src="./media/pages-originals.js?source=19" data-source-only></script>
 <script src="./assets/competition.js"></script>
 <script src="./assets/defaults.js"></script>
 <script src="./assets/ui-icons.js"></script>
 <script src="./assets/member-photo.js"></script>
-<script src="./assets/app-ui.js?source=14"></script>
-<script src="./assets/cup.js?source=13"></script>
+<script src="./assets/app-ui.js?source=19"></script>
+<script src="./assets/cup.js?source=19"></script>
 <script src="./assets/club.js?source=15"></script>
-<script src="./assets/lineup.js?source=14"></script>
-<script src="./assets/penalty.js"></script>
-<script src="./assets/penalty-pitch.js"></script>
-<script src="./assets/penalty-poster.js"></script>
-<script src="./assets/penalty-ui.js"></script>
+<script src="./assets/lineup.js?source=19"></script>
+<script src="./assets/penalty.js?source=19"></script>
+<script src="./assets/penalty-pitch.js?source=19"></script>
+<script src="./assets/penalty-poster.js?source=19"></script>
+<script src="./assets/penalty-ui.js?source=19"></script>
+<script src="./assets/arcade.js?source=19"></script>
+<script src="./assets/arcade-ui.js?source=19"></script>
 
 </body>
 </html>

@@ -1,76 +1,158 @@
-<view class="screen stack">
+<view class="screen stack pk">
   <block wx:if="{{phase==='select'}}">
+    <view class="row more-games">
+      <button class="grow other-game" data-game="memory" bindtap="arcade">
+        <view class="card-stack"><image webp mode="aspectFill" src="{{pair[1].cover}}"></image><image webp mode="aspectFill" src="{{pair[0].cover}}"></image></view>
+        <view>阵容翻牌<view>6 对卡片　›</view></view>
+      </button>
+      <button class="grow other-game" data-game="faces" bindtap="arcade">
+        <view class="mystery"><image webp mode="aspectFill" src="{{pair[1].cover}}"></image><text>?</text></view>
+        <view>看脸猜队友<view>8 题接力　›</view></view>
+      </button>
+    </view>
+    <button class="minor" data-game="history" bindtap="arcade">历届一起玩 · 翻牌和猜人　›</button>
+    <view class="split"><view class="heading">点球大战</view><button class="minor" bindtap="history">战绩与称号　›</button></view>
     <view class="choices"><button wx:for="{{modes}}" wx:key="*this" class="{{index===mode?'active':''}}" data-mode="{{index}}" bindtap="switchMode">{{item}}</button></view>
-    <view class="split"><view class="heading">挑两个人上场</view><button class="minor" bindtap="shuffle">随机配对 ↻</button></view>
     <view class="pair">
-      <picker class="select" wx:for="{{pair}}" wx:key="num" wx:for-index="side" data-seat="{{side}}" range="{{options}}" value="{{index[side]}}" bindchange="select">
-        <view class="select-card {{side===1?'away':''}}">
-          <view class="split">
-            <text class="small">{{mode===2?(side?'射手':'你守门'):mode===1?(side?'玩家二':'玩家一'):(side?'电脑':'你')}}</text>
-            <text class="num">{{item.num}}</text>
-          </view>
-          <image class="photo" webp mode="aspectFill" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
-          <view class="player">{{item.name}}　⌄</view>
-          <view class="moniker">{{item.badge}}</view>
-          <view class="small">{{mode===2?'最佳 '+item.best+' / 8':item.stats}}</view>
-        </view>
-      </picker>
+      <button class="select select-card {{side===1?'away':''}}" wx:for="{{pair}}" wx:key="num" wx:for-index="side" data-seat="{{side}}" bindtap="picker" aria-label="更换球员 {{item.name}}">
+        <view class="split"><text class="small">{{mode===2?(side?'射手':'你守门'):mode===1?(side?'玩家二':'玩家一'):(side?'电脑':'你')}} · {{item.club}}</text><text class="num">{{item.num}}</text></view>
+        <image class="photo" webp mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
+        <view class="player">{{item.name}}　⌄</view>
+        <view class="moniker">{{item.badge}}</view>
+        <view class="small">{{mode===2?'最佳 '+item.best+' / 8':item.stats}}</view>
+      </button>
       <view class="vs num">VS</view>
     </view>
-    <view class="paper stack">
-      <view>{{rules[mode]}}</view>
-      <button class="primary" bindtap="start">{{mode===2?'开始扑救':'开球'}}</button>
-      <button class="line" open-type="share">把这组对阵发给朋友</button>
+    <view class="split tools">
+      <button class="minor" bindtap="swap">⇄ 换位</button>
+      <button class="minor" bindtap="kit">{{red?'换蓝卡':'换红卡'}}</button>
+      <button class="minor" bindtap="shuffle">随机配对</button>
+      <button class="minor" bindtap="resetPair">18 vs 77</button>
     </view>
-    <view class="note">汪昌强每进一球升一级，输球降一级。张天乐每赢一场，球星卡亮一度。战绩只记在本机。</view>
-    <view class="note levels">{{stages}}</view>
+    <view class="note center">{{rules[mode]}}</view>
+    <button class="primary kick-off" bindtap="start">{{mode===2?'开始扑救':'开球'}}　→</button>
+    <view class="row">
+      <button class="line grow" bindtap="build">出 5 球给朋友</button>
+      <button class="line grow" open-type="share">分享这组对阵</button>
+    </view>
+    <view class="split"><text class="small pale">点球员卡换人 · 战绩保存在本机</text><button class="minor" bindtap="toggleHaptic">触感{{haptic?'开':'关'}}</button></view>
+  </block>
+  <block wx:elif="{{phase==='pick'}}">
+    <view class="split"><view class="heading">选择球员</view><button class="minor" bindtap="restart">返回</button></view>
+    <input class="field" type="text" maxlength="28" placeholder="姓名、背号或称号" bindinput="search" value="{{search}}" confirm-type="search" />
+    <view class="choices"><button wx:for="{{filters}}" wx:key="*this" data-filter="{{index}}" class="{{index===filter?'active':''}}" bindtap="filter">{{item}}</button></view>
+    <view class="options">
+      <button wx:for="{{results}}" wx:key="num" data-index="{{item.i}}" disabled="{{item.opponent}}" bindtap="select" class="option {{item.selected?'chosen':''}}">
+        <image webp lazy-load mode="aspectFit" src="{{item.cover}}"></image>
+        <view>{{item.name}}</view><text class="small">{{item.opponent?'已是对手':item.selected?'已选中':item.club+' · '+item.num+' 号'}}</text>
+      </button>
+    </view>
+    <view wx:if="{{!results.length}}" class="note center">没有匹配的球员，试试球衣号码。</view>
+  </block>
+  <block wx:elif="{{phase==='ledger'}}">
+    <view class="split"><view class="heading">本机战绩</view><button class="minor" bindtap="restart">返回</button></view>
+    <view class="paper stack">
+      <view class="strong">77 号 · 汪昌强</view>
+      <view class="levels"><text wx:for="{{stages}}" wx:key="*this" class="{{wanRank===index?'current':''}}">{{index+1}}　{{item}}</text></view>
+      <view class="note">进一球升一档，输掉整场再降一档。加赛也算，最高强神，最低强弟。只有踢完才保存。</view>
+      <view class="strong">18 号 · 张天乐</view>
+      <view class="note">每赢一场，球员卡亮一度，最多六度。原图不变。</view>
+    </view>
+    <view class="paper">
+      <view class="row line-stat" wx:for="{{ledger}}" wx:key="num">
+        <image webp src="{{item.cover}}" mode="aspectFit"></image>
+        <view class="grow"><view class="strong">{{item.name}}　<text class="gold-text small">{{item.badge}}</text></view>
+          <view class="note">{{item.games}} 场 · {{item.wins}} 胜 · {{item.goals}} 球 · {{item.saves}} 扑救</view>
+          <view wx:if="{{item.runs}}" class="note">闪电扑救最佳　{{item.best}} / 8</view>
+        </view>
+      </view>
+      <view wx:if="{{!ledger.length}}" class="note center">先踢完一场，这里就有战绩了。</view>
+    </view>
+  </block>
+  <block wx:elif="{{phase==='build'||phase==='invite'}}">
+    <view class="split"><view class="heading">{{phase==='build'?'给朋友出 5 球':'好友挑战'}}</view><button class="minor" bindtap="restart">自由选人</button></view>
+    <view class="hero stack center">
+      <view class="kicker">{{phase==='build'?'射手出题':'门将接招'}}</view>
+      <image class="challenge-card" webp mode="aspectFit" src="{{phase==='build'?pair[0].cover:pair[1-kicker].cover}}"></image>
+      <view class="heading">{{phase==='build'?pair[0].name:pair[1-kicker].name}}</view>
+      <view class="note">{{phase==='build'?(draft.length===5?'方向已藏好，可以交给朋友了。':'连选 5 次射门方向，朋友扑出 3 球就过关。'):tip}}</view>
+      <view wx:if="{{phase==='build'}}" class="row stamps">
+        <text wx:for="{{slots}}" wx:key="*this" class="{{draft[index]?'set':''}}">{{draft[index]||index+1}}</text>
+      </view>
+    </view>
+    <block wx:if="{{phase==='build'}}">
+      <view class="row" wx:if="{{draft.length<5}}"><button wx:for="{{dirs}}" wx:key="*this" class="dir grow primary" data-dir="{{index}}" bindtap="setShot">{{arrows[index]}} {{item}}</button></view>
+      <block wx:else><button open-type="share" class="primary">发给朋友扑</button><button class="line" bindtap="accept">同屏接招</button></block>
+      <view class="split"><button class="minor" bindtap="setShot" data-dir="-1" disabled="{{!draft.length}}">撤销一球</button><button class="minor" bindtap="build">重置</button></view>
+    </block>
+    <block wx:else>
+      <view class="note center">{{drill?'猜方向，挑战不改变称号和战绩。':'扑向亮起的位置，用相同的 8 球比一比。'}}</view>
+      <button class="primary kick-off" bindtap="start">我来扑球　→</button>
+      <button class="line" open-type="share">分享这组挑战</button>
+    </block>
   </block>
   <block wx:else>
     <view class="hero game">
       <view class="split">
-        <view class="kicker">{{modes[mode]}}</view>
+        <view class="kicker">{{drill?'好友挑战':modes[mode]}}</view>
         <text class="small">{{phase==='result'?'全场结束':turn}}</text>
       </view>
       <view class="tally">
         <view class="face" wx:for="{{pair}}" wx:key="num">
-          <image webp class="small-photo" mode="aspectFill" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
+          <image webp class="small-photo" mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{compared?1:1+item.light*0.075}})"></image>
           <view class="strong">{{item.name}}</view>
           <view class="small moniker">{{item.badge}}</view>
-          <view class="pips">{{mode===2?(index?'射进':'扑出'):pips[index]}}</view>
+          <view class="pips">{{mode===2||drill?(index===kicker?'射进':'扑出'):pips[index]}}</view>
         </view>
         <view class="score num">{{score[0]}}<text>:</text>{{score[1]}}</view>
       </view>
     </view>
     <block wx:if="{{phase==='result'}}">
-      <view class="paper center stack">
-        <view class="kicker gold-text">银泉战报</view>
+      <view class="paper center stack recap">
+        <view class="kicker gold-text">{{award}}</view>
         <view class="heading">{{tip}}</view>
-        <view class="center" wx:for="{{changes}}" wx:key="*this">{{item}}</view>
-        <button class="primary" bindtap="start">再来一场</button>
-        <button class="line" open-type="share">分享对阵，邀人挑战</button>
+        <view class="scoreline" wx:for="{{changes}}" wx:key="*this">{{item}}</view>
+        <button wx:if="{{winner!==null && pair[winner].num===18}}" class="minor" bindtap="compare">{{compared?'看赢球效果':'对比原卡'}}</button>
+        <button wx:if="{{!drill}}" class="primary" open-type="share">{{mode===2?'比一比这 8 球':'让朋友扑这局的球'}}</button>
+        <button wx:else class="primary" bindtap="build">我也出 5 球</button>
+        <view class="row"><button class="line grow" bindtap="start">{{drill?'再扑一次':'再战一场'}}</button><button class="line grow" bindtap="report" disabled="{{previewing}}">{{previewing?'正在出图…':'生成战报图'}}</button></view>
+        <button class="minor" bindtap="toggleRecap">{{expanded?'收起':'逐球回顾'}}　{{expanded?'−':'＋'}}</button>
+        <block wx:if="{{expanded}}"><view class="split small" wx:for="{{recap}}" wx:key="index">
+          <text>{{item.label}}</text><text class="strong">{{item.result}}</text><text>{{item.details}}</text>
+        </view></block>
       </view>
     </block>
     <block wx:else>
       <view class="pitch">
-        <view class="lights"></view>
-        <view class="net">
-          <view class="zone {{cue===index?'lit':''}}" wx:for="{{dirs}}" wx:key="*this" data-dir="{{index}}" bindtap="pick" aria-label="{{item}}"></view>
-          <view class="keeper dive-{{dive}}">
-            <view class="head"></view><view class="arms"></view>
-            <view class="torso num">{{pair[1-kicker].num}}</view>
-            <view class="legs"></view>
+        <view wx:if="{{!animated}}" class="pitch-fallback">
+          <view class="lights"></view>
+          <view class="net">
+            <view class="zone {{cue===index?'lit':''}}" wx:for="{{dirs}}" wx:key="*this"></view>
+            <view class="keeper dive-{{dive}}">
+              <view class="head"></view><view class="arms"></view>
+              <view class="torso num">{{pair[1-kicker].num}}</view><view class="legs"></view>
+            </view>
           </view>
+          <view class="spot"></view><view class="ball {{shot===-1?'':'air kick-'+shot}} {{shot!==-1 && !goal?'saved':''}}"><view></view></view>
         </view>
-        <view class="spot"></view>
-        <view class="ball {{shot===-1?'':'air kick-'+shot}} {{shot!==-1 && !goal?'saved':''}}"><view></view></view>
+        <canvas type="2d" id="pk-pitch" class="field-2d" style="opacity:{{animated?1:0}}" disable-scroll></canvas>
+        <view class="aim" wx:if="{{phase==='shoot'||phase==='save'||phase==='cue'}}">
+          <button wx:for="{{dirs}}" wx:key="*this" data-dir="{{index}}" aria-label="选{{item}}" bindtap="pick" hover-class="none"></button>
+        </view>
+        <view class="curtain" wx:if="{{phase==='handoff'}}"><text class="strong">交给 {{pair[1-kicker].name}}</text><text class="small">射门方向已隐藏</text></view>
       </view>
-      <view class="center tip">{{tip}}</view>
+      <view class="time" wx:if="{{phase==='cue'}}"><view style="animation-duration:{{windowMs}}ms"></view></view>
+      <view class="center"><view class="tip">{{flight?'起脚！':tip}}</view><view class="note">{{flight?'球飞向门前…':reaction}}</view></view>
       <button wx:if="{{phase==='handoff'}}" class="primary" bindtap="handoff">手机交好了，开始扑救</button>
-      <button wx:elif="{{phase==='reveal'}}" class="primary" bindtap="next">{{finalKick?'看战报':'下一球'}}</button>
+      <view wx:elif="{{phase==='reveal'}}" class="row">
+        <button class="primary grow" bindtap="next" disabled="{{flight}}">{{finalKick?'看战报':'下一球'}}　→</button>
+        <button class="line" bindtap="replay" disabled="{{flight}}">回放</button>
+      </view>
       <view class="row" wx:else>
-        <button wx:for="{{dirs}}" wx:key="*this" class="dir grow {{cue===index?'gold':'primary'}}" disabled="{{phase==='wait'||phase==='flash-result'||phase==='paused'}}" data-dir="{{index}}" bindtap="pick">{{item}}</button>
+        <button wx:for="{{dirs}}" wx:key="*this" class="dir grow {{cue===index?'gold':'primary'}}" disabled="{{phase==='wait'||phase==='flash-result'||phase==='paused'}}" data-dir="{{index}}" bindtap="pick">{{arrows[index]}} {{item}}</button>
       </view>
     </block>
-    <button class="minor" bindtap="restart">返回选人</button>
+    <view wx:if="{{temporary}}" class="notice">存储空间不足，本场战绩仅在本次打开期间有效。</view>
+    <button class="minor" bindtap="restart" disabled="{{flight}}">返回选人</button>
   </block>
 </view>
