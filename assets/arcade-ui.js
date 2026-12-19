@@ -16,16 +16,44 @@
   const params = entry.searchParams;
   const direct = params.get('cup') === 'arcade';
   const privateEntry = params.get('open') === 'member-photo' || entry.hash.startsWith('#photo-invite=') ||
+    params.get('scope') === 'team' || params.get('private') === '1' || params.get('edit') === '1' ||
     (typeof memberPhotoRequested !== 'undefined' && memberPhotoRequested);
   const store = { get:key => localStorage.getItem(key), set:(key,score) => localStorage.setItem(key,String(score)) };
   const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  let session, teamName, timer;
+  let session, teamName, timer, returnHref, challengeHref;
   const control = (action,text,style='',attrs='') =>
     `<button type="button" class="${style}" data-ac="${action}" ${attrs}>${text}</button>`;
   const icon = `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
     <path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const shareable = () => !session.local && /^https?:$/.test(location.protocol);
-  const photo = p => p.src ? `<img alt="" src="${esc(p.src)}" draggable="false">` : `<b class="ac-kit">${p.num}</b>`;
+  const shareable = () => session && !session.local && !privateEntry && /^https?:$/.test(location.protocol);
+  const canPoster = () => typeof window.LaoheChallengePoster?.open === 'function';
+  const messageBox = '<div class="ac-message" role="status"></div>';
+  function invitation() {
+    if (!shareable()) return null;
+    const packet = session.share();
+    const url = new URL(location.origin);
+    url.pathname = location.pathname;
+    url.search = packet.query;
+    return {title:packet.title,url:url.href};
+  }
+  function syncAddress() {
+    const packet = invitation();
+    if (!packet) return;
+    if (!returnHref) {
+      const previous = new URL(location.href);
+      if (previous.searchParams.get('cup') === 'arcade') {
+        for (const key of ['cup','game','seed','target','pool']) previous.searchParams.delete(key);
+      }
+      returnHref = previous.href;
+    }
+    // In-app browsers can forward the address bar directly. Keep it on the same challenge.
+    if (challengeHref && location.href !== challengeHref) return;
+    try {
+      if (location.href !== packet.url) history.replaceState(history.state,'',packet.url);
+      challengeHref = packet.url;
+    } catch (e) {} // Some webviews disallow replacing the address. The copy action still works.
+  }
+  const photo = p => p.src ? `<img alt="" src="${esc(p.src)}" draggable="false">` : `<b class="ac-kit">${esc(p.num || p.role || '')}</b>`;
   const portrait = (p,style) => `<span class="ac-portrait ${style}">${photo(p)}</span>`;
 
   function hub(v) {
@@ -75,19 +103,27 @@
       ${v.answered ? control('next',(v.turn + 1 === v.total ? '看成绩' : '下一题') + icon,'ac-primary',`data-turn="${v.turn}"`) : ''}`;
   }
   function result(v) {
-    const review = v.wrong.map(p => `<li>${portrait(p,'away')}
+    const send = !v.practice && shareable();
+    const poster = send && canPoster();
+    const invite = typeof navigator.share === 'function' ? '发给朋友' : '复制挑战';
+    const review = v.wrong.map((p,i) => `<li data-review="${i}">${portrait(p,'away')}
       <b>${p.num ? p.num+' 号' : esc(p.role)} ${esc(p.name)}</b><span>选了 ${esc(p.guess)}</span></li>`).join('');
     return `<div class="ac-result">
       <span>${v.verdict}</span><strong>${v.result}</strong>
       <p>${v.game === 'memory' ? '配对率' : '正确率'} ${v.rate}% · 最长连中 ${v.longest} 次</p>
       <p>${v.target ? '对手 ' + v.target + ' · ' : ''}${v.best ? '本机最佳 ' + v.best : '错题重练不记入战绩'}</p>
-    </div>${!v.practice && shareable() ? control('share','发给朋友挑战同一局' + icon,'ac-primary') : ''}
-    <div class="ac-options">${v.practice ? control('restart','重做原题','ac-outline') :
-      control('relay','同机换人',shareable() ? 'ac-outline' : 'ac-primary')}${control('new','换一局','ac-outline')}</div>
+    </div>${send ? `<div class="ac-send">${control('share',invite + icon,'ac-primary')}
+      ${poster ? control('poster','生成海报','ac-retry') : ''}</div>${messageBox}` : ''}
+    <div class="ac-options ${v.practice ? '' : 'ac-rounds'}">
+      ${control('restart',v.practice ? '重做原题' : '原题再来','ac-outline')}
+      ${v.practice ? '' : control('relay','同机换人',send ? 'ac-outline' : 'ac-primary')}
+      ${control('new','换一局','ac-outline')}</div>
+    ${poster ? '<div class="ac-poster-root"></div>' : ''}
     ${review ? control('practice',`重练 ${v.wrong.length} 道错题`,'ac-retry') + `<ul class="ac-wrong">${review}</ul>` : ''}`;
   }
   function render(reset=false) {
     const v = session.view();
+    syncAddress();
     const active = document.activeElement;
     const keyboard = active && active.matches(':focus-visible');
     const focus = active && active.dataset;
@@ -99,8 +135,8 @@
       (['memory','faces'].includes(v.screen) ? `<div class="ac-tools">
         ${control('restart',v.practice ? '重做原题' : '本局重来')}
         ${control('new','换一局')}
-        ${!v.practice && shareable() ? control('share','邀好友同题') : ''}</div>` : '') +
-      '<div class="ac-message" role="status"></div>';
+        ${!v.practice && shareable() ? control('share',typeof navigator.share === 'function' ? '邀好友同题' : '复制挑战') : ''}
+        </div>${messageBox}` : '');
     body.scrollTop = reset ? 0 : previous;
     if (keyboard) {
       const selector = v.answered ? '[data-ac="next"]' : !reset && focus && focus.ac === 'pick' ?
@@ -141,29 +177,46 @@
     if (!dialog.open) dialog.showModal();
   }
   async function share() {
-    if (!shareable()) return;
-    const packet = session.share();
-    const url = new URL(location.origin);
-    url.pathname = location.pathname;
-    url.search = packet.query;
+    const packet = invitation();
     const message = body.querySelector('.ac-message');
-    if (navigator.share) {
-      try { await navigator.share({title:packet.title,text:packet.title,url:url.href}); return; }
+    if (!packet || !message || session.practice) return;
+    const text = packet.title + '\n' + packet.url;
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({...packet,text:packet.title}); return; }
       catch (e) { if (e.name === 'AbortError') return; }
     }
+    if (!body.contains(message)) return;
     try {
-      await navigator.clipboard.writeText(packet.title + '\n' + url.href);
-      message.textContent = '已复制挑战链接，粘贴给朋友就能玩';
+      await navigator.clipboard.writeText(text);
+      if (!body.contains(message)) return;
+      message.textContent = '已复制挑战，粘贴给朋友就能玩';
     } catch (e) {
+      if (!body.contains(message)) return;
       const field = document.createElement('textarea');
       field.readOnly = true;
-      field.value = url.href;
-      field.setAttribute('aria-label','同局挑战链接，长按复制');
-      message.textContent = '长按复制同局挑战链接';
+      field.value = text;
+      field.setAttribute('aria-label','同局挑战和链接，长按复制');
+      message.textContent = '长按下方文字复制，粘贴给微信好友';
       message.appendChild(field);
-      field.select();
+      field.style.height = Math.min(field.scrollHeight + 2,240) + 'px';
+      try { field.select(); field.setSelectionRange(0,text.length); } catch (e) {}
     }
     message.scrollIntoView({block:'nearest'});
+  }
+  async function poster(button) {
+    const root = body.querySelector('.ac-poster-root');
+    const packet = invitation();
+    if (!packet || !root || !canPoster() || session.screen !== 'result' || session.practice || button.disabled) return;
+    const message = body.querySelector('.ac-message');
+    message.textContent = '';
+    button.disabled = true;
+    try {
+      await window.LaoheChallengePoster.open({...packet,root,
+        mode:session.game === 'memory' ? 'pairs' : 'faces',score:session.score,total:session.total,
+        pool:session.history ? 'history' : 'current'});
+    } catch (e) {
+      if (body.contains(root)) message.textContent = '暂时无法生成海报，可以直接把挑战发给朋友';
+    } finally { button.disabled = false; }
   }
 
   dialog.addEventListener('click',event => {
@@ -172,6 +225,7 @@
     const { ac,i,turn } = button.dataset;
     if (ac === 'close') { dialog.close(); return; }
     if (ac === 'share') { share(); return; }
+    if (ac === 'poster') { poster(button); return; }
     if (!session.local && (ac==='history' || ac==='cup')) { open('hub',null,null,ac); return; }
     if (!session.act(ac,Number(i),Number(turn))) return;
     clearTimeout(timer);
@@ -184,8 +238,14 @@
   });
   dialog.addEventListener('error',event => {
     const img = event.target;
-    if (session && img.tagName === 'IMG' && body.contains(img)) {
+    if (session && img.tagName === 'IMG' && body.contains(img) && !img.closest('.ac-poster-root')) {
       session.broken.add(img.getAttribute('src'));
+      // A slow review image must not discard an open poster or a selected challenge link.
+      const item = img.closest('[data-review]');
+      if (session.screen === 'result' && item) {
+        img.parentElement.innerHTML = photo(session.view().wrong[item.dataset.review]);
+        return;
+      }
       render();
     }
   },true);
@@ -194,12 +254,10 @@
     clearTimeout(timer);
     body.replaceChildren();
     session = null;
-    if (direct && !window.TeamStudio && !privateEntry) {
-      const url = new URL(location.href);
-      if (url.searchParams.get('cup') !== 'arcade') return;
-      for (const key of ['cup','game','seed','target','pool']) url.searchParams.delete(key);
-      history.replaceState(history.state,'',url);
+    if (returnHref && location.href === challengeHref) {
+      try { history.replaceState(history.state,'',returnHref); } catch (e) {}
     }
+    returnHref = challengeHref = '';
   });
   document.addEventListener('click',event => {
     const trigger = event.target.closest('[data-arcade]');

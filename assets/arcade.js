@@ -162,7 +162,7 @@
         this.screen = 'faces';
         this.practice = true;
         this.misses = [];
-        this.choice = this.target = null;
+        this.choice = null;
         this.score = this.turn = this.streak = this.longest = 0;
         return true;
       }
@@ -205,9 +205,11 @@
       }
       const total = this.total;
       const score = this.score;
+      // Practice is unranked. Keep the challenge on the session for a full replay.
+      const target = this.practice ? null : this.target;
       const data = { screen,game,score,total,streak:this.streak,longest:this.longest,practice:this.practice,
         title:this.practice ? '错题重练' : (this.history?'历届 · ':'')+labels[game],
-        target:this.target === null ? '' : scoreText(game,this.target,total),
+        target:target === null ? '' : scoreText(game,target,total),
         best:this.practice ? '' : this.record(game) };
       if (screen === 'memory') {
         data.hits = this.hits.size;
@@ -242,8 +244,8 @@
       } else {
         data.result = scoreText(game,score,total);
         data.rate = Math.round(100 * (game === 'memory' ? total / score : score / total));
-        data.verdict = this.target === null ? (game === 'memory' ? '全员配对' : score === total ? '全对！' : '挑战完成') :
-          score === this.target ? '平局' : wins(game,score,this.target) ? '赢下挑战' : '对手领先';
+        data.verdict = target === null ? (game === 'memory' ? '全员配对' : score === total ? '全对！' : '挑战完成') :
+          score === target ? '平局' : wins(game,score,target) ? '赢下挑战' : '对手领先';
         data.wrong = this.misses.map(({question:q,guess}) => ({
           src:this.picture(q.player,q.kit),name:q.player.name,num:q.player.num,role:q.player.role,guess:guess.name
         }));

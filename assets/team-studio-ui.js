@@ -211,19 +211,21 @@
       return '<div class="ts-row ts-row-'+r.count+'">'+tokens.join('')+'</div>';
     }).join('');
     const active=selected!==null?byId(t.slots[selected]):null;
+    const bench=T.bench(t);
     let hint='';
     if (incoming) {
       hint='<span>点场上球员，换上 <strong>'+esc(byId(incoming).name)+'</strong></span>'+button('cancel','取消');
     } else if (selected!==null) {
       hint=(active?'<span>点另一人换位</span>'+button('edit','编辑','',active.id)+button('bench','下场','',active.id):
-        '<span>点球员填入</span>'+button('new','新增球员'))+button('cancel','取消');
+        '<span>点替补填入</span>'+(t.players.length<99?button('new','新增球员'):''))+button('cancel','取消');
     } else if (!t.players.length) {
       hint='<span>先把队友加进来</span>'+button('new','新增球员')+button('bulk','批量录入','ts-primary');
     } else {
-      hint='<span>点两人换位，点替补上场</span>'+button('poster','保存海报');
+      const message=bench.length?'点替补上场，点两人换位':
+        t.slots.includes(null)?'点空位加人，点两人换位':'点球员编辑，点两人换位';
+      hint='<span>'+message+'</span>'+button('poster','保存首发图');
     }
     $('ts-guide').innerHTML=hint;
-    const bench=t.players.filter(p=>!t.slots.includes(p.id));
     $('ts-bench').innerHTML=bench.length?'<strong>替补</strong>'+bench.map(p=>
       button('place','<b>'+p.num+'</b>'+esc(p.name),'ts-sub'+(incoming===p.id?' ts-picked':''),p.id)).join(''):'';
   }
@@ -289,8 +291,8 @@
   function slotTap(n) {
     const t=current(), key=t.slots[n];
     if (incoming) return update(T.sub(t,n,incoming),'已换上 '+byId(incoming).name);
+    if (T.canAddAt(t,n,selected,incoming)) return playerForm(null,n);
     if (selected===null) {
-      if (!key&&!t.players.length) return playerForm(null,n);
       selected=n;
     } else if (selected===n) {
       clearSelection();
@@ -302,6 +304,7 @@
     }
     drawPitch();
     drawList();
+    if (selected!==null&&!t.slots[selected]) $('ts-bench').scrollIntoView({block:'nearest'});
   }
   function place(id) {
     const t=current();
@@ -508,7 +511,7 @@
     c.width=1080;
     c.height=1440;
     const ctx=c.getContext('2d'),layout=T.formation(t.shape);
-    const color=t[t.kit+'Color'];
+    const color=t.color;
     const font=(text,x,y,size,max,fill='#fff',weight=700)=>{
       ctx.fillStyle=fill;
       ctx.font=weight+' '+size+'px "PingFang SC","Microsoft YaHei",sans-serif';
@@ -557,15 +560,14 @@
     let index=0;
     for (const [i,r] of layout.rows.entries()) {
       for (let j=0;j<r.count;j++) {
-        const p=t.players.find(p=>p.id===t.slots[index]);
-        index++;
+        const p=t.starters[index++];
         if (!p) continue;
         const w=Math.min(350,956/r.count);
         const x=540+(j-(r.count-1)/2)*w;
         const y=236+1048*(i+.5)/layout.rows.length-24;
         let img;
-        if (p[t.kit]) {
-          try { img=await loadImage(p[t.kit]); } catch {}
+        if (p.photo) {
+          try { img=await loadImage(p.photo); } catch {}
         }
         ctx.save();
         ctx.fillStyle=color;
@@ -595,22 +597,19 @@
         font(title,x,y+83,32,w-30);
       }
     }
-    const bench=t.players.filter(p=>!t.slots.includes(p.id));
-    const shown=bench.slice(0,7).map(p=>p.num+' '+p.name).join('   ');
-    const note=shown.length>54?'替补 '+amount(bench.length):'替补  '+shown+(bench.length>7?' 等 '+amount(bench.length):'');
-    font(bench.length?note:'首发 '+amount(t.slots.filter(Boolean).length),540,1373,31,956);
+    font('首发 '+amount(t.starters.filter(Boolean).length)+'   ·   替补 '+amount(t.benchCount),540,1373,31,956);
     return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(Error('海报生成失败，请稍后重试。')),'image/png'));
   }
   function shareMenu() {
     const t=current();
     const blank=seed.scope==='web'&&/^https?:$/.test(location.protocol)?
       button('blank',icon('share')+'<span>复制空白工作台链接<small>邀请别的球队来用，不带本机名单</small></span>'):'';
-    dialog('分享「'+t.name+'」','<p class="ts-subtle">仅导出这支球队。文件会包含球员姓名和照片，请先征得本人同意。</p>'+
+    dialog('分享「'+t.name+'」','<p class="ts-subtle">HTML 和 JSON 包含全队姓名及主客场照片。分享前请征得球员同意。</p>'+
       '<div class="ts-share">'+
-      button('html',icon('ball')+'<span>离线球场 · HTML<small>朋友用浏览器打开就能排阵、玩游戏</small></span>')+
+      button('html',icon('ball')+'<span>离线球场 · HTML<small>浏览器打开就能玩。改完请重新导出再发。</small></span>')+
       button('json',icon('memory')+'<span>可编辑名单 · JSON<small>换设备、备份或导入其他工作台</small></span>')+
-      button('poster',icon('photo')+'<span>阵容海报 · PNG<small>把本场首发发到群里</small></span>')+
-      blank+'</div><p class="ts-subtle">各自的修改保存在本机。再次分享前请重新导出。</p>');
+      button('poster',icon('photo')+'<span>首发海报 · PNG<small>队名、阵型、首发姓名、号码和当前照片。替补只显示人数。</small></span>')+
+      blank+'</div>');
   }
   async function copyBlankLink() {
     const link=location.origin+new URL('./teams.html',location.href).pathname;
@@ -637,7 +636,7 @@
         blob=new Blob([JSON.stringify(T.pack(t))],{type:'application/json'});
         name='球队名单.json';
       } else {
-        blob=await poster(t);
+        blob=await poster(T.posterData(t));
         name='首发阵容.png';
       }
       download(blob,fileName(t.name)+'-'+name);
@@ -662,7 +661,13 @@
       case 'squad':
       case 'lineup': return view(ts);
       case 'home':
-      case 'away': if (t.kit!==ts) update({...t,kit:ts}); return;
+      case 'away':
+        if (t.kit!==ts) {
+          ({state:app,undo}=T.changeKit(app,undo,ts));
+          render();
+          save();
+        }
+        return;
       case 'slot': return slotTap(Number(key));
       case 'cancel': clearSelection(); drawPitch(); drawList(); return;
       case 'place': return place(key);

@@ -113,9 +113,16 @@
         <view class="heading">{{tip}}</view>
         <view class="scoreline" wx:for="{{changes}}" wx:key="*this">{{item}}</view>
         <button wx:if="{{winner!==null && pair[winner].num===18}}" class="minor" bindtap="compare">{{compared?'看赢球效果':'对比原卡'}}</button>
-        <button wx:if="{{!drill}}" class="primary" open-type="share">{{mode===2?'比一比这 8 球':'让朋友扑这局的球'}}</button>
-        <button wx:else class="primary" bindtap="build">我也出 5 球</button>
-        <view class="row"><button class="line grow" bindtap="start">{{drill?'再扑一次':'再战一场'}}</button><button class="line grow" bindtap="report" disabled="{{previewing}}">{{previewing?'正在出图…':'生成战报图'}}</button></view>
+        <button class="primary" open-type="share">{{drill||mode===2?'分享我的扑救成绩':'让朋友扑这局的球'}}</button>
+        <view class="row" wx:if="{{drill||mode===2}}">
+          <button class="line grow" bindtap="start">重扑这 {{drill?count:8}} 球</button>
+          <button wx:if="{{drill}}" class="line grow" bindtap="build">我也出 5 球</button>
+          <button wx:else class="line grow" bindtap="newFlash">换一组</button>
+        </view>
+        <view class="row">
+          <button wx:if="{{!drill && mode!==2}}" class="line grow" bindtap="start">再战一场</button>
+          <button class="line grow" bindtap="report" disabled="{{previewing}}">{{previewing?'正在出图…':'生成战报图'}}</button>
+        </view>
         <button class="minor" bindtap="toggleRecap">{{expanded?'收起':'逐球回顾'}}　{{expanded?'−':'＋'}}</button>
         <block wx:if="{{expanded}}"><view class="split small" wx:for="{{recap}}" wx:key="index">
           <text>{{item.label}}</text><text class="strong">{{item.result}}</text><text>{{item.details}}</text>

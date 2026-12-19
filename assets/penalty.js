@@ -58,7 +58,7 @@
       }));
     });
   }
-  function shareLink(href, pair, mode, play='', red=false) {
+  function shareLink(href, pair, mode, play='', red=false, saved=null) {
     const url = new URL(href);
     url.username = '';
     url.password = '';
@@ -67,8 +67,11 @@
     url.searchParams.set('team', pair[0].team);
     url.searchParams.set('cup', 'penalty');
     url.searchParams.set('card', [pair[0].num,pair[1].num,mode].join('-'));
-    if (parseChallenge(play,mode)) url.searchParams.set('play',play);
+    const challenge=parseChallenge(play,mode);
+    if (challenge) url.searchParams.set('play',play);
     if (red) url.searchParams.set('kit','red');
+    const count=parseSharedSaves(challenge,saved);
+    if (count!==null) url.searchParams.set('saved',String(count));
     return url.href;
   }
   function initial(players, code) {
@@ -109,12 +112,19 @@
     const need=flash ? Math.min(flashRounds,benchmark+1):Math.ceil(length/2);
     return {code,flash,shooter,keeper:1-shooter,shots,need,benchmark};
   }
+  // A forwarded result is only a comparison for this exact drill. It cannot update a record.
+  function parseSharedSaves(challenge,value) {
+    if (!challenge || challenge.flash || !Array.isArray(challenge.shots)) return null;
+    if (typeof value==='string' && /^[0-5]$/.test(value)) value=Number(value);
+    return Number.isInteger(value) && value>=0 && value<=challenge.shots.length ? value : null;
+  }
   function invite(mode,match,flash) {
     if (mode==='flash') return challengeCode(flash.map(p=>p.target),1,flash.filter(p=>p.saved).length);
     if (!match || match.winner===null) return '';
     return challengeCode(match.played.filter(p=>p.kicker===match.winner).slice(-5).map(p=>p.shot),match.winner);
   }
-  function challengeText(pair,c) {
+  function challengeText(pair,c,forwarded=false) {
+    if(c.flash && forwarded) return '同样的 8 球，好友扑出 '+c.benchmark+' 球。'+(c.benchmark===8?'你能全扑吗？':'你能超过好友吗？');
     if(c.flash) return '同样的 8 球，我扑出 '+c.benchmark+' 球。'+(c.benchmark===8?'你能全扑吗？':'你能超过我吗？');
     return pair[c.shooter].name+' 的 '+c.shots.length+' 脚点球，你能扑出 '+c.need+' 球吗？';
   }
@@ -257,6 +267,11 @@
     });
     return {records,changes,achievement:award(match,null)};
   }
+  function flashGroup(previous,random=Math.random) {
+    const targets=Array.from({length:flashRounds},()=>Math.floor(random()*3));
+    if(previous && targets.every((v,i)=>v===previous[i]))targets[0]=(targets[0]+1)%3;
+    return targets;
+  }
   function flashReport(record,plays,challenge) {
     if(!Array.isArray(plays) || plays.length!==flashRounds)throw Error('Unfinished flash');
     const after=profile(record), saves=plays.filter(p=>p.saved);
@@ -278,6 +293,6 @@
       result:q.goal?'进球':'被扑',details:'射'+directions[q.shot]+' / 扑'+directions[q.dive]}));
   }
   return {teams, modes, directions, titles, rounds, flashRounds, specials, roster, shareLink, initial,
-    challengeCode,parseChallenge,invite,challengeText,drillStep,matches,award,reaction,progression,report,flashReport,recap,
-    create, resolve, cpu, roundText, flashWindow, flashAttempt, profile, badge, rankAfterGoal, finish, change};
+    challengeCode,parseChallenge,parseSharedSaves,invite,challengeText,drillStep,matches,award,reaction,progression,report,flashReport,recap,
+    create, resolve, cpu, roundText, flashWindow, flashAttempt, flashGroup, profile, badge, rankAfterGoal, finish, change};
 });

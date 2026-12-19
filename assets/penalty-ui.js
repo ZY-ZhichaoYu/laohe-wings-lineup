@@ -5,6 +5,7 @@
   const studio=window.TeamStudio;
   let players=studio?[]:game.roster(window.LaoheCompetition,window.LAOHE_PLAYER_DATA);
   let clubName='',red=false,challenge=null,draft=[],attempts=[],summary,shareCode='',lastMove=null;
+  let friendSaves=null,flashPlan=null,returnAddress='',gameAddress='';
   const trophy=typeof uiIcon==='function'?uiIcon('trophy'):'';
   function loadTeam(){
     const team=studio.current();
@@ -29,11 +30,16 @@
   const find=selector=>main.querySelector(selector);
   const labels=['人机对战','双人同屏','闪电扑救'];
   const entry=new URL(location.href);
-  const direct=!studio && entry.searchParams.get('cup')==='penalty';
-    const requested=direct?entry.searchParams.get('card'):'';
+  const privateEntry=entry.searchParams.get('open')==='member-photo'||entry.hash.startsWith('#photo-invite=')||
+    entry.searchParams.get('scope')==='team'||entry.searchParams.get('private')==='1'||entry.searchParams.get('edit')==='1'||
+    (typeof memberPhotoRequested!=='undefined'&&memberPhotoRequested);
+  const canShare=!studio && !privateEntry && /^https?:$/.test(location.protocol);
+  const direct=!studio && !privateEntry && entry.searchParams.get('cup')==='penalty';
+  const requested=direct?entry.searchParams.get('card'):'';
   let {pair,mode}=studio?{pair:[],mode:'solo'}:game.initial(players,requested);
   if(direct && requested===pair[0].num+'-'+pair[1].num+'-'+mode){
     challenge=game.parseChallenge(entry.searchParams.get('play'),mode);
+    if(entry.searchParams.getAll('saved').length===1)friendSaves=game.parseSharedSaves(challenge,entry.searchParams.get('saved'));
     red=entry.searchParams.get('kit')==='red';
   }
 
@@ -91,7 +97,7 @@
     title.focus({preventScroll:true});
   }
   function goHome() {
-    stop();pitch=null;locked=null;challenge=null;shareCode='';draft=[];
+    stop();pitch=null;locked=null;challenge=null;shareCode='';draft=[];friendSaves=flashPlan=summary=null;
     const selected=pair.map((p,i)=>{
       const r=record(p);
       const role=mode==='flash'?(i?'射手':'你守门'):mode==='duo'?(i?'玩家二':'玩家一'):(i?'电脑':'你');
@@ -111,8 +117,9 @@
       <div class="pk-tools">${button('swap','⇄　交换位置','pk-text')}${button('kit',studio?(red?'换客场':'换主场'):(red?'换蓝卡':'换红卡'),'pk-text',`aria-label="切换主客场球衣"`)}${button('shuffle',randomIcon+' 随机选人','pk-text')}</div>
       <div class="pk-how"><b>${mode==='flash'?'反应挑战 · 8 球': '每人 3 球 · 平局加赛'}</b><p>${rule}</p></div>
       ${button('start',(mode==='flash'?'开始扑救':'开球')+arrow,'pk-primary pk-start')}
-      <div class="pk-bottom">${button('ledger',trophy+' 我的战绩','pk-text')}${button('create','出 5 球给朋友','pk-text')}${studio?'':button('share','复制对阵','pk-text')}</div>
+      <div class="pk-bottom">${button('ledger',trophy+' 我的战绩','pk-text')}${button('create',canShare?'出 5 球给朋友':'同屏出 5 球','pk-text')}${canShare?button('share','复制对阵','pk-text'):''}</div>
       <div class="pk-note" role="status"></div>`);
+    syncAddress();
   }
   function picker(side) {
     const other=pair[1-side];
@@ -155,33 +162,73 @@
     const n=find('.pk-note');if(n)n.textContent=text;
   }
   function publicLink() {
-    if(studio)return '';
-    return game.shareLink(location.href,pair,shareCode && mode!=='flash'?'solo':mode,shareCode,red);
+    if(!canShare)return '';
+    const drill=challenge && !challenge.flash;
+    const saved=drill && phase==='result'?summary.count:friendSaves;
+    return game.shareLink(location.href,pair,shareCode && mode!=='flash'?'solo':mode,shareCode,red,saved);
+  }
+  // Keep the browser's share menu on the same round as our own buttons. On
+  // close, restore the actual lineup tab, even when the shooter swapped teams.
+  function rememberAddress(){
+    returnAddress=gameAddress='';
+    if(!canShare)return;
+    const url=new URL(location.href);
+    if(url.username||url.password||url.hash.startsWith('#photo-invite=')||
+      Array.from(url.searchParams.keys()).some(key=>!['team','cup','card','play','kit','saved'].includes(key)))return;
+    if(url.searchParams.has('cup') && url.searchParams.get('cup')!=='penalty')return;
+    gameAddress=url.href;
+    if(url.searchParams.get('cup')==='penalty'){
+      for(const key of ['cup','card','play','kit','saved'])url.searchParams.delete(key);
+    }
+    returnAddress=url.href;
+  }
+  function syncAddress(closing=false){
+    if(!gameAddress || location.href!==gameAddress)return;
+    const address=closing?returnAddress:publicLink();
+    if(!address || address===location.href)return;
+    try{history.replaceState(history.state,'',address);gameAddress=address;}catch{/* Copy and QR still work. */}
+  }
+  function copyText(invitation){
+    if(challenge && !challenge.flash && phase==='result'){
+      const n=summary.count,total=attempts.length;
+      return pair[challenge.keeper].name+' 扑出 '+n+'/'+total+'，'+(summary.passed?'挑战成功！':'还差 '+(challenge.need-n)+' 球过关。')+
+        (canShare?'你也来扑这 '+total+' 球。':'');
+    }
+    if(mode==='flash'&&!canShare)return pair[0].name+' 扑出 '+flash.filter(p=>p.saved).length+' / 8 球';
+    let text=pair[0].name+' 对阵 '+pair[1].name+' · 来踢一场点球！';
+    if(invitation)text=game.challengeText(pair,invitation,phase==='invite');
+    if(invitation && phase==='invite' && friendSaves!==null)text='好友扑出 '+friendSaves+'/'+invitation.shots.length+'。'+text;
+    if((phase==='result'||phase==='poster')&&mode!=='flash')text=pair[0].name+' '+match.score.join('∶')+' '+pair[1].name+'。'+(canShare?text:'点球大战结束。');
+    return text;
   }
   async function share(native=false) {
     const n=find('.pk-note');
     if(!n)return;
     const link=publicLink();
-    let text=pair[0].name+' 对阵 '+pair[1].name+' · 来踢一场点球！';
+    syncAddress();
     const invitation=game.parseChallenge(shareCode,mode==='flash'?'flash':'solo');
-    if(invitation)text=game.challengeText(pair,invitation);
-    if((phase==='result'||phase==='poster')&&mode!=='flash')text=pair[0].name+' '+match.score.join('∶')+' '+pair[1].name+'。'+(studio?'点球大战结束。':text);
-    if(studio && mode==='flash')text=pair[0].name+' 扑出 '+flash.filter(p=>p.saved).length+' / 8 球';
+    const text=copyText(invitation);
     if(native && navigator.share && link){
       try{await navigator.share({title:'点球挑战',text,url:link});return;}
-      catch(e){if(e.name==='AbortError')return;}
+      catch(e){if(e.name==='AbortError'||!n.isConnected)return;}
     }
     const message=text+(link?'\n'+link:'');
     try{
       await navigator.clipboard.writeText(message);
-      n.textContent=studio?'比分已复制。':invitation?'挑战已复制，发给朋友就能接着玩。':'对阵已复制，对方可以用这两位球员开赛。';
+      if(!n.isConnected)return;
+      n.textContent=!link?'比分已复制。':invitation?'已复制，粘贴到微信就能挑战同一局。':'对阵已复制，对方可以用这两位球员开赛。';
     }catch{
+      if(!n.isConnected)return;
       const t=document.createElement('textarea');
       t.value=message;t.readOnly=true;t.setAttribute('aria-label','长按复制');
-      n.replaceChildren(t);t.select();
+      n.replaceChildren('长按下方文字复制，粘贴到微信',t);
+      t.style.height=(t.scrollHeight+4)+'px';
+      t.focus({preventScroll:true});t.select();
     }
+    n.scrollIntoView({block:'nearest'});
   }
   function setupChallenge(){
+    friendSaves=challenge=flashPlan=summary=null;
     const ready=draft.length===5;
     shareCode=ready?game.challengeCode(draft,0):'';
     screen('build','给朋友出 5 球',`
@@ -192,10 +239,23 @@
         <p>${ready?'方向已藏好，交给朋友来守门。':'依次选择 5 次射门方向，朋友扑出 3 球就过关。'}</p>
         <div class="pk-stamps">${Array.from({length:5},(_,i)=>`<i class="${draft[i]==null?'':'filled'}">${draft[i]==null?i+1:ready?'✓':['↖','↑','↗'][draft[i]]}</i>`).join('')}</div>
       </div>
-      ${ready?`<div class="pk-result-actions">${studio?'':button('share','复制挑战链接','pk-primary')}${button('accept','同屏接招',studio?'pk-primary':'pk-outline')}</div>`:
+      ${ready?`<div class="pk-result-actions">${canShare?button('send','发给朋友守门','pk-primary'):''}${button('accept','同屏接招',canShare?'pk-outline':'pk-primary')}</div>`:
         `<div class="pk-controls">${game.directions.map((d,i)=>button('set-shot',d,'pk-dir',`data-dir="${i}"`)).join('')}</div>`}
-      <div class="pk-bottom">${button('undo','撤销一球','pk-text',draft.length?'':'disabled')}${button('create','重置','pk-text')}</div>
-      <div class="pk-note" role="status"></div>`);
+      <div class="pk-bottom">${button('undo','撤销一球','pk-text',draft.length?'':'disabled')}${ready&&canShare?button('share','复制链接','pk-text')+imageAction('挑战海报'):''}${button('create','重置','pk-text')}</div>
+      <div class="pk-note" role="status"></div><div class="pk-poster-root"></div>`);
+    syncAddress();
+  }
+  function imageAction(label){
+    return canShare && window.LaoheChallengePoster?.open?button('drill-poster',label,'pk-text'):'';
+  }
+  function drillPoster(){
+    const root=find('.pk-poster-root');
+    if(!root || !canShare || !window.LaoheChallengePoster?.open)return;
+    const c=game.parseChallenge(shareCode,'solo');
+    if(!c)return;
+    const score=phase==='result'?summary.count:null;
+    note('');
+    window.LaoheChallengePoster.open({root,mode:'drill',url:publicLink(),score,total:c.shots.length});
   }
   function receive(){
     const c=challenge;
@@ -204,12 +264,14 @@
       <div class="pk-drill">
         ${photo(pair[c.keeper],'pk-pass')}
         <h3>${esc(pair[c.keeper].name)} 守门</h3>
-        <p>${esc(game.challengeText(pair,c))}</p>
+        ${friendSaves===null?'':`<strong class="pk-benchmark">好友扑出 ${friendSaves} / ${c.shots.length} 球</strong>`}
+        <p>${esc(game.challengeText(pair,c,true))}</p>
         <p>${c.flash?'看亮起的位置，越到后面越快。':'猜左、中、右三个方向。好友挑战不改变称号和战绩。'}</p>
       </div>
       ${button('start','我来扑球 '+arrow,'pk-primary pk-start')}
-      <div class="pk-bottom">${button('home','自由选人','pk-text')}${studio?'':button('share','复制挑战','pk-text')}</div>
+      <div class="pk-bottom">${button('home','自由选人','pk-text')}${canShare?button('share','复制挑战','pk-text'):''}</div>
       <div class="pk-note" role="status"></div>`);
+    syncAddress();
   }
   function tone(freq,seconds,vol=.06,delay=0,end=freq) {
     if(!sounds||!audio)return;
@@ -253,7 +315,9 @@
     board.innerHTML=`${people[0]}<div class="pk-numbers" aria-label="比分 ${tallies[0]} 比 ${tallies[1]}"><b>${tallies[0]}</b><span>:</span><b>${tallies[1]}</b></div>${people[1]}`;
   }
   function start() {
-    exitAfterKick=null;attempts=[];lastMove=null;summary=null;shareCode=challenge?challenge.code:'';
+    exitAfterKick=null;attempts=[];lastMove=null;summary=null;
+    if(mode==='flash'&&!flashPlan)flashPlan=challenge?.shots||game.flashGroup();
+    if(mode!=='flash'||challenge)shareCode=challenge?.code||'';
     base=pair.map(record);live=base.map(game.profile);match=game.create();flash=[];
     screen('game',challenge?'好友挑战':mode==='flash'?'闪电扑救':'点球大战',`
       <div class="pk-board"></div>
@@ -267,6 +331,7 @@
       <div class="pk-controls"></div>
       <div class="pk-under"><span class="pk-round"></span>${button('quit','退出本场','pk-text')}</div>`);
     pitch=new window.LaohePitch(find('canvas'),{club:clubName});
+    syncAddress();
     scoreboard();
     if(mode==='flash')prepareFlash();else next();
   }
@@ -397,7 +462,7 @@
     message(count?'准备下一球':'看亮起的方向，快速扑救','等球门出现提示，再点相同方向。');
     timer=setTimeout(()=>{
       if(document.hidden){pauseFlash();return;}
-      phase='flash-live';flashTarget=challenge?challenge.shots[count]:Math.floor(Math.random()*3);
+      phase='flash-live';flashTarget=flashPlan[count];
       const windowMs=game.flashWindow(count);
       choices();pitch.idle(pair[0],0,flashTarget+1,true);
       // The previously tapped button was removed between rounds. Keep
@@ -456,18 +521,22 @@
   }
   function drillResult(){
     const star=pair[challenge.keeper];
+    const gap=summary.count-friendSaves;
+    const compare=friendSaves===null?'':(gap===0?'和好友打平':gap>0?'比好友多扑 '+gap+' 球':'比好友少扑 '+(-gap)+' 球');
     screen('result','好友挑战',`
       <section class="pk-podium">
         <div class="pk-achieved">${summary.passed?'挑战成功':'还差 '+(challenge.need-summary.count)+' 球'}</div>
         ${photo(star,'pk-champ')}
         <h3>${esc(star.name)} 扑出 ${summary.count} 球</h3>
         <div class="pk-final-score">${summary.count} / ${attempts.length}</div>
-        <p>这次挑战不计入常规比赛战绩。</p>
+        <p>${compare||'这次挑战不计入常规比赛战绩。'}</p>
       </section>
-      <div class="pk-result-actions">${button('return-shot','我也出 5 球','pk-primary')}${button('start','再扑一次','pk-outline')}</div>
-      <div class="pk-bottom">${button('home','自由选人','pk-text')}${studio?'':button('share','复制这组挑战','pk-text')}</div>
-      <div class="pk-note" role="status"></div>
+      ${canShare?`<div class="pk-invite">${button('send','把 '+summary.count+'/'+attempts.length+' 发回群','pk-primary pk-start')}</div>`:''}
+      <div class="pk-result-actions">${button('return-shot','我也出 5 球',canShare?'pk-outline':'pk-primary')}${button('start','再扑一次','pk-outline')}</div>
+      <div class="pk-bottom">${button('home','自由选人','pk-text')}${imageAction('成绩海报')}${canShare?button('share','复制战报','pk-text'):''}</div>
+      <div class="pk-note" role="status"></div><div class="pk-poster-root"></div>
       <details class="pk-recap"><summary>逐球回顾</summary><ol>${recap()}</ol></details>`);
+    syncAddress();
     if(summary.passed)effect('win');
   }
   async function poster(btn,achievement,comment) {
@@ -521,12 +590,13 @@
       <div class="pk-celebrate">${boosts.map(l=>`<strong>${l}</strong>`).join('')}
       <p>${esc(comment)}</p>
       ${!studio&&!quick&&star.name==='张天乐'?button('compare','看看原卡','pk-compare','aria-pressed="false"'):''}</div>
-      ${studio?'':`<div class="pk-invite">${button('send',quick?'比一比这 8 球':'让朋友扑这局的球','pk-primary pk-start')}</div>`}
-      <div class="pk-result-actions">${button('start','再战一场','pk-primary')}${button('poster','生成战报图','pk-outline')}</div>
-      <div class="pk-bottom">${button('home','重新选人','pk-text')}${button('share','复制战报','pk-text')}${button('ledger','我的战绩','pk-text')}</div>
+      ${canShare?`<div class="pk-invite">${button('send',quick?'比一比这 8 球':'让朋友扑这局的球','pk-primary pk-start')}</div>`:''}
+      <div class="pk-result-actions">${quick?button('repeat-flash','重扑这 8 球','pk-outline')+button('new-flash','换一组','pk-outline'):button('start','再战一场','pk-primary')+button('poster','生成战报图','pk-outline')}</div>
+      <div class="pk-bottom">${button('home','重新选人','pk-text')}${quick?button('poster','生成战报图','pk-text'):''}${button('share','复制战报','pk-text')}${button('ledger','我的战绩','pk-text')}</div>
       <div class="pk-note" role="status">${persistent?'':'浏览器限制存储，本次记录仅临时保留。'}</div>
       <details class="pk-recap"><summary>逐球回顾</summary><ol>${recap()}</ol></details>`);
     locked=null;pitch=null;
+    syncAddress();
     const exportButton=find('[data-pk=poster]');
     exportButton.addEventListener('click',()=>poster(exportButton,achievement,comment));
     if(announce)effect('win');
@@ -562,6 +632,7 @@
   }
   function open(){
     if(dlg.open || studio && !loadTeam())return;
+    rememberAddress();
     dlg.showModal();
     if(challenge && !studio)receive();else goHome();
   }
@@ -588,6 +659,14 @@
       case 'undo': draft.pop();setupChallenge();break;
       case 'accept': challenge=game.parseChallenge(shareCode,'solo');if(challenge)receive();break;
       case 'send': share(true);break;
+      case 'drill-poster': drillPoster();break;
+      case 'repeat-flash':
+        if(mode!=='flash'||phase!=='result')break;
+        start();break;
+      case 'new-flash':
+        if(mode!=='flash'||phase!=='result')break;
+        flashPlan=game.flashGroup(flashPlan);
+        challenge=friendSaves=null;shareCode='';start();break;
 
       case 'swap': pair.reverse();goHome();break;
       case 'home': goHome();break;
@@ -619,18 +698,16 @@
   });
   dlg.addEventListener('cancel',e=>{e.preventDefault();requestExit(true);});
   dlg.addEventListener('close',()=>{
+    if(dlg.open)return;
     stop();locked=null;pitch=null;phase='';challenge=null;draft=[];shareCode='';main.replaceChildren();
+    flashPlan=friendSaves=summary=null;
     if(audio && sounds){audio.suspend();sounds=false;sound.textContent='音效关';sound.setAttribute('aria-pressed','false');}
-    const clean=new URL(location.href);
-    if(!studio && clean.searchParams.get('cup')==='penalty'){
-      clean.searchParams.delete('play');clean.searchParams.delete('kit');
-      clean.searchParams.delete('cup');clean.searchParams.delete('card');
-      history.replaceState(history.state,'',clean.href);
-    }
+    syncAddress(true);
+    gameAddress=returnAddress='';
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden && dlg.open)pauseFlash();});
   document.getElementById('pk-close').addEventListener('click',()=>requestExit(true));
   document.getElementById('penalty-btn').addEventListener('click',open);
   sound.hidden=!audioAvailable;sound.addEventListener('click',toggleSound);
-  if(direct && (typeof memberPhotoRequested==='undefined'||!memberPhotoRequested))open();
+  if(direct)open();
 })();

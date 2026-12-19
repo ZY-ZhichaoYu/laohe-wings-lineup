@@ -61,6 +61,8 @@ page .arcade button.ar-ticket.ar-green{background:linear-gradient(108deg,#157054
 .ar-art .ar-portrait{width:166rpx;height:166rpx;font-size:52rpx}
 .ar-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:16rpx}
 .ar-options .ar-answer{background:white;color:#102d4c;min-height:100rpx;border:2rpx solid #c5d1dc;gap:15rpx;font-size:31rpx}
+.ar-rounds{grid-template-columns:repeat(3,minmax(0,1fr));gap:12rpx}
+.ar-rounds .ar-answer{padding:8rpx 0;font-size:28rpx}
 .ar-answer .num{color:#566d84;font-size:25rpx}
 .ar-options .right{color:white;background:#16745a;border-color:#16745a}
 .ar-options .wrong{color:white;background:#ad3036;border-color:#ad3036}
