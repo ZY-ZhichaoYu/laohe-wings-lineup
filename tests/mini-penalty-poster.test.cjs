@@ -82,6 +82,31 @@ test('share cover draws two chosen packaged cards and score at 5:4; report inclu
   }
 });
 
+test('two generations of 14 and a numberless manager keep distinct cards on penalty covers and reports',async()=>{
+  const legacy=teams['legacy-11'];
+  const old14=legacy.starters.concat(legacy.bench).find(p=>p.name==='钱诚浩');
+  const manager={...legacy.staff.find(p=>p.role==='领队'),team:'legacy-11',historyCode:'hm',num:'领'};
+  const first={...old14,team:'legacy-11',historyCode:'h14',badge:'队史 · 14 号'};
+  const model={mode:'duo',score:[2,0],complete:true};
+  for(const side of [player(14),manager]){
+    for(const format of ['cover','report']){
+      const {render,log,labels}=device();
+      const pair=[first,{...side,cover:side.home}];
+      await render({...model,pair},format);
+      assert.deepEqual(log.drawn,[old14.cover,side.home]);
+      assert.ok(labels().includes('钱诚浩') && labels().includes(side.name));
+      assert.ok(labels().includes('队史 · 14 号'));
+      assert.ok(labels().includes(side===manager?'领队':'14 号'));
+      assert.doesNotMatch(labels().join(''),/领 号|undefined/);
+    }
+  }
+  const {render,log}=device();
+  for(const patch of [{num:14},{num:'领队'},{historyCode:'h14'},{team:'wings-8'},{num:'领',historyCode:undefined}]){
+    await assert.rejects(render({...model,pair:[first,{...manager,...patch}]},'report'));
+  }
+  assert.equal(log.dimensions.length,0);
+});
+
 test('challenge previews hide stale scores; complete drills show saves over total, never a fabricated opponent score',async()=>{
   for (const mode of ['solo','duo','flash','drill']) {
     const {render,labels} = device();

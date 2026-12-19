@@ -231,6 +231,16 @@
   }
   const styles=['team-studio.css','penalty.css','arcade.css'];
   const scripts=['team-studio.js','team-studio-ui.js','penalty.js','penalty-pitch.js','penalty-poster.js','penalty-ui.js','arcade.js','arcade-ui.js'];
+  // Reuse the exact public bundle loaded by this page when making an offline
+  // copy. Never forward the team's URL, an arbitrary source URL or a fragment.
+  function exportResource(file,page,loaded) {
+    if(!styles.includes(file) && !scripts.includes(file))throw Error('无法识别的工作台资源。');
+    const url=new URL('./assets/'+file,page);
+    const asset=new URL(loaded,page);
+    if(asset.origin===url.origin && asset.pathname===url.pathname &&
+      /^\?(?:v=[0-9a-f]{12}|source=\d{1,8})$/.test(asset.search))url.search=asset.search;
+    return url;
+  }
   function safeJSON(data) {
     return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
   }
@@ -265,5 +275,5 @@
     ].join('\n');
   }
   return {layouts,formation,label,id,swatches,team,append,arrange,parseRows,sub,setMember,remove,bench,canAddAt,changeKit,
-    posterData,demo,pack,checkSize,restore,unpack,standalone,styles,scripts,MAX_FILE,MAX_IMAGE};
+    posterData,demo,pack,checkSize,restore,unpack,standalone,exportResource,styles,scripts,MAX_FILE,MAX_IMAGE};
 });

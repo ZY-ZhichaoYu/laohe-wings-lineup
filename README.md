@@ -4,7 +4,8 @@
 
 [之翼阵容](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8) · [只因阵容](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=zhiyin-8) · [GitHub Pages](https://zy-zhichaoyu.github.io/laohe-wings-lineup/)
 
-- **[点球大战](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty)** 可以从两队 33 人中任选两名球员，点球员卡换人，也可以随机抽签。支持人机对战、[双人同屏](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-duo)和[闪电扑救](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-flash)。
+- **[点球大战](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty)** 可以从本届 33 人和队史 13 人中任选两人，点球员卡换人，也可以随机抽签。支持人机对战、[双人同屏](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-duo)和[闪电扑救](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-flash)。
+- **[两代 14 号](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=legacy-11&cup=penalty&card=h14-14-solo&play=k054w&kit=red)** 由钱诚浩主罚，范小睿守门。点「两代 14 号」也能直接排好对阵，再选人机、双人同屏或闪电扑救。搜索「14」能看到两人，搜索「老14」只看队史卡。9、10、14、41 号在不同届都有不同的持有人，战绩各自保存在本机。
 - [红蓝图鉴](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=album)收录本届、历史阵容和球队记忆。按姓名或号码搜索，切换名单可以找到同号码的不同球员。只读时点首发或替补也能放大，左右滑动或按方向键翻卡，支持查看红蓝两套球衣、保存图片和复制单卡链接。
 - [阵容翻牌](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&game=memory)找齐 6 对红蓝卡，比谁步数少。[看脸猜队友](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&game=faces)连答 8 道题，可以重练错题。分享后朋友能拿到同一组题，或直接在同一台手机上换人接力。选择[历届一起玩](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&pool=history)，翻牌可抽到 46 个名字，猜人只从 43 个有肖像的名字中出题。图鉴还保留了 5 题的经典版。
 - [创建我的球队](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/teams.html)可以改队名、配色和照片，一次粘贴整队名单。支持 5、7、8 和 11 人制，导出可独立打开的 HTML 球场、PNG 海报和 JSON 名单。资料存在本机，详见[工作台用法](docs/teams.md)。
@@ -17,6 +18,8 @@
 直接发布主分支时，图鉴使用 `media/pages/` 中可单独加载的缩略图，点开新卡或海报才读取对应的 WebP 原图数据。更换素材后运行 `npm run build` 和 `npm run build:pages-previews`，一并提交更新的缩略图与索引。腾讯云和构建版 Pages 使用带版本号的原生 WebP，构建阶段会移除仅供源码站使用的脚本。
 
 ## 怎么踢点球
+
+本届的分享链接和战绩键保持原样。队史球员使用独立的固定标识，例如 `h14` 对应钱诚浩，`14` 对应范小睿，`hm` 对应无球衣号码的领队。新赛季收录队员时，保留已经分配的标识，以便早先的好友挑战仍能找到同一个人。
 
 点球门里的左、中、右或下方方向键。电脑上也可以按 ←、↑、→ 或数字 1、2、3。射手选方向，门将猜对就能扑出。对战每人 3 球，交替攻守，提前锁定胜局就结束。打平后每人各踢一球，直到一轮结束时分出高下。双人同屏时，门将先别看，等提示交接再拿手机。
 

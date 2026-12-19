@@ -10,6 +10,8 @@ const source=name=>fs.readFileSync(path.resolve(__dirname,'../miniprogram',name)
 const tap=dir=>({currentTarget:{dataset:{dir}}});
 const key=n=>'laohe.penalty.26.wings-8.'+n;
 const parse=share=>Object.fromEntries(new URLSearchParams(share.path.split('?')[1]));
+const choose=dataset=>({currentTarget:{dataset}});
+const historyKey=code=>'laohe.penalty.26.legacy-11.'+code;
 
 function phone(query={duel:'18-77-duo'},options={}){
   const storage=new Map(),writes=[],timers=new Map();
@@ -32,7 +34,7 @@ function phone(query={duel:'18-77-duo'},options={}){
   const cloud={...ui,selectTab(){},confirm:async()=>true,setTeam(team,app){
     if(ui.valid(team))app.globalData.team=team;
   }};
-  const deps={'../../utils/cloud':cloud,'./utils/cloud':cloud,'./generated/channel':{sandbox:true},
+  const deps={'../../utils/cloud':cloud,'./utils/cloud':cloud,'./generated/channel':{sandbox:true},'./generated/penalty':game,
     '../../generated/penalty':game,'../../utils/penalty-poster':{},'../../utils/penalty-field':Field};
   const context={wx,getApp:()=>app,App:o=>{app=o;},Page:o=>{page=o;},require:name=>deps[name],
     Date:{now:()=>time},setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout:token=>timers.delete(token)};
@@ -65,6 +67,147 @@ function phone(query={duel:'18-77-duo'},options={}){
   };
   return {app,page,storage,writes,timers,open,tick,kick};
 }
+
+test('mini picker keeps all current players and adds distinct history identities including the numberless manager',()=>{
+  const {page:p,writes}=phone();
+  p.picker(choose({seat:0}));
+  const list=p.data.results;
+  assert.equal(list.length,46);
+  assert.equal(new Set(list.map(x=>x.playerKey)).size,46);
+  assert.equal(new Set(list.map(x=>x.name)).size,46);
+  assert.deepEqual(Array.from(p.data.filters),['全部','之翼','只因','队史']);
+  const names=p=>Array.from(p.data.results,x=>x.name);
+  for(const [filter,count,club] of [[1,15,'之翼'],[2,18,'只因'],[3,13,'队史']]){
+    p.filter(choose({filter}));
+    assert.equal(p.data.results.length,count);
+    assert.ok(p.data.results.every(x=>x.club===club));
+  }
+  assert.deepEqual(Array.from(p.data.results.filter(x=>x.jersey),x=>x.num),[12,23,41]);
+  p.search({detail:{value:'领队'}});
+  assert.deepEqual(names(p),['许俊秋']);
+  assert.equal(p.data.results[0].identity,'队史 · 领队');
+  assert.equal(p.data.results[0].playerKey,'hm');
+  assert.ok(p.data.options.every(s=>!s.includes('领 号')));
+  p.search({detail:{value:'老14'}});
+  assert.deepEqual(names(p),['钱诚浩']);
+  p.filter(choose({filter:0}));
+  for(const value of ['#14','14号','14號']){
+    p.search({detail:{value}});
+    assert.deepEqual(names(p),['范小睿','钱诚浩']);
+  }
+  p.select(choose({playerKey:'h14'}));
+  p.picker(choose({seat:1}));
+  p.search({detail:{value:'14'}});
+  assert.ok(p.data.results.find(x=>x.playerKey==='h14').opponent);
+  assert.ok(!p.data.results.find(x=>x.playerKey==='14').opponent);
+  for(const playerKey of ['h14','h99']){
+    p.select(choose({playerKey}));
+    assert.equal(p.data.phase,'pick');
+    assert.equal(p.pair[1].name,'汪昌强');
+  }
+  p.select(choose({playerKey:'14'}));
+  assert.equal(parse(p.onShareAppMessage()).duel,'h14-14-duo');
+  assert.equal(writes.length,0);
+  const wxml=source('pages/penalty/penalty.wxml');
+  assert.doesNotMatch(wxml,/wx:key="num"/);
+  assert.match(wxml,/bindtap="generations">两代 14 号/);
+  assert.match(wxml,/data-player-key="{{item.playerKey}}"/);
+});
+
+test('all 13 history players round-trip blue and red links, with the correct team and identity on both sides',()=>{
+  const {page:p,open,app,writes}=phone();
+  p.picker(choose({seat:0}));
+  const list=p.data.results;
+  const old=list.filter(x=>x.historyCode);
+  assert.equal(old.length,13);
+  const overlaps=[];
+  for(const player of old){
+    const active=list.find(x=>!x.historyCode && x.num===player.num);
+    if(active)overlaps.push(player.num);
+    const rival=active||list.find(x=>x.playerKey==='77');
+    const duel=player.historyCode+'-'+rival.num+'-solo';
+    for(const red of [false,true]){
+      const data={duel,team:'legacy-11',...(red?{kit:'red'}:{})};
+      open(data);
+      assert.equal(app.globalData.team,'legacy-11');
+      assert.equal(p.data.phase,'select');
+      assert.equal(p.data.pair[0].name,player.name);
+      assert.equal(p.data.pair[1].name,rival.name);
+      assert.equal(p.data.pair[0].cover,red?player.home:player.cover);
+      assert.equal(p.data.pair[1].cover,red?rival.home:rival.cover);
+      assert.deepEqual(parse(p.onShareAppMessage()),data);
+      p.swap();
+      const reply=parse(p.onShareAppMessage());
+      assert.equal(reply.duel,rival.num+'-'+player.historyCode+'-solo');
+      assert.equal(reply.team,rival.team);
+      open(reply);
+      assert.equal(app.globalData.team,rival.team);
+      assert.equal(p.data.pair[1].playerKey,player.historyCode);
+      assert.equal(p.data.pair[1].cover,red?player.home:player.cover);
+    }
+  }
+  assert.deepEqual(overlaps,[9,10,14,41]);
+  assert.equal(writes.length,0);
+});
+
+test('two generations of shirt 14 can play on one phone, retain separate records and send the exact rematch',()=>{
+  const {page:p,open,kick,writes,storage}=phone();
+  storage.set(key(14),{games:6,wins:4,goals:13});
+  p.kit();
+  p.generations();
+  assert.equal(p.data.mode,1);
+  assert.equal(p.data.red,true);
+  assert.equal(p.data.pair[0].name,'钱诚浩');
+  assert.equal(p.data.pair[1].name,'范小睿');
+  assert.equal(p.data.pair[1].stats,'6 场 · 4 胜');
+  p.start();
+  for(const goal of [true,false,true,false])kick(goal);
+  assert.equal(p.data.phase,'result');
+  assert.deepEqual(writes,[historyKey('h14'),key(14)]);
+  assert.equal(storage.get(key(14)).games,7);
+  assert.equal(storage.get(key(14)).wins,4);
+  assert.equal(storage.get(historyKey('h14')).games,1);
+  assert.equal(storage.get(historyKey('h14')).wins,1);
+  const reply=parse(p.onShareAppMessage());
+  assert.equal(reply.duel,'h14-14-solo');
+  assert.ok(reply.play);
+  assert.equal(reply.kit,'red');
+  open(reply);
+  assert.equal(p.data.phase,'invite');
+  assert.equal(p.pair[0].name,'钱诚浩');
+  assert.equal(p.pair[1].name,'范小睿');
+  assert.equal(parse(finishDrill(p,[2,2],1)).duel,'h14-14-solo');
+  p.build();
+  for(let i=0;i<5;i++)p.setShot(tap(i%3));
+  assert.equal(parse(p.onShareAppMessage()).duel,'14-h14-solo');
+  assert.equal(writes.length,2);
+  p.resetPair();
+  assert.equal(parse(p.onShareAppMessage()).duel,'18-77-solo');
+  p.history();
+  assert.deepEqual(Array.from(p.data.ledger,x=>x.playerKey),['14','h14']);
+});
+
+test('a manager flash result and malformed history links never reuse a saved puzzle or invent a shirt number',()=>{
+  const shots=[2,1,1,2,0,0,1,2];
+  const phoneA=phone({duel:'hm-h14-flash',play:game.challengeCode(shots,1,5)});
+  const {page:p,open,writes,storage}=phoneA;
+  assert.equal(p.data.phase,'invite');
+  assert.equal(p.data.pair[0].num,'领');
+  p.start();
+  assert.deepEqual(finishFlash(phoneA,7),shots);
+  assert.equal(storage.get(historyKey('hm')).best,7);
+  assert.equal(parse(p.onShareAppMessage()).duel,'hm-h14-flash');
+  assert.match(p.onShareAppMessage().title,/许俊秋.*7/);
+  const invite={duel:'14-h14-solo',play:game.challengeCode([0,2],0),saved:'2',kit:'red'};
+  for(const duel of ['h14-h14-solo','hm-hm-solo','h77-14-solo','h14-99-solo','h014-14-duo','h14-14-solo&invite=private']){
+    open(invite);
+    assert.equal(p.data.phase,'invite');
+    open({...invite,duel});
+    assert.equal(p.data.phase,'select');
+    assert.deepEqual(parse(p.onShareAppMessage()),{team:'wings-8',duel:'18-77-solo'});
+  }
+  assert.deepEqual(writes,[historyKey('hm')]);
+});
 
 test('mini commits on the deciding kick before report or exit, without double writes on replay',async()=>{
   const {page:p,storage,writes,kick,tick}=phone();

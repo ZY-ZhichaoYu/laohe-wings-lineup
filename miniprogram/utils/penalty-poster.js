@@ -17,8 +17,10 @@ function snapshot(model) {
   const cards=Array.from(pair,p=>{
     if (!p || !cardPath(p.cover)) throw failed()
     const name=clean(p.name,9)
-    if (!name || !Number.isInteger(p.num) || p.num<1 || p.num>99) throw failed()
-    return {name,num:p.num,src:p.cover,badge:clean(p.badge,20),
+    if (!name) throw failed()
+    const manager=p.historyCode==='hm'
+    if (manager ? (p.team!=='legacy-11' || p.num!=='领') : (!Number.isInteger(p.num) || p.num<1 || p.num>99)) throw failed()
+    return {name,num:p.num,src:p.cover,badge:manager?'领队':clean(p.badge,20),
       light:name==='张天乐' && Number.isInteger(p.light) ? Math.min(6,Math.max(0,p.light)) : 0}
   })
   const saves=mode==='flash'||mode==='drill'

@@ -48,6 +48,13 @@
     '张宏飞': ['展翅高飞', '银泉上空，球速刷新了晚风纪录。'],
     '徐乾洲': ['八八大顺', '两个 8，今天一个负责进球，一个负责赢。']
   };
+  // Saved challenges identify a person, even if their shirt is reissued. Never
+  // reuse a code for a different person or infer a missing code from a number.
+  const historicCodes = {
+    '陈炫':'h3', '金世纪':'h9', '王泊乔':'h10', '樊世洲':'h12', '钱诚浩':'h14',
+    '万江源':'h22', '张柔和':'h23', '孟红历':'h25', '徐戈':'h26', '张帆':'h32',
+    '田治华':'h36', '许艺':'h41', '许俊秋':'hm'
+  };
   // team-specials:end
   function roster(competition, data) {
     return teams.flatMap((team, side) => {
@@ -58,6 +65,41 @@
       }));
     });
   }
+  function withHistory(current,entries) {
+    const players=current.slice();
+    if(typeof historicCodes==='undefined')return players;
+    const seen=new Set(players.map(p=>p.name));
+    const extra=[];
+    for(const person of entries) {
+      if(!person || seen.has(person.name) || !Object.prototype.hasOwnProperty.call(historicCodes,person.name))continue;
+      const name=person.name, historyCode=historicCodes[name];
+      const src=person.avatarAway || person.cover, home=person.avatarHome || person.home;
+      const manager=historyCode==='hm', num=manager?'领':Number(person.num);
+      if(!src || !home || (manager ? person.role!=='领队' : !Number.isInteger(num) || num<1 || num>99))continue;
+      seen.add(name);
+      extra.push({id:'history-'+historyCode,name,num,team:'legacy-11',side:2,club:'队史',
+        src,cover:src,home,historyCode,jersey:!!(person.jerseyCard || person.jersey),
+        special:[manager?'领队':'队史 · '+num+' 号','本场最佳 · '+name]});
+    }
+    return players.concat(extra.sort((a,b)=>(a.num==='领'?100:a.num)-(b.num==='领'?100:b.num)));
+  }
+  function allPlayers(competition,data) {
+    const old=competition.buildPlayerData('legacy-11',data);
+    return withHistory(roster(competition,data),[...old.starters,...old.bench,...old.legends,...data.alumni,old.coach,old.manager]);
+  }
+  const playerKey = p => p.historyCode || String(p.num);
+  const matchCode = (pair,mode) => [playerKey(pair[0]),playerKey(pair[1]),mode].join('-');
+  function matchup(pair) {
+    if(!pair.some(p=>p.historyCode))return '';
+    const [a,b]=pair;
+    return a.num===b.num && !!a.historyCode!==!!b.historyCode ? '两代 '+a.num+' 号' : '历届阵容';
+  }
+  function validMatchCode(code) {
+    if(typeof code!=='string' || code.length>13)return false;
+    const parts=code.split('-');
+    return parts.length===3 && parts[0]!==parts[1] && modes.includes(parts[2]) &&
+      parts.slice(0,2).every(part=>/^(?:h?[1-9]\d?|hm)$/.test(part));
+  }
   function shareLink(href, pair, mode, play='', red=false, saved=null) {
     const url = new URL(href);
     url.username = '';
@@ -66,7 +108,7 @@
     url.hash = '';
     url.searchParams.set('team', pair[0].team);
     url.searchParams.set('cup', 'penalty');
-    url.searchParams.set('card', [pair[0].num,pair[1].num,mode].join('-'));
+    url.searchParams.set('card', matchCode(pair,mode));
     const challenge=parseChallenge(play,mode);
     if (challenge) url.searchParams.set('play',play);
     if (red) url.searchParams.set('kit','red');
@@ -75,8 +117,8 @@
     return url.href;
   }
   function initial(players, code) {
-    const [,first,second,variant] = String(code || '').match(/^(\d{1,2})-(\d{1,2})-(solo|duo|flash)$/) || [];
-    const lookup = n => players.find(p => p.num === Number(n));
+    const [first,second,variant] = validMatchCode(code) ? code.split('-') : [];
+    const lookup = key => players.find(p => playerKey(p) === String(key));
     const a = lookup(first), b = lookup(second);
     if (!a || !b || a===b) return {pair:[lookup(18),lookup(77)], mode:'solo'};
     return {pair:[a,b], mode:variant};
@@ -139,8 +181,10 @@
     return {plays,score,saves,saved,shot,complete:plays.length===c.shots.length,passed:saves>=c.need};
   }
   function matches(p,term,badgeText='') {
-    const text=String(term||'').trim().replace(/^[#＃]/,'').replace(/強/g,'强').toLowerCase();
+    const text=String(term||'').trim().replace(/^[#＃]/,'').replace(/強/g,'强').replace(/號/g,'号').toLowerCase();
+    if(/^(?:老)?\d{1,2}号$/.test(text))return (p.historyCode?'老'+p.num+'号':'')===text || p.num+'号'===text;
     return !text || p.name.includes(text) || String(p.num).includes(text) || badgeText.toLowerCase().includes(text) ||
+      (p.historyCode && ('老'+p.num+'号').includes(text)) ||
       (!p.custom && p.name==='汪昌强' && titles.some(title=>title.includes(text)));
   }
   function award(match,flash) {
@@ -292,7 +336,8 @@
     return match.played.map(q=>({label:(q.round>rounds?'加赛 '+(q.round-rounds):'第 '+q.round+' 轮')+' · '+pair[q.kicker].name,
       result:q.goal?'进球':'被扑',details:'射'+directions[q.shot]+' / 扑'+directions[q.dive]}));
   }
-  return {teams, modes, directions, titles, rounds, flashRounds, specials, roster, shareLink, initial,
+  return {teams, modes, directions, titles, rounds, flashRounds, specials, roster, withHistory, allPlayers,
+    playerKey,matchCode,matchup,validMatchCode,shareLink,initial,
     challengeCode,parseChallenge,parseSharedSaves,invite,challengeText,drillStep,matches,award,reaction,progression,report,flashReport,recap,
     create, resolve, cpu, roundText, flashWindow, flashAttempt, flashGroup, profile, badge, rankAfterGoal, finish, change};
 });

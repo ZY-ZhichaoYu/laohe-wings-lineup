@@ -14,11 +14,11 @@
     <view class="split"><view class="heading">点球大战</view><button class="minor" bindtap="history">战绩与称号　›</button></view>
     <view class="choices"><button wx:for="{{modes}}" wx:key="*this" class="{{index===mode?'active':''}}" data-mode="{{index}}" bindtap="switchMode">{{item}}</button></view>
     <view class="pair">
-      <button class="select select-card {{side===1?'away':''}}" wx:for="{{pair}}" wx:key="num" wx:for-index="side" data-seat="{{side}}" bindtap="picker" aria-label="更换球员 {{item.name}}">
-        <view class="split"><text class="small">{{mode===2?(side?'射手':'你守门'):mode===1?(side?'玩家二':'玩家一'):(side?'电脑':'你')}} · {{item.club}}</text><text class="num">{{item.num}}</text></view>
+      <button class="select select-card {{side===1?'away':''}}" wx:for="{{pair}}" wx:key="playerKey" wx:for-index="side" data-seat="{{side}}" bindtap="picker" aria-label="更换球员 {{item.identity}} {{item.name}}">
+        <view class="split"><text class="small">{{mode===2?(side?'射手':'你守门'):mode===1?(side?'玩家二':'玩家一'):(side?'电脑':'你')}} · {{item.club}}</text><text class="num">{{item.num==='领'?'领队':item.num}}</text></view>
         <image class="photo" webp mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
         <view class="player">{{item.name}}　⌄</view>
-        <view class="moniker">{{item.badge}}</view>
+        <view class="moniker">{{item.historyCode?(item.jersey?'球衣卡':red?'主场红卡':'客场蓝卡'):item.badge}}</view>
         <view class="small">{{mode===2?'最佳 '+item.best+' / 8':item.stats}}</view>
       </button>
       <view class="vs num">VS</view>
@@ -28,6 +28,7 @@
       <button class="minor" bindtap="kit">{{red?'换蓝卡':'换红卡'}}</button>
       <button class="minor" bindtap="shuffle">随机配对</button>
       <button class="minor" bindtap="resetPair">18 vs 77</button>
+      <button class="minor generations" bindtap="generations">两代 14 号</button>
     </view>
     <view class="note center">{{rules[mode]}}</view>
     <button class="primary kick-off" bindtap="start">{{mode===2?'开始扑救':'开球'}}　→</button>
@@ -42,9 +43,10 @@
     <input class="field" type="text" maxlength="28" placeholder="姓名、背号或称号" bindinput="search" value="{{search}}" confirm-type="search" />
     <view class="choices"><button wx:for="{{filters}}" wx:key="*this" data-filter="{{index}}" class="{{index===filter?'active':''}}" bindtap="filter">{{item}}</button></view>
     <view class="options">
-      <button wx:for="{{results}}" wx:key="num" data-index="{{item.i}}" disabled="{{item.opponent}}" bindtap="select" class="option {{item.selected?'chosen':''}}">
+      <button wx:for="{{results}}" wx:key="playerKey" data-player-key="{{item.playerKey}}" disabled="{{item.opponent}}" bindtap="select" class="option {{item.selected?'chosen':''}}">
         <image webp lazy-load mode="aspectFit" src="{{item.cover}}"></image>
-        <view>{{item.name}}</view><text class="small">{{item.opponent?'已是对手':item.selected?'已选中':item.club+' · '+item.num+' 号'}}</text>
+        <text wx:if="{{item.opponent||item.selected||item.jersey}}" class="option-tag">{{item.opponent?'已是对手':item.selected?'已选中':'球衣卡'}}</text>
+        <view>{{item.name}}</view><text class="small">{{item.identity}}</text>
       </button>
     </view>
     <view wx:if="{{!results.length}}" class="note center">没有匹配的球员，试试球衣号码。</view>
@@ -59,9 +61,9 @@
       <view class="note">每赢一场，球员卡亮一度，最多六度。原图不变。</view>
     </view>
     <view class="paper">
-      <view class="row line-stat" wx:for="{{ledger}}" wx:key="num">
+      <view class="row line-stat" wx:for="{{ledger}}" wx:key="playerKey">
         <image webp src="{{item.cover}}" mode="aspectFit"></image>
-        <view class="grow"><view class="strong">{{item.name}}　<text class="gold-text small">{{item.badge}}</text></view>
+        <view class="grow"><view class="strong">{{item.name}}　<text class="gold-text small">{{item.historyCode?item.identity:item.badge}}</text></view>
           <view class="note">{{item.games}} 场 · {{item.wins}} 胜 · {{item.goals}} 球 · {{item.saves}} 扑救</view>
           <view wx:if="{{item.runs}}" class="note">闪电扑救最佳　{{item.best}} / 8</view>
         </view>
@@ -75,6 +77,7 @@
       <view class="kicker">{{phase==='build'?'射手出题':'门将接招'}}</view>
       <image class="challenge-card" webp mode="aspectFit" src="{{phase==='build'?pair[0].cover:pair[1-kicker].cover}}"></image>
       <view class="heading">{{phase==='build'?pair[0].name:pair[1-kicker].name}}</view>
+      <view class="small" wx:if="{{pair[0].historyCode||pair[1].historyCode}}">{{phase==='build'?pair[0].identity:pair[1-kicker].identity}}</view>
       <view class="note">{{phase==='build'?(draft.length===5?'方向已藏好，可以交给朋友了。':'连选 5 次射门方向，朋友扑出 3 球就过关。'):tip}}</view>
       <view wx:if="{{phase==='build'}}" class="row stamps">
         <text wx:for="{{slots}}" wx:key="*this" class="{{draft[index]?'set':''}}">{{draft[index]||index+1}}</text>
@@ -98,7 +101,7 @@
         <text class="small">{{phase==='result'?'全场结束':turn}}</text>
       </view>
       <view class="tally">
-        <view class="face" wx:for="{{pair}}" wx:key="num">
+        <view class="face" wx:for="{{pair}}" wx:key="playerKey">
           <image webp class="small-photo" mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{compared?1:1+item.light*0.075}})"></image>
           <view class="strong">{{item.name}}</view>
           <view class="small moniker">{{item.badge}}</view>
@@ -112,7 +115,7 @@
         <view class="kicker gold-text">{{award}}</view>
         <view class="heading">{{tip}}</view>
         <view class="scoreline" wx:for="{{changes}}" wx:key="*this">{{item}}</view>
-        <button wx:if="{{winner!==null && pair[winner].num===18}}" class="minor" bindtap="compare">{{compared?'看赢球效果':'对比原卡'}}</button>
+        <button wx:if="{{winner!==null && pair[winner].playerKey==='18'}}" class="minor" bindtap="compare">{{compared?'看赢球效果':'对比原卡'}}</button>
         <button class="primary" open-type="share">{{drill||mode===2?'分享我的扑救成绩':'让朋友扑这局的球'}}</button>
         <view class="row" wx:if="{{drill||mode===2}}">
           <button class="line grow" bindtap="start">重扑这 {{drill?count:8}} 球</button>

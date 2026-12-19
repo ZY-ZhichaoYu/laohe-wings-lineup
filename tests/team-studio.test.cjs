@@ -194,6 +194,22 @@ test('imports reject invalid positions, repeated players, HTML, remote photos an
   }
 });
 
+test('offline export fetches only the same version of the approved scripts and styles as the active site',()=>{
+  const page='https://test.example/club/teams.html?private=test#internal';
+  const file='penalty.js',bare='https://test.example/club/assets/penalty.js';
+  for(const query of ['?source=22','?v=5ad9fb3567cb']){
+    assert.equal(T.exportResource(file,page,bare+query+'#fragment').href,bare+query);
+  }
+  for(const other of [bare+'?v=oops',bare+'?source=22&more=1',bare+'?private=test',
+    bare+'?v=../oops','https://other.example/club/assets/penalty.js?source=20','./oops?source=20']){
+    assert.equal(T.exportResource(file,page,other).href,bare);
+  }
+  assert.throws(()=>T.exportResource('../secrets',page,bare));
+  const urls=[...web.matchAll(/(?:href|src)="\.\/assets\/([^"?]+)\?source=\d+" data-studio-file="([^"]+)"/g)];
+  assert.deepEqual(urls.map(m=>m[1]),[...T.styles,...T.scripts]);
+  assert.ok(urls.every(m=>m[1]===m[2]));
+});
+
 test('offline compiler keeps only fixed assets, strips the original player gallery and parses every inline script', () => {
   const html=buildTeamKit();
   assert.equal(seed(html).data,null);

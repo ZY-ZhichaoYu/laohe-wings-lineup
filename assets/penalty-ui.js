@@ -3,7 +3,7 @@
   'use strict';
   const game=window.LaohePenalty;
   const studio=window.TeamStudio;
-  let players=studio?[]:game.roster(window.LaoheCompetition,window.LAOHE_PLAYER_DATA);
+  let players=studio?[]:game.allPlayers(window.LaoheCompetition,window.LAOHE_PLAYER_DATA);
   let clubName='',red=false,challenge=null,draft=[],attempts=[],summary,shareCode='',lastMove=null;
   let friendSaves=null,flashPlan=null,returnAddress='',gameAddress='';
   const trophy=typeof uiIcon==='function'?uiIcon('trophy'):'';
@@ -37,7 +37,7 @@
   const direct=!studio && !privateEntry && entry.searchParams.get('cup')==='penalty';
   const requested=direct?entry.searchParams.get('card'):'';
   let {pair,mode}=studio?{pair:[],mode:'solo'}:game.initial(players,requested);
-  if(direct && requested===pair[0].num+'-'+pair[1].num+'-'+mode){
+  if(direct && requested===game.matchCode(pair,mode)){
     challenge=game.parseChallenge(entry.searchParams.get('play'),mode);
     if(entry.searchParams.getAll('saved').length===1)friendSaves=game.parseSharedSaves(challenge,entry.searchParams.get('saved'));
     red=entry.searchParams.get('kit')==='red';
@@ -77,7 +77,8 @@
     const src=cardSrc(p),original=red?p.home:p.src;
     const level=!studio&&p.name==='张天乐'?r.light:0;
     const full=src===original?'':` data-portrait-original="${esc(original)}"`;
-    const face=src?`<img src="${esc(src)}"${full} alt="" decoding="async">`:`<b class="pk-shirt">${p.num}</b>`;
+    const lazy=phase==='pick'?' loading="lazy"':'';
+    const face=src?`<img src="${esc(src)}"${full}${lazy} alt="" decoding="async">`:`<b class="pk-shirt">${p.num}</b>`;
     return `<span class="pk-photo ${style}" style="--lit:${level}" data-level="${level}">${face}</span>`;
   }
   function button(action,text,cls='',attrs='') {
@@ -102,19 +103,22 @@
       const r=record(p);
       const role=mode==='flash'?(i?'射手':'你守门'):mode==='duo'?(i?'玩家二':'玩家一'):(i?'电脑':'你');
       return `<button type="button" data-pk="pick" data-side="${i}" class="pk-pick" aria-label="更换${role} · ${esc(p.name)}">
-        <span class="pk-label">${role} · ${p.club} ${p.num}</span>
+        <span class="pk-label">${role} · ${p.num==='领'?'领队':p.club+' '+p.num}</span>
         ${photo(p,'pk-cover',r)}
         <strong>${esc(p.name)} <span aria-hidden="true">⌄</span></strong>
-        <span class="pk-badge">${esc(game.badge(p,r))}</span></button>`;
+        <span class="pk-badge">${p.historyCode?(p.jersey?'球衣卡':red?'主场红卡':'客场蓝卡'):esc(game.badge(p,r))}</span></button>`;
     });
     const rule=mode==='flash'?'看亮起的方向，连续扑 8 球，越往后越快。':
       mode==='duo'?'射手先选，再把手机交给门将。猜中就扑出。':'你先射门，下一球换你守门。猜中方向就能扑出。';
+    const generations=!studio && pair.every(p=>p.num===14);
+    const classic=studio?'':button('classic',generations?'18 对 77':'两代 14 号','pk-text pk-classic',
+      'aria-label="'+(generations?'切换到 18 号对 77 号':'两代 14 号，队史 14 号对本届 14 号')+'"');
     screen('home',studio?clubName+' · 点球大战':'点球大战',`
       <div class="pk-modes" role="group" aria-label="选择玩法">${game.modes.map((v,i)=>button('mode',labels[i],'',`data-mode="${v}" aria-pressed="${v===mode}"`)).join('')}</div>
       <div class="pk-choices">
         ${selected[0]}<div class="pk-vs" aria-hidden="true"><i>VS</i></div>${selected[1]}
       </div>
-      <div class="pk-tools">${button('swap','⇄　交换位置','pk-text')}${button('kit',studio?(red?'换客场':'换主场'):(red?'换蓝卡':'换红卡'),'pk-text',`aria-label="切换主客场球衣"`)}${button('shuffle',randomIcon+' 随机选人','pk-text')}</div>
+      <div class="pk-tools">${button('swap',studio?'⇄　交换位置':'⇄ 换边','pk-text','aria-label="交换位置"')}${button('kit',studio?(red?'换客场':'换主场'):(red?'换蓝卡':'换红卡'),'pk-text',`aria-label="切换主客场球衣"`)}${button('shuffle',randomIcon+(studio?' 随机选人':' 随机'),'pk-text','aria-label="随机选人"')}${classic}</div>
       <div class="pk-how"><b>${mode==='flash'?'反应挑战 · 8 球': '每人 3 球 · 平局加赛'}</b><p>${rule}</p></div>
       ${button('start',(mode==='flash'?'开始扑救':'开球')+arrow,'pk-primary pk-start')}
       <div class="pk-bottom">${button('ledger',trophy+' 我的战绩','pk-text')}${button('create',canShare?'出 5 球给朋友':'同屏出 5 球','pk-text')}${canShare?button('share','复制对阵','pk-text'):''}</div>
@@ -125,16 +129,21 @@
     const other=pair[1-side];
     screen('pick','选择球员',`
       <div class="pk-tools">${button('home','‹ 返回','pk-text')}<span>对手　${esc(other.name)}</span></div>
-      <input type="search" class="pk-search" aria-label="搜索球员" placeholder="输入姓名或球衣号码" autocomplete="off">
-      <div class="pk-modes" ${studio?'hidden style="display:none"':''} aria-label="筛选球队" role="group">${['全部','之翼','只因'].map((s,i)=>button('team',s+' '+players.filter(p=>!i||p.side===i-1).length,'',`data-club="${i-1}" aria-pressed="${i===0}"`)).join('')}</div>
+      <input type="search" class="pk-search" aria-label="搜索球员" placeholder="${studio?'输入姓名或球衣号码':'搜姓名、称号或背号，例如 14'}" autocomplete="off">
+      <div class="pk-modes" ${studio?'hidden style="display:none"':''} aria-label="筛选球队" role="group">${['全部','之翼','只因','队史'].map((s,i)=>button('team',s+' '+players.filter(p=>!i||p.side===i-1).length,'',`data-club="${i-1}" aria-pressed="${i===0}"`)).join('')}</div>
       <div class="pk-roster"></div>`);
     const filter=find('.pk-search');
     let club=-1;
     function refresh() {
       const term=filter.value.trim().replace(/^#/,'').toLowerCase();
       const found=players.filter(p=>(club===-1||club===p.side)&&game.matches(p,term,game.badge(p,record(p))));
-      find('.pk-roster').innerHTML=found.map(p=>button('player',`${photo(p)}<span><b>${p.num}</b> ${esc(p.name)}</span>${p===other?'<small>对手</small>':''}`,'pk-option',
-        `data-side="${side}" data-num="${p.num}" aria-pressed="${p===pair[side]}" ${p===other?'disabled':''}`)).join('') || '<p>没有找到，试试球衣号码。</p>';
+      const grid=find('.pk-roster');
+      grid.innerHTML=found.map(p=>{
+        const tag=p===other?'对手':p.historyCode?(club===2?(p.jersey?'球衣卡':''):'队史'):'';
+        return button('player',`${photo(p)}<span><b>${p.num}</b> ${esc(p.name)}</span>${tag?'<small>'+tag+'</small>':''}`,'pk-option',
+          `data-side="${side}" data-num="${game.playerKey(p)}" aria-pressed="${p===pair[side]}" ${p===other?'disabled':''}`);
+      }).join('') || '<p>没有找到，试试球衣号码。</p>';
+      grid.scrollTop=0;
     }
     filter.addEventListener('input',refresh);
     find('.pk-modes').addEventListener('click',e=>{
@@ -207,7 +216,8 @@
     const link=publicLink();
     syncAddress();
     const invitation=game.parseChallenge(shareCode,mode==='flash'?'flash':'solo');
-    const text=copyText(invitation);
+    const label=studio?'':game.matchup(pair);
+    const text=(label?label+' · ':'')+copyText(invitation);
     if(native && navigator.share && link){
       try{await navigator.share({title:'点球挑战',text,url:link});return;}
       catch(e){if(e.name==='AbortError'||!n.isConnected)return;}
@@ -260,7 +270,7 @@
   function receive(){
     const c=challenge;
     shareCode=c.code;
-    screen('invite','好友挑战',`
+    screen('invite',game.matchup(pair)||'好友挑战',`
       <div class="pk-drill">
         ${photo(pair[c.keeper],'pk-pass')}
         <h3>${esc(pair[c.keeper].name)} 守门</h3>
@@ -644,11 +654,16 @@
       case 'mode': if(game.modes.includes(d.mode)){mode=d.mode;goHome();}break;
       case 'pick': picker(Number(d.side));break;
       case 'player': {
-        const choice=players.find(p=>String(p.num)===d.num);
+        const choice=players.find(p=>game.playerKey(p)===d.num);
         if(choice && choice!==pair[1-Number(d.side)]) { pair[Number(d.side)]=choice;goHome(); }
         break;
       }
-            case 'shuffle': {
+      case 'classic': {
+        if(studio)break;
+        pair=game.initial(players,pair.every(p=>p.num===14)?'18-77-solo':'h14-14-solo').pair;
+        goHome();break;
+      }
+      case 'shuffle': {
         const a=Math.floor(Math.random()*players.length);
         pair=[players[a],players[(a+1+Math.floor(Math.random()*(players.length-1)))%players.length]];
         goHome();break;

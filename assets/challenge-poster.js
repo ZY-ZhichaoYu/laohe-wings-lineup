@@ -27,7 +27,7 @@
         game.shareLink(href,pair,kind,c.code,red,score)!==url)return null;
       const keeper=pair[c.keeper],shooter=pair[c.shooter];
       const inviting=score===null;
-      return {mode,score,total,red,pair:[shooter,keeper],history:false,
+      return {mode,score,total,red,pair:[shooter,keeper],history:pair.some(p=>!!p.historyCode),matchup:game.matchup(pair),
         heading:inviting?'点球挑战':'扑救战报',metric:inviting?total+' 球':score+' / '+total,
         intro:inviting?shooter.name+' 主罚，你替 '+keeper.name+' 守门。':
           keeper.name+' 扑出 '+score+' 球，'+(score>=c.need?'挑战成功！':'还差 '+(c.need-score)+' 球过关。'),
@@ -58,11 +58,13 @@
       // Use the matrix in the bundled encoder to avoid blurring modules on export.
       const model=qr._oQRCode;
       const n=model.getModuleCount(),capacity=Math.floor(size/(n+8));
-      // Even modules and aligned edges survive half- and two-thirds-size chat previews.
+      // Keep compact match reports on the module grid. The larger invitations
+      // have room to align the origin for 3/4 previews without losing padding.
       const step=capacity>=6 ? capacity-(capacity%2) : capacity;
       if(step<3)return false;
       const offset=(size-n*step)/2;
-      const align=start=>Math.max(start+4*step,Math.min(start+size-(n+4)*step,Math.round((start+offset)/step)*step));
+      const grid=size>=396?4:step;
+      const align=start=>Math.max(start+4*step,Math.min(start+size-(n+4)*step,Math.round((start+offset)/grid)*grid));
       const left=align(x),top=align(y);
       g.fillStyle='#ffffff';g.fillRect(x,y,size,size);
       g.fillStyle='#000000';
@@ -91,10 +93,16 @@
     if(typeof source!=='string' || !/^assets\/(cup26|players|legends|staff|alumni|special)\/[^/\\?#]+\.(png|jpe?g|webp)$/i.test(source))return null;
     const preview=window.LAOHE_PORTRAIT_PREVIEWS?.[source];
     for(const path of [preview,source]){
-      if(!path || (path!==source && !path.startsWith('assets/previews/')))continue;
-      const img=new Image();
-      img.src=path;
-      try{await img.decode();return img;}catch{/* A missing preview can use the original. */}
+      if(!path)continue;
+      const tile=/^media\/pages\/[a-f0-9]{16}\.svg$/.test(path);
+      if(path!==source && !tile && !/^assets\/previews\/[^/]+\/[^/\\?#]+\.webp$/.test(path))continue;
+      try{
+        const img=new Image(), photos=window.LaoheSourcePhotos;
+        if(tile && photos?.preview)img.src=await photos.preview(path);
+        else if(path===source && photos?.matches(path))img.src=(await photos.load(path)).url;
+        else img.src=path;
+        await img.decode();return img;
+      }catch{/* A missing preview can use the original. */}
     }
     return null;
   }
@@ -124,7 +132,7 @@
       box(0,0,12,38,[accent,white,'#5a8cbb'][i]);g.restore();
     }
     text('老和山足球',142,83,38);
-    text((d.history?'历届阵容':'星辰杯')+'   /   好友挑战',1014,85,32,muted,554,'right',600);
+    text((d.matchup||(d.history?'历届阵容':'星辰杯'))+'   /   好友挑战',1014,85,32,muted,554,'right',600);
     box(64,137,952,2,'#456782');
     text(d.heading,60,235,100,white,580);
     text(d.metric,1015,235,108,accent,350,'right',900);
@@ -156,8 +164,9 @@
     text(d.hint,64,1195,35,'#38516f',535,'left',600);
     box(62,1270,482,90,navy,45);
     text('长按识别二维码开玩',302,1316,39,white,406,'center');
-    // The shorter quiz URLs can fit higher error correction at this print size.
-    if(!drawCode(g,url,624,1032,396,d.mode==='drill'?'M':'Q'))throw Error('QR unavailable');
+    // Keep the shorter drill codes spacious. The longer public challenge URLs
+    // still fit Q correction with six pixels per module on this 396 px panel.
+    if(!drawCode(g,url,624,1032,396,d.mode==='drill' && url.length<=132?'M':'Q'))throw Error('QR unavailable');
     return board.toDataURL('image/png');
   }
 
@@ -171,7 +180,8 @@
     pending.scrollIntoView({block:'nearest'});
     let timeout;
     try{
-      const players=game.roster(window.LaoheCompetition,window.LAOHE_PLAYER_DATA);
+      const list=options.mode==='drill'?game.allPlayers:game.roster;
+      const players=list(window.LaoheCompetition,window.LAOHE_PLAYER_DATA);
       const d=describe(options,location.href,players);
       if(!d)throw Error('Invalid challenge');
       const cards=art(d,players),images=cards.map(()=>null);
