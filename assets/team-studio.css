@@ -239,6 +239,10 @@ body:has(#studio-modal[open]) {overflow:hidden}
   #studio .ts-games button .ts-icon {display:none}
 }
 @media (max-width:370px) {
+  #studio .ts-share {gap:8px}
+  #studio .ts-share button {padding:10px;gap:10px}
+  #studio .ts-share .ts-icon {width:23px;height:23px}
+  #studio .ts-share small {margin-top:3px}
   #studio .ts-bar button,#studio .ts-kits button {padding-inline:6px;font-size:13px}
   #studio .ts-controls button,#studio #ts-guide button {font-size:13px;padding-inline:5px}
   #studio .ts-bar h2 {font-size:16px}

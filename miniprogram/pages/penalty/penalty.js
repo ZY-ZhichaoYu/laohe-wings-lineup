@@ -32,6 +32,13 @@ function cards(pair,records,red){return pair.map((p,i)=>card(p,records[i],red))}
 const event=e=>e.currentTarget.dataset
 const scroll=()=>{if(wx.pageScrollTo)wx.pageScrollTo({scrollTop:0,duration:0})}
 const pips=plays=>plays.slice(-6).map(p=>p?'●':'×').join(' ')
+function challengeTitle(pair,c,saved,forwarded){
+  const keeper=pair[c.keeper].name
+  if(c.flash)return keeper+'守门 · '+game.challengeText(pair,c,forwarded)
+  if(saved===null)return (forwarded?'好友出题 · ':'')+game.challengeText(pair,c)
+  return keeper+'守门，'+(forwarded?'好友':'我')+'扑出 '+saved+'/'+c.shots.length+' 球。'+
+    (saved===c.shots.length?'你也能全扑吗？':'同一组球，你能扑得更多吗？')
+}
 const blank={
   score:[0,0],shot:-1,dive:-1,cue:-1,kicker:0,turn:'',tip:'',reaction:'',goal:false,flight:false,
   animated:false,changes:[],pips:['',''],winner:null,finalKick:false,award:'',recap:[],expanded:false,
@@ -54,11 +61,13 @@ Page({
       const start=game.initial(players,app.challenge)
       const valid=app.challenge===start.pair[0].num+'-'+start.pair[1].num+'-'+start.mode
       const link=valid && game.parseChallenge(app.play,start.mode)
+      const saved=game.parseSharedSaves(link,app.saved)
       const red=!!(valid && app.red)
       delete app.challenge
       delete app.play
+      delete app.saved
       delete app.red
-      this.configure(start.pair,game.modes.indexOf(start.mode),link||null,red)
+      this.configure(start.pair,game.modes.indexOf(start.mode),link||null,red,saved)
     }else if(this.data.phase==='paused')this.next()
     else if(this.data.phase==='flash-result' && this.summary)this.end()
     else if(['shoot','save','handoff','reveal'].includes(this.data.phase))this.field.mount()
@@ -84,18 +93,22 @@ Page({
     if(this.field)this.field.close()
     if(this.data.flight && this.visible)this.setData({flight:false})
   },
-  configure(pair,mode,challenge=null,red=this.data.red){
+  configure(pair,mode,challenge=null,red=this.data.red,sharedSaves=null){
     this.cancelFlight()
     this.pair=pair
     this.before=pair.map(read)
     this.challenge=challenge
+    // Received results are comparison hints only. Neither profiles nor the
+    // rendered score starts with a friend's saves.
+    this.sharedSaves=sharedSaves
+    this.flashPlan=challenge && challenge.flash?challenge.shots:null
     this.summary=null
     this.locked=null
     this.draft=[]
     this.shareCode=challenge?challenge.code:''
     this.setData({...blank,phase:challenge?'invite':'select',pair:cards(pair,this.before,red),mode,red,
       draft:[],results:[],ledger:[],filter:0,search:'',wanRank:read(players.find(p=>p.num===77)).rank,
-      tip:challenge?game.challengeText(pair,challenge):'',kicker:challenge?challenge.shooter:0,
+      tip:challenge?challengeTitle(pair,challenge,sharedSaves,true):'',kicker:challenge?challenge.shooter:0,
       drill:!!(challenge&&!challenge.flash),need:challenge?challenge.need:0,count:challenge?challenge.shots.length:0})
     scroll()
     this.cover()
@@ -104,7 +117,7 @@ Page({
     const d=this.data, complete=d.phase==='result'
     const title=complete?d.tip:d.phase==='invite'||d.phase==='build'?'好友挑战':modes[d.mode]
     const subtitle=complete?d.award:d.phase==='build'?'猜 5 球，扑出 3 球就过关':d.phase==='invite'?d.tip:'选方向，来踢一场'
-    const score=d.drill?[d.score[1-d.kicker],d.count]:d.mode===2?[d.score[0],8]:d.score
+    const score=d.drill?[d.score[1-d.kicker],d.count]:d.mode===2?[d.score[0],game.flashRounds]:d.score
     return {pair:d.pair,score,mode:d.drill?'drill':game.modes[d.mode],title,subtitle,complete,changes:d.changes}
   },
   cover(){
@@ -130,10 +143,13 @@ Page({
     const code=['build','result','invite'].includes(d.phase)?this.shareCode:''
     const mode=code&&d.mode!==2?'solo':game.modes[d.mode]
     const c=game.parseChallenge(code,mode)
+    const forwarded=d.phase==='invite'
+    const own=d.phase==='result' && d.drill && this.summary
+    const saved=game.parseSharedSaves(c,own?this.summary.count:forwarded?this.sharedSaves:null)
     const query='team='+p[0].team+'&duel='+p[0].num+'-'+p[1].num+'-'+mode+
-      (c?'&play='+c.code:'')+(d.red?'&kit=red':'')
+      (c?'&play='+c.code:'')+(d.red?'&kit=red':'')+(saved===null?'':'&saved='+saved)
     const score=c && d.phase==='result' && !d.drill && d.mode!==2 ? d.score.join('∶')+' · ':''
-    const title=c?score+game.challengeText(p,c):p[0].name+' vs '+p[1].name+' · '+modes[d.mode]+'，来试一场！'
+    const title=c?score+challengeTitle(p,c,saved,forwarded):p[0].name+' vs '+p[1].name+' · '+modes[d.mode]+'，来试一场！'
     return {title,query,imageUrl:this.image||'/generated/board-cover.jpg'}
   },
   onShareAppMessage(){
@@ -217,12 +233,21 @@ Page({
     const c=game.parseChallenge(this.shareCode,'solo')
     if(c)this.configure(this.pair,0,c)
   },
+  newFlash(){
+    if(this.data.phase!=='result'||this.data.mode!==2)return
+    this.challenge=null
+    this.flashPlan=game.flashGroup(this.flashPlan)
+    this.start()
+  },
   start(){
     if(!['select','invite','result'].includes(this.data.phase))return
     this.cancelFlight()
     this.match=game.create()
     this.before=this.pair.map(read)
     this.live=this.before.map(game.profile)
+    // Plans stay off the render tree. Replaying a local set must not create a
+    // fictional friend benchmark from the previous run.
+    if(this.data.mode===2 && !this.flashPlan)this.flashPlan=game.flashGroup()
     this.flash=[]
     this.attempts=[]
     this.summary=null
@@ -346,7 +371,7 @@ Page({
       reaction:this.challenge?'好友扑出 '+this.challenge.benchmark+' 球':'等方向亮起再扑救'},()=>this.readyField())
     this.tick=setTimeout(()=>{
       if(!this.visible || token!==this.token || this.data.phase!=='wait')return
-      const cue=this.challenge?this.challenge.shots[count]:Math.floor(Math.random()*3)
+      const cue=this.flashPlan[count]
       const windowMs=game.flashWindow(count)
       this.began=null
       this.setData({phase:'cue',cue,tip:'扑'+game.directions[cue]+'！',reaction:(windowMs/1000).toFixed(2)+' 秒',windowMs},()=>{
@@ -388,11 +413,14 @@ Page({
       const c=this.challenge,n=this.summary.count
       tip=this.pair[c.keeper].name+' 扑出 '+n+' / '+c.shots.length+' 球'
       award=this.summary.passed?'挑战成功':'还差 '+(c.need-n)+' 球'
+      const target=this.sharedSaves
+      if(target!==null)changes.unshift(n===target?'和好友打平 · 各扑出 '+n+' 球':
+        n>target?'比好友多扑 '+(n-target)+' 球':'比好友少扑 '+(target-n)+' 球')
       recap=this.attempts.map((q,i)=>({label:'第 '+(i+1)+' 球',result:q.saved?'扑出':'射进',
         details:'射'+game.directions[q.shot]+' / 扑'+game.directions[q.dive]}))
     }else{
       recap=game.recap(this.pair,this.match,this.flash)
-      if(d.mode===2)tip='扑出 '+this.summary.count+' / 8 球'
+      if(d.mode===2)tip=this.pair[0].name+' 扑出 '+this.summary.count+' / '+game.flashRounds+' 球'
       else{
         winner=this.match.winner
         const star=this.pair[winner]

@@ -77,6 +77,14 @@ test('memory reveals only picked cards, counts pairs once and locks fast third t
   assert.equal(s.view().longest,6);
   assert.equal(s.share().query,'cup=arcade&game=memory&seed=77&target=7');
   const dealt = layout(s);
+  assert.ok(s.act('restart'));
+  assert.deepEqual(layout(s),dealt);
+  assert.equal(s.view().target,'8 步');
+  assert.equal(s.score,0);
+  assert.equal(s.view().hits,0);
+  assert.equal(s.share().query,'cup=arcade&game=memory&seed=77&target=8');
+  s.act('pick',0); s.act('pick',1); s.act('settle');
+  completePairs(s);
   assert.ok(s.act('relay'));
   assert.equal(s.target,7);
   assert.equal(s.score,0);
@@ -121,6 +129,7 @@ test('quiz feedback, stale clicks, score ties, missed-only practice and same-dev
   assert.equal(s.act('relay'),false);
   assert.ok(s.act('restart'));
   assert.deepEqual(quiz(s),initial);
+  assert.equal(s.view().target,'7/8 题');
   for (let n=0;n<8;n++) answer(s,false);
   assert.ok(s.act('relay'));
   assert.equal(s.view().target,'0/8 题');
@@ -128,6 +137,31 @@ test('quiz feedback, stale clicks, score ties, missed-only practice and same-dev
   for (let n=0;n<8;n++) answer(s,true);
   assert.equal(s.view().verdict,'赢下挑战');
   assert.equal(s.best.faces,8);
+});
+
+test('the incoming target survives repeated missed-only practice, including a zero-score challenge',()=>{
+  for(const target of [0,7]){
+    const s=round('faces',77,target);
+    const original=quiz(s);
+    for(let i=0;i<8;i++)answer(s,i>=2);
+    assert.equal(s.share().query,'cup=arcade&game=faces&seed=77&target=6');
+    assert.ok(s.act('practice'));
+    assert.equal(s.view().target,'');
+    assert.equal(s.view().total,2);
+    answer(s,true); answer(s,false);
+    assert.equal(s.view().verdict,'挑战完成');
+    assert.ok(s.act('practice'));
+    assert.equal(s.view().total,1);
+    answer(s,true);
+    assert.equal(s.view().verdict,'全对！');
+    assert.equal(s.view().target,'');
+    assert.equal(s.share().query,'cup=arcade');
+    assert.ok(s.act('restart'));
+    assert.deepEqual(quiz(s),original);
+    assert.equal(s.view().target,target+'/8 题');
+    assert.equal(s.view().best,'6/8 题');
+    assert.equal(s.share().query,'cup=arcade&game=faces&seed=77&target='+target);
+  }
 });
 
 test('challenge accepts only bounded game parameters and keeps private text out of the link',() => {
@@ -224,6 +258,41 @@ test('mini-program lifecycle cancels flips, handles missing images and exports o
   assert.equal(page.onShareTimeline().query,share.path.split('?')[1]);
   page.onUnload();
   assert.equal(page.round,null);
+});
+
+test('mini-program replay keeps the original target, relay takes the new score, and new rounds clear both',()=>{
+  const {page,tap}=device();
+  const path='/pages/arcade/arcade?cup=arcade&game=faces&seed=77&target=';
+  page.onLoad({game:'faces',seed:'77',target:'7',pool:'history'});
+  const original=quiz(page.round);
+  const play=()=>{
+    for(let i=0;i<8;i++){
+      const q=page.round.questions[i];
+      tap('answer',q.options.findIndex(p=>(p===q.player)===(i>=2)));
+      tap('next');
+    }
+    assert.equal(page.onShareAppMessage().path,path+'6&pool=history');
+    assert.equal(page.onShareTimeline().query,page.onShareAppMessage().path.split('?')[1]);
+  };
+  play();
+  tap('practice');
+  assert.equal(page.data.v.target,'');
+  assert.equal(page.onShareTimeline().query,'cup=arcade&pool=history');
+  tap('restart');
+  assert.equal(page.onShareAppMessage().path,path+'7&pool=history');
+  assert.deepEqual(quiz(page.round),original);
+  play();
+  tap('restart');
+  assert.equal(page.data.v.target,'7/8 题');
+  play();
+  tap('relay');
+  assert.deepEqual(quiz(page.round),original);
+  assert.equal(page.data.v.target,'6/8 题');
+  tap('new');
+  assert.notEqual(page.round.seed,77);
+  assert.equal(page.data.v.target,'');
+  assert.match(page.onShareTimeline().query,/^cup=arcade&game=faces&seed=[1-9]\d*&pool=history$/);
+  page.onUnload();
 });
 
 test('all-time pool includes every name and separates two 14s, keeps shirt-only cards out of face questions',()=>{

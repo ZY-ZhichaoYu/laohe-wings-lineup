@@ -63,6 +63,68 @@ test('two taps swap starters or move to an empty position without duplicating an
   assert.throws(()=>T.sub(sub,1,'other-team'));
 });
 
+test('repeated empty-slot taps add players until a substitute or a selected starter can fill the slot', () => {
+  const first=empty();
+  assert.equal(T.canAddAt(first,2,null,null),true);
+  const t=T.setMember(first,{name:'小甲',num:3},null,2);
+  assert.equal(T.canAddAt(t,2,null,null),false);
+  assert.equal(T.canAddAt(t,4,null,null),true);
+  const second=T.setMember(t,{name:'小乙',num:8},null,4);
+  assert.deepEqual(names(second),[undefined,undefined,'小甲',undefined,'小乙']);
+  assert.equal(T.canAddAt(second,1,2,null),false);
+  assert.equal(T.canAddAt(second,1,null,second.slots[4]),false);
+  assert.equal(names(T.sub(second,1,second.slots[2]))[1],'小甲');
+  const allOnBench=T.sub(t,2,null);
+  assert.equal(T.canAddAt(allOnBench,2,null,null),false);
+  assert.deepEqual(T.bench(allOnBench),t.players);
+  const full=T.append(first,Array.from({length:99},(_,i)=>(i+1)+' 队员'+(i+1)).join('\n'));
+  const room=T.sub(full,0,null);
+  assert.equal(T.canAddAt(room,0,null,null),false);
+  assert.equal(T.bench(room).length,95);
+  assert.equal(T.bench(T.sub(room,0,T.bench(room)[0].id)).length,94);
+});
+
+test('a deleted player can be restored in the displayed kit, including photos and former slot', () => {
+  const t=roster(),other=T.demo();
+  t.players[0].home='data:image/jpeg;base64,/9j/4AAQ';
+  t.players[0].away='data:image/webp;base64,UklGRiAAAABXRUJQ';
+  const before={teams:[t,other],active:t.id};
+  const deleted={...before,teams:[T.remove(t,t.players[0].id),other]};
+  let snapshot=T.changeKit(deleted,before,'away');
+  assert.equal(snapshot.state.teams[0].players.length,5);
+  assert.equal(snapshot.state.teams[0].kit,'away');
+  assert.equal(snapshot.undo.teams[0].kit,'away');
+  assert.deepEqual(snapshot.undo.teams[0].players,t.players);
+  assert.deepEqual(snapshot.undo.teams[0].slots,t.slots);
+  assert.equal(snapshot.undo.teams[1],other);
+  assert.equal(before.teams[0].kit,'home');
+  snapshot=T.changeKit(snapshot.state,snapshot.undo,'home');
+  assert.deepEqual(snapshot.undo,before);
+  assert.equal(T.changeKit(before,null,'away').undo,null);
+  assert.throws(()=>T.changeKit(before,null,'unexpected'));
+});
+
+test('poster data exposes only the chosen starter kit and the number of substitutes', () => {
+  const t=roster();
+  t.kit='away';
+  t.players[0].home='unused-kit';
+  t.players[0].away='chosen-kit';
+  t.players.at(-1).name='private-substitute';
+  t.players.at(-1).away='private-image';
+  const poster=T.posterData(t);
+  assert.equal(poster.name,t.name);
+  assert.equal(poster.shape,t.shape);
+  assert.equal(poster.color,t.awayColor);
+  assert.equal(poster.benchCount,1);
+  assert.equal(poster.starters.length,5);
+  assert.deepEqual(poster.starters.at(-1),{name:t.players[0].name,num:1,photo:'chosen-kit'});
+  assert.doesNotMatch(JSON.stringify(poster),/private-|unused-kit/);
+  const noStarters=T.posterData({...t,slots:t.slots.map(()=>null)});
+  assert.equal(noStarters.benchCount,6);
+  assert.ok(noStarters.starters.every(p=>p===null));
+  assert.equal(T.posterData(empty()).benchCount,0);
+});
+
 test('editing a member keeps the same ID and field position until explicitly removed', () => {
   const t=roster();
   const old=t.players[0];

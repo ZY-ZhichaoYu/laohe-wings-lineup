@@ -138,6 +138,30 @@
     slots[slot]=key;
     return {...squad,slots};
   }
+  function bench(squad) {
+    return squad.players.filter(p=>!squad.slots.includes(p.id));
+  }
+  function canAddAt(squad,slot,selected,incoming) {
+    return !incoming&&selected===null&&squad.slots[slot]===null&&
+      squad.players.length<99&&!bench(squad).length;
+  }
+  // Changing the displayed kit is navigation. Carry it over to the pending
+  // undo snapshot for this team without losing the actual edit.
+  function changeKit(state,undo,kit) {
+    if (!['home','away'].includes(kit)) throw Error('请检查主客场球衣。');
+    const apply=value=>value&&({...value,teams:value.teams.map(t=>t.id===state.active?{...t,kit}:t)});
+    return {state:apply(state),undo:apply(undo)};
+  }
+  // A starter poster never needs the names, numbers or photos of substitutes.
+  function posterData(squad) {
+    const {kit,name,shape}=squad;
+    const refs=new Map(squad.players.map(p=>[p.id,p]));
+    const starters=squad.slots.map(key=>{
+      const p=refs.get(key);
+      return p?{name:p.name,num:p.num,photo:p[kit]}:null;
+    });
+    return {name,shape,kit,color:squad[kit+'Color'],starters,benchCount:bench(squad).length};
+  }
   function demo() {
     const squad=team({name:'青柏联队'});
     return {...append(squad,'9 林川 前锋\n11 夏禾 前锋\n7 阿齐 中场\n10 江远 中场\n3 许扬 后卫\n5 大鹏 后卫\n2 小北 后卫\n1 宋林 门将\n6 阿木 中场\n12 高远 后卫'),demo:true};
@@ -240,5 +264,6 @@
       '</body></html>'
     ].join('\n');
   }
-  return {layouts,formation,label,id,swatches,team,append,arrange,parseRows,sub,setMember,remove,demo,pack,checkSize,restore,unpack,standalone,styles,scripts,MAX_FILE,MAX_IMAGE};
+  return {layouts,formation,label,id,swatches,team,append,arrange,parseRows,sub,setMember,remove,bench,canAddAt,changeKit,
+    posterData,demo,pack,checkSize,restore,unpack,standalone,styles,scripts,MAX_FILE,MAX_IMAGE};
 });

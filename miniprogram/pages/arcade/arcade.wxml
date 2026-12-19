@@ -94,8 +94,9 @@
         <view>{{v.target ? '对手 '+v.target+' · ' : ''}}{{v.best ? '本机最佳 '+v.best : '错题重练不记入战绩'}}</view>
       </view>
       <button wx:if="{{!v.practice}}" class="ar-main" open-type="share">发给朋友挑战同一局 →</button>
-      <view class="ar-options">
-        <button class="ar-answer" data-act="{{v.practice ? 'restart' : 'relay'}}" bindtap="act">{{v.practice ? '重做原题' : '同机换人'}}</button>
+      <view class="ar-options {{v.practice ? '' : 'ar-rounds'}}">
+        <button class="ar-answer" data-act="restart" bindtap="act">{{v.practice ? '重做原题' : '原题再来'}}</button>
+        <button wx:if="{{!v.practice}}" class="ar-answer" data-act="relay" bindtap="act">同机换人</button>
         <button class="ar-answer" data-act="new" bindtap="act">换一局</button>
       </view>
       <button wx:if="{{v.wrong.length}}" class="ar-main ar-practice" bindtap="act" data-act="practice">重练 {{v.wrong.length}} 道错题</button>

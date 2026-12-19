@@ -51,17 +51,6 @@
     label(g,p.name,x,767,55,white,313);
     label(g,window.LaohePenalty.badge(p,r),x,831,33,colors[side],322);
   }
-  function qr(g,url) {
-    if(!url || typeof QRCode!=='function')return false;
-    // The QR encoder renders synchronously to canvas. Leave a white quiet zone.
-    const node=document.createElement('div');
-    new QRCode(node,{text:url,width:328,height:328,correctLevel:QRCode.CorrectLevel.M});
-    const canvas=node.querySelector('canvas');
-    if(!canvas)return false;
-    box(g,760,1127,248,248,'white',12);
-    g.drawImage(canvas,784,1151,200,200);
-    return true;
-  }
   function timeline(g,x,y,outcomes) {
     const shown=outcomes.slice(-9);
     const start=x-((shown.length-1)*32)/2;
@@ -107,17 +96,17 @@
       pair.forEach((_,i)=>timeline(g,i?851:229,894,match.played.filter(p=>p.kicker===i).map(p=>p.goal)));
       label(g,match.taken[0]>9?'最近 9 轮':'逐轮战况',540,894,26,pale);
     } else timeline(g,540,894,flash.map(f=>f.saved));
-    box(g,62,945,956,2,'#4476a2');
+    box(g,62,926,956,2,'#4476a2');
     const hero=quick ? pair[0].name+' 扑出 '+saves.length+' 球' : pair[winner].name+' 赢了！';
-    label(g,hero,540,1025,67,gold,948);
-    box(g,62,1096,956,2,'#4476a2');
-    const hasQR=qr(g,url);
-    const width=hasQR?647:942;
+    label(g,hero,540,986,67,gold,948);
+    box(g,62,1036,956,2,'#4476a2');
+    const hasQR=url && window.LaoheChallengePoster?.drawCode(g,url,658,1050,360);
+    const width=hasQR?558:942;
     const boast=quick ? '本机最佳 '+live[0].best+' 球'+(saves.length?'　最快 '+Math.min(...saves.map(s=>s.ms))+' ms':'') :
       data.club?'点球决胜 · '+pair[winner].num+' 号':pair[winner].name==='汪昌强'?'现在请叫我 '+window.LaohePenalty.badge(pair[winner],live[winner]) :
       pair[winner].name==='张天乐'?'天乐开灯　亮度 '+live[winner].light+'°':pair[winner].special[0];
-    label(g,boast,64,1166,42,white,width,'left');
-    label(g,comment,64,1232,31,pale,width,'left',600);
+    label(g,boast,64,1130,42,white,width,'left');
+    label(g,comment,64,1214,31,pale,width,'left',600);
     label(g,hasQR?'扫码挑战同一组射门  ↗':(data.club||'老和山足球')+'　·　再战一场',64,1333,39,'#d1ff8f',width,'left');
     box(g,0,1426,1080,14,gold);
     return board.toDataURL('image/png');
