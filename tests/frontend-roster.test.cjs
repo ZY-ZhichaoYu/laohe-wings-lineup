@@ -209,6 +209,29 @@ test('a missing kit portrait never falls back to the opposite kit in the card or
   }
 });
 
+test('broken uploads use one original matching the requested kit, name, number and active team', () => {
+  const current = session('legacy-11');
+  for (const num of [20, 22, 32]) {
+    const p = all(current.INLINE_PLAYER_DATA).find(p => Number(p.num) === num);
+    const uploaded = { ...p, avatarHome: 'cloud://test/home', avatarAway: 'cloud://test/away' };
+    current.currentKit = 'away';
+    assert.equal(current.getDefaultPlayerAvatar(uploaded, 'home'), p.avatarHome);
+    current.currentKit = 'home';
+    assert.equal(current.getDefaultPlayerAvatar(uploaded, 'away'), p.avatarAway);
+    assert.equal(current.getDefaultPlayerAvatar({ ...uploaded, useDefaultPhotos: false }, 'home'), '');
+    assert.equal(current.getDefaultPlayerAvatar({ ...uploaded, name: '另一位球员' }, 'home'), '');
+    assert.equal(current.getDefaultPlayerAvatar({ ...uploaded, num: 105 }, 'home'), '');
+    assert.equal(current.getDefaultPlayerAvatar(uploaded, 'other'), '');
+    assert.equal(uploaded.avatarHome, 'cloud://test/home');
+  }
+  const other = session('wings-8');
+  const starter = all(other.INLINE_PLAYER_DATA).find(p => Number(p.num) === 14);
+  assert.equal(current.getDefaultPlayerAvatar(starter, 'away'), '');
+  assert.equal(other.getDefaultPlayerAvatar({ ...starter, id: 'different-id' }, 'home'), '');
+  other.INLINE_PLAYER_DATA.bench.push(copy(starter));
+  assert.equal(other.getDefaultPlayerAvatar(starter, 'home'), '');
+});
+
 test('staff and legend selectors also keep red portraits out of blue mode', () => {
   const c = session('legacy-11');
   const homeOnly = { name: '素材测试', avatar: 'assets/home-generic.png', avatarHome: 'assets/home.png', avatarAway: '' };

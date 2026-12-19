@@ -58,7 +58,17 @@ Page({
     const page=e.currentTarget.dataset.page
     if (['draw','memory','cards','arcade'].includes(page)) wx.navigateTo({url:'/pages/'+page+'/'+page})
   },
-  imageError(){
-    this.setData({[this.data.red?'picked.home':'picked.cover']:''})
+  imageError(e){
+    const {picked,red,team}=this.data
+    const {side,src}=e.currentTarget.dataset
+    // An old load can fail after flipping the card or picking another player.
+    if(!picked || side!==(red?'home':'cover') || !src || picked[side]!==src)return
+    const base=ui.teams[team]
+    const original=picked.allowOriginal && ui.imageRef(src) && base.starters.concat(base.bench)
+      .find(p=>p.num===picked.num && p.name===picked.name)
+    const replacement=original && original[side] || ''
+    const other=picked[red?'cover':'home']
+    this.setData({['picked.'+side]:replacement,['picked.'+side+'Original']:!!replacement,
+      red:(!replacement && other)?!red:red})
   }
 })
