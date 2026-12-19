@@ -80,7 +80,8 @@ function normalize(team,snapshot) {
     const cover=kit(p.avatarAway,'cover')
     const home=kit(p.avatarHome || (p.avatarHome == null ? imageRef(p.avatar) : ''),'home')
     return {num,name:p.name.slice(0,24),role:String(p.role || '').slice(0,24),pos:String(p.pos || '').slice(0,10),
-      captain:!!p.captain,cover,home,jersey:!!(fallback && fallback.jersey && !imageRef(p.avatarAway) && !imageRef(p.avatarHome))}
+      captain:!!p.captain,cover,home,allowOriginal:!!fallback && p.useDefaultPhotos!==false,
+      jersey:!!(fallback && fallback.jersey && !imageRef(p.avatarAway) && !imageRef(p.avatarHome))}
   }
   const staff=[snapshot.coachData,snapshot.managerData].filter(p=>p && p.show!==false && p.name)
     .map(p=>{

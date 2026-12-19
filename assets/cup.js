@@ -62,7 +62,8 @@ function cupCatalogue(competition, master, activeTeam, active) {
       caption: { player: starter ? '首发' : '替补', legend: '绝版人物', coach: '教练', manager: '领队',
         memory: person.status === 'exchange' ? '交流中' : '毕业队员' }[kind],
       captain: person.captain, role: person.role || person.pos, status: person.status,
-      home, away, jersey: { home: jerseys.has(home), away: jerseys.has(away) }
+      home, away, useDefaultPhotos: person.useDefaultPhotos !== false,
+      jersey: { home: jerseys.has(home), away: jerseys.has(away) }
     });
   }
   const current = activeTeam === 'zhiyin-8' ? ['zhiyin-8', 'wings-8'] : ['wings-8', 'zhiyin-8'];
@@ -153,6 +154,13 @@ function setupCup() {
   const catalogue = () => cupCatalogue(LaoheCompetition, window.LAOHE_PLAYER_DATA, ACTIVE_PROFILE.id, {
     ...SQUAD_DATA, legends: LEGENDS_DATA, coach: COACH_DATA, manager: MANAGER_DATA
   });
+  // Only the active team's player cards may contain a live replacement.
+  // Keep the upload reference intact and never fill a deliberately empty slot.
+  const backupFor = (p, kit) => {
+    if (p.kind !== 'player' || p.team !== ACTIVE_PROFILE.id || !p[kit]) return '';
+    const backup = getDefaultPlayerAvatar(p, kit);
+    return backup === p[kit] ? '' : backup;
+  };
   let swipe;
 
   function show(view, heading, markup) {
@@ -230,10 +238,11 @@ function setupCup() {
     }
     return a;
   }
-  function fullImage(src, alt) {
+  function fullImage(src, alt, backup = '') {
     const img = new Image();
     img.alt = alt;
     img.className = 'cup-full';
+    if (backup && src !== backup) img.dataset.fallbackSrc = backup;
     img.decoding = 'async';
     const source = window.LaoheSourcePhotos;
     if (source?.matches(src)) {
@@ -253,7 +262,8 @@ function setupCup() {
       save.disabled = true;
       save.textContent = '正在准备图片';
       try {
-        const data = await getExportSafeImageSource(image.currentSrc || image.src || src);
+        const original = image.dataset.fallbackApplied === 'true' && image.dataset.fallbackSrc;
+        const data = await getExportSafeImageSource(original || image.currentSrc || image.src || src);
         const type = /^data:image\/(webp|png|jpe?g|gif);/i.exec(data)?.[1];
         if (!type) throw new Error('无法下载此图片');
         const a = document.createElement('a');
@@ -270,17 +280,21 @@ function setupCup() {
     return save;
   }
 
-  function waitForCardImage(value, placeholder, ready) {
+  function waitForCardImage(value, placeholder, ready, backup) {
     // resolveImageSource already started the refresh. Don't request a second
     // signed URL or redraw an unrelated card if the user has swiped away.
     const fileID = parseCloudImageReference(value)?.fileID;
     const pending = pendingCloudImageRefreshes.get(fileID);
-    if (!pending) { placeholder.textContent = '图片暂不可用'; return; }
+    function unavailable() {
+      if (backup) ready(backup);
+      else placeholder.textContent = '图片暂不可用';
+    }
+    if (!pending) { unavailable(); return; }
     pending.then(() => {
       if (!placeholder.isConnected) return;
       const cached = cloudImageUrlCache.get(fileID);
       if (isCloudImageUrlFresh(cached)) ready(cached.url);
-      else placeholder.textContent = '图片暂不可用';
+      else unavailable();
     });
   }
 
@@ -340,14 +354,17 @@ function setupCup() {
         item.dataset.card = p.key;
         const info = p.scope === 'current' ? LaoheCompetition.profiles[p.team].name : p.caption;
         const src = resolveImageSource(p[color]);
+        const backup = backupFor(p, color);
         const label = [info, p.jersey[color] ? '球衣卡' : p.captain ? '队长' : ''].filter(Boolean).join(' · ');
-        item.innerHTML = (src ? renderImageTag('cup-thumb', src) :
+        item.innerHTML = (src ? renderImageTag('cup-thumb', src, backup) :
           `<span class="cup-empty">${p[color] ? '载入中' : colors[color] + '待补'}</span>`) +
           `<span><b>${escapeHtml(p.num)}</b>${escapeHtml(p.name)}</span><small>${escapeHtml(label)}</small>`;
         grid.appendChild(item);
         if (!src && p[color]) {
           const placeholder = item.querySelector('.cup-empty');
-          waitForCardImage(p[color], placeholder, url => { placeholder.outerHTML = renderImageTag('cup-thumb', url); });
+          waitForCardImage(p[color], placeholder, url => {
+            placeholder.outerHTML = renderImageTag('cup-thumb', url, backup);
+          }, backup);
         }
       });
       if (!players.length) {
@@ -380,6 +397,7 @@ function setupCup() {
     const p = players[index];
     color = kit;
     const src = resolveImageSource(p[kit]);
+    const backup = backupFor(p, kit);
     const status = { injured: '受伤', suspended: '停赛', red: '红牌', yellow: '黄牌' }[p.status];
     const position = p.kind === 'player' && p.starter ? p.role : '';
     const label = p.scope === 'current' ? LaoheCompetition.profiles[p.team].name : scopes[p.scope];
@@ -407,7 +425,13 @@ function setupCup() {
     const actions = body.querySelector('.cup-links');
     actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.key, p.team)));
     function display(url) {
-      const image = fullImage(url, p.name + '的' + cardLabel);
+      const image = fullImage(url, p.name + '的' + cardLabel, backup);
+      if (backup) image.addEventListener('load', () => {
+        if (image.isConnected && (url === backup || image.dataset.fallbackApplied === 'true')) {
+          const note = picture.parentElement.querySelector('.cup-caption p');
+          note.textContent = [...info, '上传图暂不可用，显示原卡'].join(' · ');
+        }
+      });
       picture.replaceChildren(image);
       const name = safeFileName(`${label}-${p.num}-${p.name}-${p.caption}-${cardLabel}`);
       actions.prepend(saveCard(url, name, image));
@@ -415,7 +439,7 @@ function setupCup() {
     if (src) display(src);
     else if (p[kit]) {
       picture.textContent = '图片载入中';
-      waitForCardImage(p[kit], picture, display);
+      waitForCardImage(p[kit], picture, display, backup);
     } else picture.textContent = cardLabel + '待补';
     const previous = ALUMNI_DATA.find(person => person.successor?.team === p.team &&
       person.successor.id === p.id && Number(person.num) === Number(p.num));
@@ -533,7 +557,7 @@ function setupCup() {
         <div class="cup-options"></div>
         <p role="status" class="cup-feedback"></p>`);
       const picture = body.querySelector('.cup-question');
-      picture.innerHTML = renderImageTag('cup-thumb', answer.src, '', '待猜球员的蓝卡');
+      picture.innerHTML = renderImageTag('cup-thumb', answer.src, getDefaultPlayerAvatar(answer, 'away'), '待猜球员的蓝卡');
       const choices = body.querySelector('.cup-options');
       const feedback = body.querySelector('.cup-feedback');
       let answered = false;
@@ -575,7 +599,7 @@ function setupCup() {
         <div class="cup-missed"></div><div class="cup-links"></div>`);
       for (const p of missed) {
         const item = document.createElement('div');
-        item.innerHTML = renderImageTag('cup-thumb', p.src) + `<span>${escapeHtml(p.num)} ${escapeHtml(p.name)}</span>`;
+        item.innerHTML = renderImageTag('cup-thumb', p.src, getDefaultPlayerAvatar(p, 'away')) + `<span>${escapeHtml(p.num)} ${escapeHtml(p.name)}</span>`;
         body.querySelector('.cup-missed').append(item);
       }
       body.querySelector('.cup-links').append(button('再来一轮', startQuiz, 'cup-primary'),

@@ -1802,12 +1802,15 @@ function findDefaultPlayerByNum(num) {
     .find(player => String(player.num) === key) || null;
 }
 
-function getDefaultPlayerAvatar(player) {
-  if (player?.useDefaultPhotos === false) return '';
-  const source = [...INLINE_PLAYER_DATA.starters, ...INLINE_PLAYER_DATA.bench].find(item =>
-    player?.id && item.id ? player.id === item.id : player?.name === item.name && String(player?.num) === String(item.num));
-  if (!source) return '';
-  const avatar = currentKit === 'away' ? source.avatarAway : (source.avatarHome || source.avatar);
+function getDefaultPlayerAvatar(player, kit = currentKit) {
+  if (!player?.name || player.useDefaultPhotos === false || !['home', 'away'].includes(kit)) return '';
+  // A name or a shirt alone can belong to several different cards.
+  const matches = [...INLINE_PLAYER_DATA.starters, ...INLINE_PLAYER_DATA.bench].filter(item =>
+    player.name === item.name && String(player.num) === String(item.num) &&
+    (!player.id || !item.id || player.id === item.id));
+  if (matches.length !== 1) return '';
+  const source = matches[0];
+  const avatar = kit === 'away' ? source.avatarAway : (source.avatarHome || source.avatar);
   return resolveImageSource(avatar);
 }
 
@@ -1830,6 +1833,13 @@ function renderImageTag(className, source, fallback = '', alt = '') {
 function applyImageFallback(image) {
   const fallback = image.dataset.fallbackSrc;
   image.dataset.fallbackApplied = 'true';
+  // Source-only checkouts store some originals as encoded WebPs.
+  const source = window.LaoheSourcePhotos;
+  if (fallback && source?.matches(fallback)) {
+    source.load(fallback).then(photo => { image.src = photo.url; })
+      .catch(() => { image.src = getPortraitPreview(fallback) || getExportPlaceholderImage(); });
+    return;
+  }
   image.src = fallback || getExportPlaceholderImage();
 }
 
@@ -2618,11 +2628,12 @@ function rosterMatches(name, number, query) {
   return (clean(name) + clean(number)).includes(needle) || (clean(number) + clean(name)).includes(needle);
 }
 
-function renderRosterPhoto(field, source, editable) {
+function renderRosterPhoto(field, source, editable, player) {
   const home = field === 'avatarHome';
   const side = home ? '主场' : '客场';
   const url = source ? resolveImageSource(source) : '';
-  const image = url ? renderImageTag('roster-portrait', url) : `<span class="roster-placeholder" aria-hidden="true">${source ? '…' : editable ? '+' : '缺'}</span>`;
+  const backup = source && player ? getDefaultPlayerAvatar(player, home ? 'home' : 'away') : '';
+  const image = url || backup ? renderImageTag('roster-portrait', url, backup) : `<span class="roster-placeholder" aria-hidden="true">${source ? '…' : editable ? '+' : '缺'}</span>`;
   return `<button type="button" class="roster-photo" data-action="upload-photo" data-field="${field}"
       ${editable ? '' : 'disabled'}>${image}<span>${side}</span></button>`;
 }
@@ -2777,8 +2788,8 @@ function renderPhotoManager() {
     row.dataset.index = index;
     row.innerHTML = `
       <button type="button" class="roster-toggle" data-roster-view data-action="roster-toggle" aria-controls="${panelId}"></button>
-      ${renderRosterPhoto('avatarHome', sources.avatarHome, editable)}
-      ${renderRosterPhoto('avatarAway', sources.avatarAway, editable)}
+      ${renderRosterPhoto('avatarHome', sources.avatarHome, editable, group === 'legends' ? null : player)}
+      ${renderRosterPhoto('avatarAway', sources.avatarAway, editable, group === 'legends' ? null : player)}
       <div class="roster-editor" id="${panelId}" hidden></div>`;
     updateRosterSummary(row, player, jerseys);
     setRosterExpanded(row, entry === openEntry);

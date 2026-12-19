@@ -153,6 +153,49 @@ test('a forwarded stand opens the public feed without a profile, screenshot, pri
   assert.match(source('pages/board/board.wxml'),/scope==='public' && !sandbox[^>]+open-type="share"/);
 });
 
+test('a late cloud photo error cannot clear a different kit or restore an intentionally cleared portrait',()=>{
+  const {page}=device();
+  const home=page('home');
+  const team=ui.teams[OLD];
+  const img='cloud://'+ui.ENV+'.bucket/portraits/legacy-11/32/';
+  const homeSrc=img+'red.jpg', awaySrc=img+'blue.jpg';
+  const roster=structuredClone({starters:team.starters,bench:team.bench});
+  const p=roster.starters.concat(roster.bench).find(p=>p.num===32);
+  Object.assign(p,{avatarHome:homeSrc,avatarAway:awaySrc});
+  function pick() {
+    home.setData({team:OLD,squad:ui.normalize(OLD,{workspaceId:OLD,squadData:roster})});
+    home.player(event({num:32}));
+  }
+  pick();
+  assert.equal(home.data.picked.cover,awaySrc);
+  home.imageError(event({side:'home',src:homeSrc}));
+  assert.equal(home.data.picked.home,homeSrc);
+  home.imageError(event({side:'cover',src:img+'old.jpg'}));
+  assert.equal(home.data.picked.cover,awaySrc);
+  home.imageError(event({side:'cover',src:awaySrc}));
+  assert.equal(home.data.picked.cover,p.cover);
+  assert.equal(home.data.picked.coverOriginal,true);
+  home.flip();
+  home.imageError(event({side:'home',src:homeSrc}));
+  assert.equal(home.data.picked.home,p.home);
+  assert.equal(home.data.squad.bench.find(v=>v.num===32).home,homeSrc);
+  home.dismiss();
+  home.imageError(event({side:'home',src:homeSrc}));
+  assert.equal(home.data.picked,null);
+  p.useDefaultPhotos=false;
+  pick();
+  home.imageError(event({side:'cover',src:awaySrc}));
+  assert.equal(home.data.picked.cover,'');
+  assert.equal(home.data.red,true);
+  assert.equal(home.data.picked.home,homeSrc);
+  p.name='同号新人';
+  p.useDefaultPhotos=true;
+  pick();
+  home.imageError(event({side:'cover',src:awaySrc}));
+  assert.equal(home.data.picked.cover,'');
+  assert.match(source('pages/home/home.wxml'),/data-src=.+data-side=.+binderror="imageError"/);
+});
+
 test('WeChat lineup uses fresh live data, falls back offline and does not carry old interactions or foreign photos',async()=>{
   const {app,page,nav}=device();
   const home=page('home');

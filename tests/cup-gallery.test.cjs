@@ -92,6 +92,7 @@ test('active uploaded or explicitly empty sides survive the catalogue without be
   const entry = cupLinkedCard(album('legacy-11', squad), 'legacy-11', '12');
   assert.equal(entry.home, '');
   assert.equal(entry.away, player.avatarAway);
+  assert.equal(entry.useDefaultPhotos, false);
   assert.deepEqual(entry.jersey, { home: false, away: false });
   assert.deepEqual(squad, before);
 });
