@@ -21,15 +21,22 @@ async function editLineup(tx,team,input,now) {
   const workspace = resolveWorkspace({ workspaceId:team });
   ensure(workspace.ok);
   const saving = input.op === 'saveLineup';
-  const allowed = ['team','op','userInfo'];
-  if (saving) allowed.push('formation','starters','bench','baseUpdatedAt','changes');
-  ensure(fields(input,allowed));
+  // WeChat may attach extra transport fields to the root event. Validate
+  // every business field inside the envelope and never merge the two.
+  // Retain strict validation for flat requests from earlier clients.
+  const wrapped = Object.hasOwn(input,'lineupData');
+  const data = wrapped ? input.lineupData : input;
+  const allowed = wrapped ? [] : ['team','op','userInfo'];
+  const edits = ['formation','starters','bench','baseUpdatedAt','changes'];
+  if (wrapped) ensure(!edits.some(key=>Object.hasOwn(input,key)));
+  if (saving) allowed.push(...edits);
+  ensure(data && typeof data === 'object' && !Array.isArray(data) && fields(data,allowed));
   const record = await tx.readLineup(workspace.docId);
   ensure(record && !validateSnapshot(record.snapshot,workspace) &&
     typeof record.updatedAtText === 'string' && Number.isFinite(Date.parse(record.updatedAtText)), 'LINEUP_UNAVAILABLE');
   if (!saving) return { lineup:view(record,team) };
 
-  const { formation, starters, bench, changes, baseUpdatedAt } = input;
+  const { formation, starters, bench, changes, baseUpdatedAt } = data;
   ensure(baseUpdatedAt === record.updatedAtText, 'VERSION_CONFLICT');
   const { squadData } = record.snapshot;
   ensure(workspace.formations.includes(formation) && Array.isArray(starters) && Array.isArray(bench) &&

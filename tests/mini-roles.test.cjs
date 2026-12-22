@@ -245,6 +245,70 @@ test('all seven formations retain web slot order, bench, photos and match data o
   assert.ok(audit.every(row=>row.by===admin && !JSON.stringify(row).includes('photo-')));
 });
 
+test('WeChat transport metadata is isolated from a strict lineup body on reads and saves',async()=>{
+  const {client,cloud,show,rows,calls,api}=await setup();
+  client.user='friend';
+  const extra={userInfo:{openId:'not-used'},runtimeTrace:{request:'opaque'}};
+  assert.equal((await api('friend','lineupForEdit',extra)).code,'INVALID_LINEUP');
+  wx.cloud.callFunction=options=>cloud({...options,data:{...options.data,...extra}});
+  const page=await show('lineup');
+  assert.equal(page.data.ready,true);
+  assert.deepEqual(calls.at(-1).lineupData,{});
+  page.select(event({num:1}));
+  page.chooseStatus(event({status:'yellow'}));
+  await page.save();
+  assert.equal(page.data.saved,true);
+  const packet=calls.at(-1);
+  assert.equal(packet.op,'saveLineup');
+  assert.equal(packet.formation,undefined);
+  assert.deepEqual(packet.lineupData.changes,[{num:1,status:'yellow'}]);
+  assert.equal(rows.get(key(WINGS)).snapshot.squadData.starters[0].status,'yellow');
+  assert.deepEqual(rows.get(key(OLD)),fixture(OLD));
+  assert.equal([...rows.values()].filter(r=>r.op==='saveLineup').length,1);
+  assert.doesNotMatch(JSON.stringify([...rows.values()]),/opaque|not-used/);
+});
+
+test('nested lineup data cannot override the operation, team, permissions or stored profile',async()=>{
+  const {rows,api}=await setup();
+  const read={lineupData:{},metadata:'opaque'};
+  const {lineup}=await api('friend','lineupForEdit',read);
+  const body=model.change(lineup,model.swap(lineup,1,9));
+  for(const bad of [null,false,[],12,'data',{op:'saveLineup'},{team:OLD},{userInfo:{}},{systemAdmin:true},
+    {docId:'current'},{workspaceId:OLD},{snapshot:{}},{profile:{}},{formation:body.formation}]){
+    assert.equal((await api('friend','lineupForEdit',{lineupData:bad})).code,'INVALID_LINEUP');
+  }
+  for(const bad of [{op:'lineupForEdit'},{team:OLD},{systemAdmin:true},{captain:true},{lineupData:{}},
+    {avatarHome:'keep'},{snapshot:{}},{docId:'current'},{profile:{}},{userInfo:{}},{changes:[{num:1,status:'fit',name:'x'}]}]){
+    assert.equal((await api('friend','saveLineup',{lineupData:{...body,...bad}})).code,'INVALID_LINEUP');
+  }
+  assert.equal((await api('friend','saveLineup',{lineupData:body,bench:body.bench})).code,'INVALID_LINEUP');
+  assert.equal((await api('friend','saveLineup',{lineupData:body,systemAdmin:true})).code,'INVALID');
+  assert.equal((await api('friend','saveLineup',{lineupData:body},BIRDS)).code,'FORBIDDEN');
+  assert.deepEqual(rows.get(key(WINGS)),fixture(WINGS));
+  assert.deepEqual(rows.get(key(BIRDS)),fixture(BIRDS));
+  assert.equal([...rows.values()].some(r=>r.op==='saveLineup'),false);
+});
+
+test('the editor distinguishes validation errors from a connection failure and preserves drafts',async()=>{
+  const {client,cloud,page}=await setup();
+  client.user='friend';
+  const screen=page('lineup');
+  const reply=code=>async()=>({result:{ok:false,code}});
+  wx.cloud.callFunction=reply('INVALID_LINEUP');
+  await screen.onShow();
+  assert.match(screen.data.error,/未通过校验/);
+  assert.doesNotMatch(screen.data.error,/未保存/);
+  wx.cloud.callFunction=cloud;
+  await screen.refresh();
+  screen.select(event({num:1}));
+  screen.select(event({num:9}));
+  wx.cloud.callFunction=reply('LINEUP_UNAVAILABLE');
+  await screen.refresh();
+  assert.match(screen.data.error,/完整的云端阵容.*未保存/);
+  assert.equal(screen.data.dirty,true);
+  assert.equal(screen.data.rows[0].players[0].num,9);
+});
+
 test('edits accept only complete permutations, approved statuses and the matching version',async()=>{
   const {api,rows}=await setup();
   const {lineup}=await api('friend','lineupForEdit');

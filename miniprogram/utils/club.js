@@ -54,7 +54,10 @@ async function request(op,team,payload){
   if (!ui.valid(team)) throw problem('INVALID')
   let response
   try {
-    response=await wx.cloud.callFunction({name:'clubWeChat',data:{...payload,team,op}})
+    // Keep lineup fields separate from metadata added to the event in transit.
+    const data=op==='lineupForEdit' || op==='saveLineup'
+      ? {team,op,lineupData:payload || {}} : {...payload,team,op}
+    response=await wx.cloud.callFunction({name:'clubWeChat',data})
   } catch (e) { throw problem('UNAVAILABLE') }
   const result=response && response.result
   if (!result || !result.ok) throw problem(result && result.code || 'UNAVAILABLE')
