@@ -26,6 +26,7 @@ Page({
   onHide() {
     this.visible=false
     clearTimeout(this.timer)
+    if (this.round && this.round.watching && this.round.act('pause',null,this.round.turn)) this.draw()
     if (this.round && this.round.waiting) this.settle()
   },
   onUnload() {
@@ -91,12 +92,24 @@ Page({
   settle() {
     if (this.round && this.round.act('settle')) this.draw(this.round.screen === 'result')
   },
+  scheduleCue() {
+    const round=this.round
+    if (!this.visible || !round || !round.watching) return
+    const {turn,cue}=round
+    const id=this.timer=setTimeout(()=>{
+      if (!this.visible || this.timer!==id || this.round!==round || !round.act('cue',cue,turn)) return
+      this.draw()
+      this.scheduleCue()
+    },round.cueDelay)
+  },
   act(event) {
-    const {act,i,turn} = event.currentTarget.dataset
+    if (!this.visible) return
+    const {act,i,turn,step} = event.currentTarget.dataset
     if(act==='history' || act==='cup')return this.openPool({pool:act})
-    if (!this.round || !this.round.act(act,Number(i),Number(turn))) return
+    if (!this.round || !this.round.act(act,Number(i),Number(turn),Number(step))) return
     clearTimeout(this.timer)
-    this.draw(act !== 'pick' && act !== 'answer')
+    this.draw(!['pick','answer','watch','pass','pause'].includes(act))
+    this.scheduleCue()
     if (this.round.waiting) this.timer = setTimeout(() => this.settle(),this.round.streak ? 390 : 950)
   },
   home() { wx.switchTab({url:'/pages/home/home'}) }

@@ -1,4 +1,9 @@
 const ui = require('../../utils/cloud')
+const duel = require('../../utils/duel-entry')
+function inSquad(squad,p){
+  return p.staff ? squad.staff.some(q=>q.name===p.name && q.role===p.role) :
+    squad.starters.concat(squad.bench).some(q=>q.num===p.num && q.name===p.name)
+}
 Page({
   data:{ sandbox:require('../../generated/channel').sandbox, teamList:ui.teamList,team:'wings-8',squad:null,picked:null,loading:true },
   onShow(){
@@ -21,17 +26,23 @@ Page({
     this.setData({team,loading:true,picked:null,squad:this.data.team===team && this.data.squad || local})
     const squad = await ui.lineup(team)
     if (this.serial!==serial || ui.appTeam()!==team) return
+    // A starter may have been replaced while the offline card was open.
+    const picked=this.data.picked
+    if(picked && !inSquad(squad,picked)){
+      this.dismiss()
+      ui.toast('阵容已更新，请重新选人')
+    }
     this.setData({squad,loading:false})
   },
   player(e){
     const squad=this.data.squad
-    const num=Number(e.currentTarget.dataset.num)
-    const selected=squad.starters.concat(squad.bench).find(p=>p.num===num)
-    if (!selected) return
-    const edition=ui.teams[this.data.team]
-    const canDuel=this.data.team!=='legacy-11' && edition.starters.concat(edition.bench)
-      .some(p=>p.num===num && p.name===selected.name)
-    this.setData({ picked:{...selected,canDuel},red:!!selected.home && !selected.cover })
+    const {num,name,role}=e.currentTarget.dataset
+    const staff=role!==undefined
+    const selected=staff ? squad.staff.find(p=>p.name===name && p.role===role) :
+      squad.starters.concat(squad.bench).find(p=>p.num===Number(num))
+    if (!selected || name!==undefined && name!==selected.name) return
+    const match=duel.entry(this.data.team,selected,staff)
+    this.setData({picked:{...selected,staff,canDuel:!!match,match},red:!!selected.home && !selected.cover})
   },
   flip(){this.setData({red:!this.data.red})},
   preview(){
@@ -43,12 +54,8 @@ Page({
   dismiss(){ this.setData({picked:null}) },
   stop(){},
   toDuel(){
-    const p=this.data.picked
-    if (p && p.canDuel) Object.assign(getApp().globalData,{
-      challenge:p.num+'-'+(p.num===77?18:77)+'-solo',play:'',red:this.data.red
-    })
-    this.dismiss()
-    wx.switchTab({url:'/pages/penalty/penalty'})
+    const {picked,squad,red}=this.data
+    if(picked && picked.canDuel && inSquad(squad,picked))duel.open(picked.match,red)
   },
   board(){
     this.dismiss()

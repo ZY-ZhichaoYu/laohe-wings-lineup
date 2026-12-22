@@ -6,9 +6,10 @@
 
 - **[点球大战](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty)** 可以从本届 33 人和队史 13 人中任选两人，点球员卡换人，也可以随机抽签。支持人机对战、[双人同屏](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-duo)和[闪电扑救](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=18-77-flash)。
 - **[两代 14 号](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=legacy-11&cup=penalty&card=h14-14-solo&play=k054w&kit=red)** 由钱诚浩主罚，范小睿守门。点「两代 14 号」也能直接排好对阵，再选人机、双人同屏或闪电扑救。搜索「14」能看到两人，搜索「老14」只看队史卡。9、10、14、41 号在不同届都有不同的持有人，战绩各自保存在本机。
-- [红蓝图鉴](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=album)收录本届、历史阵容和球队记忆。按姓名或号码搜索，切换名单可以找到同号码的不同球员。只读时点首发或替补也能放大，左右滑动或按方向键翻卡，支持查看红蓝两套球衣、保存图片和复制单卡链接。
+- [红蓝图鉴](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=album)收录本届、历史阵容和球队记忆。按姓名或号码搜索，切换名单可以找到同号码的不同球员。只读时点首发或替补也能放大，左右滑动或按方向键翻卡，支持查看红蓝两套球衣、保存图片和复制单卡链接。 选「让他罚点球」即可带着这名球员和当前球衣进入对战，关掉点球回到原卡。
+- **[每日传球接力](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&game=passes&pool=history)** 每轮先看球的路线，再按顺序点队友。5 轮从 3 次触球加到 7 次，接对一次得 1 分，满分 25 分。传错会显示正确路线，之前的分数保留。北京时间零点换题。发「每日传球邀请图」让队友每天扫同一张图玩新题，发赛后战报让朋友隔天也能挑战你这局的分数。
 - [阵容翻牌](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&game=memory)找齐 6 对红蓝卡，比谁步数少。[看脸猜队友](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&game=faces)连答 8 道题，可以重练错题。分享后朋友能拿到同一组题，或直接在同一台手机上换人接力。选择[历届一起玩](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?cup=arcade&pool=history)，翻牌可抽到 46 个名字，猜人只从 43 个有肖像的名字中出题。图鉴还保留了 5 题的经典版。
-- [创建我的球队](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/teams.html)可以改队名、配色和照片，一次粘贴整队名单。支持 5、7、8 和 11 人制，导出可独立打开的 HTML 球场、PNG 海报和 JSON 名单。资料存在本机，详见[工作台用法](docs/teams.md)。
+- [创建我的球队](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/teams.html)可以改队名、配色和照片，一次粘贴整队名单。点「快速分队」选到场的人、排主客两队、交换队员，再复制分组发群。支持 5、7、8 和 11 人制，导出可独立打开的 HTML 球场、PNG 海报和 JSON 名单。资料存在本机，详见[工作台用法](docs/teams.md)。
 - 全队海报收录航空版画、银泉冬阳、雨夜球场、西湖冬韵四款 36 人图，网站提供 1440 × 2560 WebP。阵容导出仍是 PNG，正式站和 Pages 的八人制单名工作人员版面附本队图鉴二维码。
 - [球队看台](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&club=1)支持公开留言、回复和球员评分。可以用访客身份，也可以 [登录网站账号](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&club=login)。选择常用头像和昵称后，云端自动附上固定短号。申请队员认证后由队长核实。
 - 报名、MVP 和线上讨论请用腾讯云正式站。GitHub Pages 提供静态浏览和本机游戏，并链接到正式站看台。微信小程序另有[构建与上线说明](miniprogram/README.md)。
@@ -32,7 +33,7 @@
 ### 在群里接力
 
 1. 打开[汪昌强的 5 球挑战](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&cup=penalty&card=77-18-solo&play=k0526&kit=red)，替张天乐守门。点「把成绩发回群」或生成成绩海报，好友可以挑战同样的射门。想交换位置就点「我也出 5 球」。每次都要自己选聊天对象，网站不会代发。
-2. 翻牌和猜人结算时可以发同一道题。「原题再来」保留好友成绩，「同机换人」改由下一位挑战本局成绩。重练错题后仍能回到原题，练习不计入纪录。
+2. 传球、翻牌和猜人结算时可以发同一道题。「原题再来」保留好友成绩，「同机换人」改由下一位挑战本局成绩。重练错题后仍能回到原题，练习不计入纪录。
 3. 公开网站上可以长按保存海报，朋友识别图片中的二维码就能开局。系统无法分享或写入剪贴板时，长按选择框里的文字复制。链接中的成绩仅供这次比较，不会替朋友登记战绩。自建球队仅支持同机接力和用户主动导出。
 
 ## 队伍与比赛形式
@@ -121,9 +122,9 @@ npm.cmd run build
 | `index.html` | 页面结构与第三方脚本入口 |
 | `assets/lineup.js` | 排阵、草稿、云同步、互动与导出 |
 | `assets/cup.js`、`assets/cup.css` | 球员图鉴、猜队友、海报和图鉴二维码 |
-| `assets/arcade.js`、`assets/arcade-ui.js` | 阵容翻牌、看脸猜队友及同题挑战 |
+| `assets/arcade.js`、`assets/arcade-ui.js` | 每日传球接力、阵容翻牌、看脸猜队友及同题挑战 |
 | `assets/challenge-poster.js` | 公开挑战的卡面、成绩和同题二维码 |
-| `teams.html`、`assets/team-studio*.js` | 独立球队工作台和离线导出 |
+| `teams.html`、`assets/team-studio*.js` | 独立球队工作台、快速分队和离线导出 |
 | `assets/app-ui.js` | 队伍导航、管理入口、名单概览 |
 | `assets/competition.js` | 本届双队名单、身份映射、8 人制阵型 |
 | `assets/defaults.js` | 默认阵容升级、恢复排阵及一次性伤停迁移 |

@@ -542,15 +542,16 @@ function updateEditMode() {
   document.querySelectorAll('[contenteditable]').forEach(el => {
     el.contentEditable = unlocked ? 'true' : 'false';
   });
-  document.querySelectorAll('.player-card, [data-swap-value]').forEach(card => {
-    card.draggable = unlocked;
-    if (PLAYER_COUNT !== 8 || !card.matches('.player-card, .bench-item')) return;
+  document.querySelectorAll('.player-card, [data-swap-value], .staff-item').forEach(card => {
+    card.draggable = unlocked && !card.matches('.staff-item:not([data-swap-value])');
+    if (!card.matches('.player-card, .bench-item, .staff-item') &&
+        !(PLAYER_COUNT === 11 && card.matches('.legend-item'))) return;
     if (unlocked) {
       for (const attr of ['role', 'aria-label', 'tabindex']) card.removeAttribute(attr);
     } else {
       card.setAttribute('role', 'button');
       card.tabIndex = 0;
-      card.setAttribute('aria-label', '查看球员卡 ' + card.querySelector('.player-name, .bench-name').textContent);
+      card.setAttribute('aria-label', '查看球员卡 ' + card.querySelector('.player-name, .bench-name, .legend-name, .staff-name').textContent);
     }
   });
   if (!unlocked) {
@@ -4592,6 +4593,8 @@ function getCardIntro(player) {
 
 function renderDrawCard(player) {
   currentDrawnPlayer = player;
+  const duelButton = document.getElementById('draw-duel-btn');
+  if (duelButton) bindCardDuel(duelButton, ACTIVE_PROFILE.id, player.cardType, player, currentKit);
   const isLegend = player.cardType === 'legend';
   const isStaff = player.cardType === 'staff';
   const isUnbelievable = player.cardType === 'unbelievable';

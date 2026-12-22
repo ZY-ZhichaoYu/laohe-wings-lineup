@@ -245,6 +245,9 @@ test('mini-program lifecycle cancels flips, handles missing images and exports o
   assert.equal(timers.size,0);
   assert.equal(page.data.v.hits,1);
   tap('hub');
+  assert.equal(page.data.v.screen,'memory');
+  page.onShow();
+  tap('hub');
   assert.equal(page.data.v.size,33);
   page.onLoad({game:'faces',seed:'77',target:'7',token:'private'});
   for(let i=0;i<2;i++) page.broken({currentTarget:{dataset:{src:page.data.v.src}}});

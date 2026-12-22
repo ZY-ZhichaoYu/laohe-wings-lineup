@@ -46,7 +46,7 @@ function cupJerseySources(master) {
     .filter(p => p.jerseyCard).flatMap(p => [p.avatarHome, p.avatarAway]).filter(Boolean));
 }
 
-function cupCatalogue(competition, master, activeTeam, active) {
+function cupCatalogue(competition, master, activeTeam, active, includeActiveStaff = false) {
   const cards = [];
   const jerseys = cupJerseySources(master);
   function add(person, team, kind, starter = false) {
@@ -59,7 +59,7 @@ function cupCatalogue(competition, master, activeTeam, active) {
       // The same person can wear two numbers or have separate staff and player cards.
       key: [kind, num, competition.playerId(person.name).replace(/^player-/, '')].join('-'),
       id: person.id, kind, scope, team, name: person.name, num, starter,
-      caption: { player: starter ? '首发' : '替补', legend: '绝版人物', coach: '教练', manager: '领队',
+      caption: { player: starter ? '首发' : '替补', legend: '绝版人物', coach: '教练', manager: person.role || '领队',
         memory: person.status === 'exchange' ? '交流中' : '毕业队员' }[kind],
       captain: person.captain, role: person.role || person.pos, status: person.status,
       home, away, useDefaultPhotos: person.useDefaultPhotos !== false,
@@ -76,6 +76,11 @@ function cupCatalogue(competition, master, activeTeam, active) {
       for (const legend of squad.legends) add(legend, team, 'legend');
       add(squad.coach, team, 'coach');
       add(squad.manager, team, 'manager');
+    } else if (includeActiveStaff && team === activeTeam) {
+      // Staff portraits are reachable from the team strip or a direct link.
+      // Do not count them again as players in the tournament album.
+      if (squad.coach?.show) add(squad.coach, team, 'coach');
+      if (squad.manager?.show) add(squad.manager, team, 'manager');
     }
   }
   for (const person of master.alumni) add(person, 'legacy-11', 'memory');
@@ -89,6 +94,35 @@ function cupLinkedCard(cards, team, key) {
   const matches = cards.filter(p => p.team === team && (p.key === key ||
     (/^\d+$/.test(key) && p.kind === 'player' && p.num === key)));
   return matches.length === 1 ? matches[0] : null;
+}
+
+function cupPitchCard(cards, team, kind, person) {
+  if (!person) return null;
+  // Legacy players can have no id, or the same id on two different shirts.
+  const matches = cards.filter(p => p.team === team && p.kind === kind &&
+    p.name === person.name && p.num === String(person.num ?? ''));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+// A direct link (especially file://) can render before the game script loads.
+// The draw button is reused, so cancel a pending bind when the card changes.
+function bindCardDuel(btn, team, kind, person, kit) {
+  if (btn.onDuelReady) document.removeEventListener('DOMContentLoaded', btn.onDuelReady);
+  btn.hidden = true;
+  btn.onclick = null;
+  const bind = () => {
+    delete btn.onDuelReady;
+    const action = window.LaoheCardDuel?.(team, kind, person, kit);
+    if (!action) return;
+    btn.textContent = action.label;
+    btn.onclick = action.open;
+    btn.setAttribute('aria-haspopup', 'dialog');
+    btn.hidden = false;
+  };
+  if (!window.LaoheCardDuel && document.readyState === 'loading') {
+    btn.onDuelReady = bind;
+    document.addEventListener('DOMContentLoaded', bind, { once: true });
+  } else bind();
 }
 
 function cupSearch(cards, query) {
@@ -151,9 +185,9 @@ function setupCup() {
   let color = 'away';
   const scopes = { current: '本届', legacy: '历史阵容', memory: '球队记忆' };
   const colors = { away: '客场蓝', home: '主场红' };
-  const catalogue = () => cupCatalogue(LaoheCompetition, window.LAOHE_PLAYER_DATA, ACTIVE_PROFILE.id, {
+  const catalogue = (includeActiveStaff = false) => cupCatalogue(LaoheCompetition, window.LAOHE_PLAYER_DATA, ACTIVE_PROFILE.id, {
     ...SQUAD_DATA, legends: LEGENDS_DATA, coach: COACH_DATA, manager: MANAGER_DATA
-  });
+  }, includeActiveStaff);
   // Only the active team's player cards may contain a live replacement.
   // Keep the upload reference intact and never fill a deliberately empty slot.
   const backupFor = (p, kit) => {
@@ -179,6 +213,13 @@ function setupCup() {
     btn.className = style;
     btn.addEventListener('click', handler);
     return btn;
+  }
+  function addDuel(team, kind, player, kit) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cup-primary cup-duel';
+    bindCardDuel(btn, team, kind, player, kit);
+    body.querySelector('.cup-links').before(btn);
   }
   function copyButton(label, value) {
     const btn = button(label, async () => {
@@ -387,6 +428,10 @@ function setupCup() {
     query = '';
     scroll = 0;
     scope = player.scope;
+    if (scope === 'current' && ['coach','manager'].includes(player.kind)) {
+      detail([player], 0, kit);
+      return;
+    }
     const players = catalogue().filter(p => p.scope === scope);
     const index = players.findIndex(p => p.team === player.team && p.key === player.key);
     if (index < 0) { album(); return; }
@@ -423,6 +468,7 @@ function setupCup() {
       kits.append(btn);
     }
     const actions = body.querySelector('.cup-links');
+    addDuel(p.team, p.kind, p, kit);
     actions.append(copyButton('复制卡片链接', link(kit === 'away' ? 'blue' : 'red', p.key, p.team)));
     function display(url) {
       const image = fullImage(url, p.name + '的' + cardLabel, backup);
@@ -503,6 +549,7 @@ function setupCup() {
     });
     const shared = new URL(link('memory', id));
     if (photo) shared.searchParams.set('photo', String(photo));
+    addDuel('legacy-11', 'memory', person, src === person.avatarHome ? 'home' : 'away');
     body.querySelector('.cup-links').append(
       download(src, `${person.num}-${person.name}-${label}.${src.split('.').pop()}`, img),
       copyButton('复制档案链接', shared.href));
@@ -649,15 +696,26 @@ function setupCup() {
   }, { passive: true });
 
   function showFromPitch(e) {
-    if (canEdit() || PLAYER_COUNT !== 8) return;
-    const card = e.target.closest('.player-card, .bench-item');
+    if (canEdit()) return;
+    const card = e.target.closest('.player-card, .bench-item, .legend-item, .staff-item');
     if (!card) return;
+    if (PLAYER_COUNT !== 11 && card.matches('.legend-item')) return;
     if (e.type === 'keydown') {
       if (!['Enter',' '].includes(e.key)) return;
       e.preventDefault();
     }
-    const player = card.matches('.player-card') ? SQUAD_DATA.starters[card.dataset.starterIndex] : SQUAD_DATA.bench[card.dataset.benchIndex];
-    openCard(catalogue().find(p => p.team === ACTIVE_PROFILE.id && p.id === player.id), currentKit);
+    let kind = 'player', player;
+    if (card.matches('.player-card')) player = SQUAD_DATA.starters[card.dataset.starterIndex];
+    else if (card.matches('.bench-item')) player = SQUAD_DATA.bench[card.dataset.benchIndex];
+    else if (card.matches('.legend-item')) {
+      kind = 'legend';
+      player = LEGENDS_DATA[card.querySelector('[data-legend-index]').dataset.legendIndex];
+    } else {
+      kind = card.dataset.swapValue ? 'coach' : 'manager';
+      player = kind === 'coach' ? COACH_DATA : MANAGER_DATA;
+    }
+    const selected = cupPitchCard(catalogue(true), ACTIVE_PROFILE.id, kind, player);
+    if (selected) openCard(selected, currentKit);
   }
   poster.addEventListener('click', showFromPitch);
   poster.addEventListener('keydown', showFromPitch);
@@ -675,12 +733,12 @@ function setupCup() {
       if (view === 'album' || view === 'quiz') actions[view]();
       if (view === 'member') openCard(catalogue().find(p => p.team === ACTIVE_PROFILE.id && p.id === card));
       if (view === 'blue' || view === 'red') {
-        openCard(cupLinkedCard(catalogue(), ACTIVE_PROFILE.id, card), view === 'blue' ? 'away' : 'home');
+        openCard(cupLinkedCard(catalogue(true), ACTIVE_PROFILE.id, card), view === 'blue' ? 'away' : 'home');
       }
     }
   };
 }
 let openRequestedCupView;
 if (typeof module === 'object' && module.exports) {
-  module.exports = { cupShuffle, cupQuestions, cupPublicLink, cupCatalogue, cupLinkedCard, cupSearch, cupJerseySources };
+  module.exports = { cupShuffle, cupQuestions, cupPublicLink, cupCatalogue, cupLinkedCard, cupPitchCard, cupSearch, cupJerseySources };
 }

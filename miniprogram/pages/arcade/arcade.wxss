@@ -3,7 +3,7 @@
 .ar-heading .minor{font-size:27rpx}
 page .arcade button.ar-ticket{
   background:linear-gradient(108deg,#21486e 36%,#17395b 36%);color:white;text-align:left;
-  justify-content:flex-start;gap:26rpx;min-height:274rpx;padding:36rpx 26rpx;
+  justify-content:flex-start;gap:26rpx;min-height:236rpx;padding:22rpx 26rpx;
   border-radius:26rpx;margin-bottom:24rpx
 }
 page .arcade button.ar-ticket.ar-green{background:linear-gradient(108deg,#157054 36%,#105443 36%)}
@@ -84,5 +84,40 @@ page .arcade .ar-send button{padding:8rpx 6rpx;font-size:29rpx;min-height:100rpx
 page .arcade .ar-send .ar-report{color:white;background:#16745a}
 .ar-wrong{padding:16rpx 0;border-bottom:1rpx solid #d7e1e8}
 .ar-wrong image{width:87rpx;height:116rpx;border-radius:10rpx}
+page .arcade button.ar-ticket.ar-relay{background:linear-gradient(108deg,#154b46 36%,#103b40 36%)}
+.ar-mini-field,.ar-field{position:relative;background:linear-gradient(transparent 49.7%,#ffffff55 49.7% 50.3%,transparent 50.3%),repeating-linear-gradient(90deg,#ffffff08 0 12.5%,transparent 12.5% 25%),#13684e}
+.ar-mini-field{width:188rpx;height:156rpx;border:4rpx solid #bce2cf;border-radius:14rpx;transform:rotate(-6deg)}
+.ar-circle{position:absolute;width:20%;padding-top:20%;left:50%;top:50%;transform:translate(-50%,-50%);border:2rpx solid #c2dfcb80;border-radius:50%}
+.ar-dot{position:absolute;left:14%;top:68%;background:#fff;border:5rpx solid #0c304b;width:32rpx;height:32rpx;border-radius:50%;transform:translate(-50%,-50%)}
+.ar-mid{left:50%;top:32%}
+.ar-last{left:86%;top:66%;width:40rpx;height:40rpx;background:#ffda80}
+.ar-stitch{position:absolute;width:44%;top:50%;left:10%;border-top:5rpx dashed #ffda80;transform:rotate(-40deg)}
+.ar-second{left:46%;transform:rotate(40deg)}
+.ar-field{width:100%;height:0;padding-top:66.6667%;border-radius:24rpx}
+.ar-field::before{content:"";position:absolute;top:10rpx;left:10rpx;right:10rpx;bottom:10rpx;border:2rpx solid #c2dfcb80;border-radius:16rpx}
+.ar-trail{position:absolute;transform-origin:left center;border-top:6rpx dashed #ffda80;z-index:1}
+page .arcade button.ar-spot,page .arcade button.ar-spot[disabled]{
+  position:absolute;z-index:2;transform:translate(-50%,-50%);width:32%;height:46%;margin:0;
+  flex-direction:column;gap:0;padding:0;opacity:1;color:white;background:transparent;overflow:visible
+}
+.ar-runner{position:relative;display:flex;align-items:center;justify-content:center;width:132rpx;height:132rpx;border:4rpx solid #f5faff;border-radius:50%;background:#102d4c;font-size:48rpx}
+.ar-runner image{width:100%;height:100%;border-radius:50%}
+.ar-runner .ar-number{position:absolute;bottom:3%;left:-12%;border-radius:8rpx;background:#081c33;font-size:26rpx;line-height:1.25;padding:4rpx 9rpx}
+.ar-caption{position:relative;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background:#062d26;font-size:26rpx;border-radius:10rpx;padding:4rpx 14rpx}
+.ar-spot.lit .ar-runner{box-shadow:0 0 0 8rpx #ffda80,0 0 0 16rpx #ffda8036}
+.ar-spot.hit .ar-runner{box-shadow:0 0 0 8rpx #ccff88}
+.ar-spot.miss .ar-runner{box-shadow:0 0 0 8rpx #ff928c}
+.ar-cue{position:absolute;top:-7%;right:-19%;width:56rpx;height:56rpx;line-height:48rpx;font-size:34rpx;background:#ffda80;color:#081c33;border:4rpx solid #081c33;border-radius:50%}
+.ar-spot.lit .ar-caption,.ar-track .num.lit{background:#ffda80;color:#081c33}
+.ar-spot.hit .ar-caption,.ar-spot.hit .ar-cue{background:#ccff88;color:#081c33}
+.ar-spot.miss .ar-caption,.ar-track .num.miss{background:#ad3036;color:white}
+.ar-spot.miss .ar-cue{background:#ff928c}
+.ar-track,.ar-tip{display:flex;align-items:center;justify-content:center;gap:8rpx;min-height:92rpx;font-size:25rpx;font-weight:600}
+.ar-track .num{width:60rpx;line-height:54rpx;text-align:center;border-radius:12rpx;background:#dfe6e9}
+.ar-track .num.hit{background:#13684e;color:#fff}
+.ar-track .num.past{background:#c6d9d0}
+.ar-tip{font-size:28rpx;color:#13684e}
+page .arcade button.ar-control{margin:0;min-height:92rpx}
+page .arcade button.ar-control.ar-answer{background:white;border:2rpx solid #c5d1dc}
 @keyframes ar-turn{from{transform:perspective(720rpx) rotateY(77deg)}to{transform:perspective(720rpx) rotateY(0)}}
 @media (prefers-reduced-motion:no-preference){.ar-turning{animation:ar-turn .18s ease-out}}

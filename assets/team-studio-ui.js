@@ -223,7 +223,7 @@
     } else {
       const message=bench.length?'点替补上场，点两人换位':
         t.slots.includes(null)?'点空位加人，点两人换位':'点球员编辑，点两人换位';
-      hint='<span>'+message+'</span>'+button('poster','保存首发图');
+        hint='<span>'+message+'</span>'+(t.players.length>=2?button('split','快速分队'):'')+button('poster','保存首发图');
     }
     $('ts-guide').innerHTML=hint;
     $('ts-bench').innerHTML=bench.length?'<strong>替补</strong>'+bench.map(p=>
@@ -600,6 +600,142 @@
     font('首发 '+amount(t.starters.filter(Boolean).length)+'   ·   替补 '+amount(t.benchCount),540,1373,31,956);
     return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject(Error('海报生成失败，请稍后重试。')),'image/png'));
   }
+  // Keep a draw only for this exact roster until the page reloads. It never
+  // reaches storage, undo history or an exported team.
+  const lastDraw=new WeakMap();
+  function splitDialog(t) {
+    const players=[...t.players].sort((a,b)=>a.num-b.num);
+    let sides=lastDraw.get(t.players),picked=null;
+    dialog('快速分队',$('ts-split-template').innerHTML,
+      ()=>groups.hidden?draw():copyList(),'开始分队',
+      '<button type="button" id="ts-repick" hidden>重选球员</button>'+
+      '<button type="button" id="ts-redraw" hidden>重新分队</button>');
+    const attendance=$('ts-attendance'),groups=$('ts-groups'),list=$('ts-checklist'),find=$('ts-find');
+    const submit=$('ts-actions').querySelector('[type="submit"]'),cancel=$('ts-actions').querySelector('[data-ts="close"]');
+    const edit=$('ts-repick'),again=$('ts-redraw'),columns=$('ts-sides'),note=$('ts-split-note'),text=$('ts-copy-list');
+    const person=p=>'<b>'+p.num+'</b><span>'+esc(p.name)+(p.role?'<small>'+esc(p.role)+'</small>':'')+'</span>';
+    list.innerHTML=players.map(p=>'<label><input type="checkbox" checked>'+person(p)+'</label>').join('');
+    const checks=[...list.querySelectorAll('input')];
+    const present=()=>players.filter((p,i)=>checks[i].checked);
+    const drawn=()=>new Set(sides?.flat().map(p=>p.id));
+    function sameAttendance(pool) {
+      const ids=drawn();
+      return sides&&ids.size===pool.length&&pool.every(p=>ids.has(p.id));
+    }
+    function count() {
+      const pool=present(),n=pool.length;
+      $('ts-present').textContent='到场 '+n+' / '+players.length;
+      $('ts-everyone').disabled=n===players.length;
+      $('ts-nobody').disabled=n===0;
+      submit.disabled=n<2;
+      submit.textContent=n<2?'至少选 2 人':sameAttendance(pool)?'查看分队':'开始分队';
+    }
+    function markAll(value) {
+      for (const c of checks) c.checked=value;
+      count();
+    }
+    list.addEventListener('change',count);
+    $('ts-everyone').onclick=()=>markAll(true);
+    $('ts-nobody').onclick=()=>markAll(false);
+    find.hidden=players.length<=12;
+    find.oninput=()=>{
+      const q=find.value.trim().toLowerCase();
+      checks.forEach((c,i)=>{
+        const p=players[i];
+        c.parentElement.hidden=!!q&&![p.name,p.num,p.role].some(v=>String(v).toLowerCase().includes(q));
+      });
+      $('ts-no-match').hidden=checks.some(c=>!c.parentElement.hidden);
+      list.scrollTop=0;
+    };
+    find.onkeydown=event=>{
+      if (event.key==='Enter'&&!event.isComposing) event.preventDefault();
+    };
+    const guide='点两队各一人交换。刷新后清空分队。';
+    function showResult(result) {
+      attendance.hidden=cancel.hidden=result;
+      groups.hidden=edit.hidden=again.hidden=!result;
+      text.hidden=true;
+      text.value='';
+      picked=null;
+      if (result) submit.textContent='复制名单';
+      else {
+        find.value='';
+        find.oninput();
+        count();
+      }
+      modal.scrollTop=0;
+      submit.focus({preventScroll:true});
+    }
+    function draw(reshuffle=false) {
+      const pool=present();
+      if (reshuffle||!sameAttendance(pool)) {
+        sides=T.splitTeams(pool,reshuffle?sides:null);
+        lastDraw.set(t.players,sides);
+      }
+      again.textContent=pool.length===2?'互换主客':'重新分队';
+      columns.innerHTML=sides.map((side,i)=>{
+        const title=(i?'客队':'主队')+' · '+amount(side.length);
+        const color=i?t.awayColor:t.homeColor;
+        return '<section aria-label="'+title+'" style="--ts-swatch:'+color+'">'+
+          '<h3>'+title+'</h3>'+side.map((p,j)=>
+            '<button type="button" data-side="'+i+'" data-index="'+j+'" aria-pressed="false">'+person(p)+'</button>'
+          ).join('')+'</section>';
+      }).join('');
+      note.textContent=reshuffle?'已重新分队。点两边各一人可交换。':guide;
+      showResult(true);
+      columns.scrollTop=0;
+    }
+    edit.onclick=()=>showResult(false);
+    again.onclick=()=>draw(true);
+    columns.onclick=event=>{
+      const b=event.target.closest('button[data-side]');
+      if (!b) return;
+      const {side,index}=b.dataset,p=sides[side][index];
+      text.hidden=true;
+      text.value='';
+      if (picked) picked.setAttribute('aria-pressed','false');
+      if (picked&&picked.dataset.side!==side) {
+        const q=sides[picked.dataset.side][picked.dataset.index];
+        sides=T.swapSplit(sides,p.id,q.id);
+        lastDraw.set(t.players,sides);
+        picked.innerHTML=person(p);
+        b.innerHTML=person(q);
+        picked=null;
+        note.textContent='已交换 '+p.num+' 号和 '+q.num+' 号。';
+      } else {
+        picked=picked===b?null:b;
+        if (picked) picked.setAttribute('aria-pressed','true');
+        note.textContent=picked?'已选 '+p.num+' 号，点'+(side==='0'?'客队':'主队')+'交换或再点取消。':guide;
+      }
+    };
+    async function copyList() {
+      const snapshot=sides,value=T.splitText(t.name,snapshot);
+      const active=()=>modal.open&&groups.isConnected&&!groups.hidden&&sides===snapshot;
+      try {
+        await navigator.clipboard.writeText(value);
+        if (active()) {
+          note.textContent='已复制分队名单，可以粘贴到群聊。';
+          text.hidden=true;
+        }
+      } catch {
+        if (!active()) return;
+        note.textContent='请长按下方名单，选中后复制。';
+        text.value=value;
+        text.hidden=false;
+        text.focus();
+        text.select();
+        text.scrollTop=0;
+      }
+    }
+    if (sides) {
+      const ids=drawn();
+      checks.forEach((c,i)=>{c.checked=ids.has(players[i].id);});
+      draw();
+    } else {
+      count();
+      submit.focus({preventScroll:true});
+    }
+  }
   function shareMenu() {
     const t=current();
     const blank=seed.scope==='web'&&/^https?:$/.test(location.protocol)?
@@ -609,6 +745,7 @@
       button('html',icon('ball')+'<span>离线球场 · HTML<small>浏览器打开就能玩。改完请重新导出再发。</small></span>')+
       button('json',icon('memory')+'<span>可编辑名单 · JSON<small>换设备、备份或导入其他工作台</small></span>')+
       button('poster',icon('photo')+'<span>首发海报 · PNG<small>队名、阵型、首发姓名、号码和当前照片。替补只显示人数。</small></span>')+
+        (t.players.length>=2?button('split',icon('split')+'<span>快速分队<small>勾选到场球员，复制主客队名单</small></span>'):'')+
       blank+'</div>');
   }
   async function copyBlankLink() {
@@ -709,6 +846,7 @@
       case 'clear-photo': draft[key]=''; drawPhotos(); return;
       case 'import': $('ts-import-file').value=''; $('ts-import-file').click(); return;
       case 'share': return shareMenu();
+      case 'split': return splitDialog(t);
       case 'blank': return copyBlankLink();
       case 'html':
       case 'json':

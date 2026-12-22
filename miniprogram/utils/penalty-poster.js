@@ -39,17 +39,23 @@ function snapshot(model) {
 // print the answer key, wrong guesses, local best, identity or incoming link.
 function arcadeSnapshot(model) {
   const {mode,score,total,longest,covers,history}=model
-  const memory=mode==='memory'
-  if ((!memory && mode!=='faces') || total!==(memory?6:8) || !Number.isSafeInteger(score) ||
+  const memory=mode==='memory',passes=mode==='passes'
+  if (total!==(memory?6:passes?25:8) || !Number.isSafeInteger(score) ||
       (memory ? score<total || score>999999 : score<0 || score>total) ||
       !Number.isInteger(longest) || longest<0 || longest>(memory?total:score) ||
       !Array.isArray(covers) || covers.length!==2 || !cardPath(covers[0]) || !cardPath(covers[1])) throw failed()
+  const scope=history?'历届阵容 · 好友挑战':'本届阵容 · 好友挑战'
+  const cards=[{src:covers[0],name:'客场',badge:'蓝卡'},{src:covers[1],name:'主场',badge:'红卡'}]
+  if(passes)return {
+    title:'传球接力',scope,cards,winner:-1,caption:'触球得分',score:score+' / '+total,touches:score,
+    subtitle:'看一遍，按顺序点队友',
+    changes:['5 轮各记 3、4、5、6、7 次触球','最长连续正确触球 '+longest+' 次']
+  }
   const rate=Math.round(100*(memory?total/score:score/total))
   const subtitle=memory ? (score===total?'6 步全配对，你也能一步不差吗？':'同样的 6 对卡，你能用更少的步数吗？') :
     (score===total?'8 题全对，你也能认出所有人吗？':'同样的 8 张卡，你能认出几个？')
   return {
-    title:memory?'阵容翻牌':'看脸猜队友',scope:history?'历届阵容 · 好友挑战':'本届阵容 · 好友挑战',
-    cards:[{src:covers[0],name:'客场',badge:'蓝卡'},{src:covers[1],name:'主场',badge:'红卡'}],
+    title:memory?'阵容翻牌':'看脸猜队友',scope,cards,
     winner:-1,caption:memory?'配齐 6 对':'答对题数',score:memory?score+' 步':score+' / '+total,subtitle,
     changes:[(memory?'配对率 ':'正确率 ')+rate+'%    ·    最长连'+(memory?'配 ':'对 ')+longest+(memory?' 对':' 题')]
   }
@@ -91,13 +97,14 @@ function card(g,img,p,i,y,won) {
 function board(g,m,images,report) {
   const h=report?1280:768
   const y=report?(m.changes.length?481:561):350
+  const passes=m.touches!==undefined,accent=passes?'#ccff88':gold
   const bg=g.createLinearGradient(0,0,0,h)
   bg.addColorStop(0,ink)
   bg.addColorStop(.42,'#16426b')
   bg.addColorStop(1,ink)
   rect(g,0,0,960,h,bg)
-  rect(g,0,0,960,10,gold)
-  rect(g,0,h-10,960,10,gold)
+  rect(g,0,0,960,10,accent)
+  rect(g,0,h-10,960,10,accent)
   // A faint centre circle and pitch markings frame the score.
   const line='rgba(189,227,240,.18)'
   rect(g,478,y-202,4,404,line)
@@ -114,9 +121,10 @@ function board(g,m,images,report) {
   label(g,m.title,480,report?(m.changes.length?204:247):122,report?78:59,874)
   m.cards.forEach((p,i)=>card(g,images[i],p,i,y,m.winner===i))
   rect(g,337,y-96,286,192,ink)
-  rect(g,337,y-96,286,4,gold)
+  rect(g,337,y-96,286,4,accent)
   label(g,m.caption,480,y-47,31,254,muted)
-  label(g,m.score,480,y+30,92,258,gold)
+  label(g,m.score,480,y+(passes?16:30),passes?76:92,258,accent)
+  if(passes)for(let i=0;i<25;i++)rect(g,356+i*10,y+68,6,12,i<m.touches?accent:'#35516d')
   const subtitleY=report?(m.changes.length?872:1045):711
   if(report) rect(g,42,y+338,876,2,'#396086')
   label(g,m.subtitle,480,subtitleY,report?48:38,870,gold)
@@ -188,7 +196,7 @@ async function exportImage(canvas,width,height) {
 
 async function render(model,format) {
   if(!model || !['report','cover'].includes(format) || typeof wx==='undefined' || !wx.createOffscreenCanvas) throw failed()
-  const m=model.mode==='memory' || model.mode==='faces' ? arcadeSnapshot(model) : snapshot(model)
+  const m=['memory','faces','passes'].includes(model.mode) ? arcadeSnapshot(model) : snapshot(model)
   const width=960, height=format==='report'?1280:768
   const canvas=wx.createOffscreenCanvas({type:'2d',width,height})
   const g=canvas && canvas.getContext('2d')

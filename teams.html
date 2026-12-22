@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102d4c">
   <title>球队工作台</title>
-  <link rel="stylesheet" href="./assets/team-studio.css?source=22" data-studio-file="team-studio.css">
+  <link rel="stylesheet" href="./assets/team-studio.css?source=23" data-studio-file="team-studio.css">
   <link rel="stylesheet" href="./assets/penalty.css?source=22" data-studio-file="penalty.css">
-  <link rel="stylesheet" href="./assets/arcade.css?source=22" data-studio-file="arcade.css">
+  <link rel="stylesheet" href="./assets/arcade.css?source=23" data-studio-file="arcade.css">
 </head>
 <body>
 <div id="studio-shell">
@@ -22,6 +22,7 @@
     <symbol id="ts-undo" viewBox="0 0 24 24"><path d="m8 3-5 5 5 5M3 8h11a6 6 0 0 1 0 12H8"/></symbol>
     <symbol id="ts-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
     <symbol id="ts-person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="ts-split" viewBox="0 0 24 24"><path d="M12 21v-5m0 0C12 9 4 13 4 4m8 12c0-7 8-3 8-12M1 7l3-3 3 3m10 0 3-3 3 3"/></symbol>
     <symbol id="ts-memory" viewBox="0 0 24 24"><rect x="8" y="6" width="13" height="15" rx="2"/><path d="M16 3H5a2 2 0 0 0-2 2v12m9-4h5m-2.5-2.5v5"/></symbol>
     <symbol id="ts-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
     <symbol id="ts-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -113,6 +114,7 @@
     <section class="ts-games" aria-labelledby="ts-games-title">
       <div><h2 id="ts-games-title">用这支球队开局</h2><p id="ts-game-info"></p></div>
       <button type="button" id="penalty-btn" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-ball"/></svg>点球大战</button>
+      <button type="button" data-arcade="passes" aria-haspopup="dialog" disabled><svg class="ts-icon" viewBox="0 0 24 24"><circle cx="4" cy="18" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="20" cy="16" r="3"/><path d="m6 15 4-6m4 0 4 5"/></svg>传球接力</button>
       <button type="button" data-arcade="memory" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-memory"/></svg>阵容翻牌</button>
       <button type="button" data-arcade="faces" aria-haspopup="dialog" disabled><svg class="ts-icon"><use href="#ts-person"/></svg>看脸猜队友</button>
     </section>
@@ -120,6 +122,24 @@
   </main>
   <input type="file" id="ts-upload" accept="image/jpeg,image/webp,image/png" hidden>
   <input type="file" id="ts-import-file" accept=".json,application/json" hidden>
+  <template id="ts-split-template">
+    <div id="ts-attendance" class="ts-split">
+      <p class="ts-subtle">按常踢位置尽量均分，保留原阵容和替补。</p>
+      <div class="ts-split-line">
+        <strong id="ts-present" role="status"></strong>
+        <button type="button" id="ts-everyone">全选</button>
+        <button type="button" id="ts-nobody">清空</button>
+      </div>
+      <input id="ts-find" type="search" placeholder="找姓名、号码或位置" aria-label="查找球员，不影响勾选" hidden>
+      <div id="ts-checklist" role="group" aria-label="到场球员"></div>
+      <p id="ts-no-match" class="ts-subtle" hidden>没找到球员，换个名字或号码试试。</p>
+    </div>
+    <div id="ts-groups" class="ts-split" hidden>
+      <p id="ts-split-note" role="status" aria-live="polite"></p>
+      <div id="ts-sides"></div>
+      <textarea id="ts-copy-list" rows="4" aria-label="分队名单，长按复制" readonly hidden></textarea>
+    </div>
+  </template>
   <dialog id="studio-modal" aria-labelledby="ts-modal-heading">
     <form id="ts-form">
       <div class="ts-bar">
@@ -145,13 +165,13 @@
 <!-- studio-end -->
 </div>
 <script id="studio-seed" type="application/json">{"scope":"web","data":null}</script>
-<script src="./assets/team-studio.js?source=22" data-studio-file="team-studio.js"></script>
-<script src="./assets/team-studio-ui.js?source=22" data-studio-file="team-studio-ui.js"></script>
-<script src="./assets/penalty.js?source=22" data-studio-file="penalty.js"></script>
+<script src="./assets/team-studio.js?source=23" data-studio-file="team-studio.js"></script>
+<script src="./assets/team-studio-ui.js?source=23" data-studio-file="team-studio-ui.js"></script>
+<script src="./assets/penalty.js?source=23" data-studio-file="penalty.js"></script>
 <script src="./assets/penalty-pitch.js?source=22" data-studio-file="penalty-pitch.js"></script>
 <script src="./assets/penalty-poster.js?source=22" data-studio-file="penalty-poster.js"></script>
-<script src="./assets/penalty-ui.js?source=22" data-studio-file="penalty-ui.js"></script>
-<script src="./assets/arcade.js?source=22" data-studio-file="arcade.js"></script>
-<script src="./assets/arcade-ui.js?source=22" data-studio-file="arcade-ui.js"></script>
+<script src="./assets/penalty-ui.js?source=23" data-studio-file="penalty-ui.js"></script>
+<script src="./assets/arcade.js?source=23" data-studio-file="arcade.js"></script>
+<script src="./assets/arcade-ui.js?source=23" data-studio-file="arcade-ui.js"></script>
 </body>
 </html>

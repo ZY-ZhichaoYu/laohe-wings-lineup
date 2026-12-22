@@ -6,9 +6,12 @@
   else root.LaoheArcade = factory();
 })(typeof globalThis === 'undefined' ? this : globalThis, function () {
   'use strict';
-  const labels = { hub:'球场加时赛', memory:'阵容翻牌', faces:'看脸猜队友' };
+  const labels = { hub:'球场加时赛', memory:'阵容翻牌', faces:'看脸猜队友', passes:'传球接力' };
   const maxSeed = 2147483646;
-  const isGame = game => game === 'memory' || game === 'faces';
+  const isGame = game => game === 'memory' || game === 'faces' || game === 'passes';
+  const passLengths = [3,4,5,6,7];
+  const passTotal = passLengths.reduce((sum,n) => sum + n,0);
+  const today = () => Number(new Date(Date.now() + 8*3600000).toISOString().slice(0,10).replace(/-/g,''));
   function integer(value, min, max) {
     if (!['string','number'].includes(typeof value) || !/^(0|[1-9]\d{0,9})$/.test(value)) return null;
     const n = Number(value);
@@ -30,7 +33,11 @@
   function roster(players,history) {
     const seen = new Set();
     const pool = [];
-    for (const player of players || []) {
+    // A returning player may also appear in an old shirt or as staff. Use
+    // the same numbered entry even if the archive is loaded in reverse.
+    const rank = p => integer(p && p.num,1,99) || 100;
+    const source = players || [];
+    for (const player of history ? source.slice().sort((a,b) => rank(a)-rank(b)) : source) {
       if (!player) continue;
       const num = integer(player.num, 1, 99);
       const name = String(player.name || '').trim();
@@ -43,7 +50,53 @@
     return pool.sort((a,b) => (a.num || 100) - (b.num || 100) || (a.name<b.name ? -1 : a.name>b.name ? 1 : 0));
   }
 
-  const scoreText = (game, score, total) => game === 'memory' ? score + ' 步' : score + '/' + total + ' 题';
+  // Generate once. Animations, retries and image failures never consume randomness.
+  function passRounds(pool,shuffle) {
+    const players = shuffle(pool);
+    return passLengths.map(length => {
+      const field = [];
+      const used = new Set();
+      const size = Math.min(players.length,6);
+      // Move picked teammates to the back. A repeated shirt stays near the
+      // front for the next round instead of skipping its owner entirely.
+      while (field.length < size) {
+        const left = players.length - field.length;
+        const found = players.findIndex((p,i) => i < left && !used.has(p.num || p.role));
+        const [p] = players.splice(Math.max(0,found),1);
+        field.push(p);
+        used.add(p.num || p.role);
+        players.push(p);
+      }
+      const squad = shuffle(field);
+      const positions = squad.map((p,i) => i);
+      const route = [];
+      while (route.length < length) {
+        const previous = route[route.length - 1];
+        const choices = positions.filter(i => i !== previous &&
+          (squad.length < 3 || route.length !== 2 || i !== route[0]));
+        route.push(shuffle(choices)[0]);
+      }
+      return {squad,route};
+    });
+  }
+
+  // Percent coordinates on the same 3:2 pitch in both clients. Centre short rows.
+  function pitchPosition(i,count) {
+    const top = count <= 3 ? count : Math.ceil(count / 2);
+    const row = i < top ? 0 : 1;
+    return {x:100 * ((row ? i-top : i)+0.5) / (row ? count-top : top),
+      y:count <= 3 ? 50 : row ? 75 : 25};
+  }
+
+  function passTrail(from,to) {
+    const dx = to.x - from.x, dy = (to.y - from.y) * 2 / 3;
+    const angle = Math.atan2(dy,dx) * 180 / Math.PI;
+    return 'left:' + from.x + '%;top:' + from.y + '%;width:' +
+      Math.sqrt(dx*dx + dy*dy) + '%;transform:rotate(' + angle + 'deg)';
+  }
+
+  const scoreText = (game, score, total) => game === 'memory' ? score + ' 步' :
+    score + '/' + total + (game === 'passes' ? ' 分' : ' 题');
   const wins = (game, score, target) => game === 'memory' ? score < target : score > target;
   function validScore(game, score, total) {
     return game === 'memory' ? integer(score,total,999999) : integer(score,0,total);
@@ -54,14 +107,14 @@
       this.history = localId === null && options.pool === 'history';
       this.players = roster(players,this.history);
       this.faces = this.history ? this.players.filter(p=>!p.jersey) : this.players;
-      this.count = { memory:Math.min(this.players.length,6), faces:Math.min(this.faces.length,8) };
+      this.count = { memory:Math.min(this.players.length,6), faces:Math.min(this.faces.length,8), passes:passTotal };
       this.store = store;
       this.local = localId !== null;
       this.key = 'laohe.arcade.1.' + (this.local ? 'local.' + localId : this.history ? 'history' : 'cup') + '.' +
         this.players.map(p => p.num).join('-') + '.';
       this.broken = new Set();
       this.best = {};
-      for (const game of ['memory','faces']) {
+      for (const game of ['memory','faces','passes']) {
         this.best[game] = null;
         try {
           if (store.get) this.best[game] = validScore(game,store.get(this.key + game),this.count[game]);
@@ -70,11 +123,12 @@
       this.screen = 'hub';
       if (isGame(options.game)) this.start(options.game,options.seed,options.target);
     }
-    start(game, seed, target) {
-      if (!isGame(game) || this.count[game] < 2) return false;
+    start(game, seed, target, random=false) {
+      if (!isGame(game) || this.players.length < 2 || this.count[game] < 2) return false;
       const incoming = integer(seed,1,maxSeed);
-      const fresh = incoming || 1 + Math.floor(Math.random() * maxSeed);
-      this.seed = !incoming && fresh === this.seed ? 1 + fresh % maxSeed : fresh;
+      const daily = game === 'passes' && !random;
+      const fresh = incoming || (daily ? today() : 1 + Math.floor(Math.random() * maxSeed));
+      this.seed = !incoming && !daily && fresh === this.seed ? 1 + fresh % maxSeed : fresh;
       this.screen = this.game = game;
       this.total = this.count[game];
       this.target = incoming ? validScore(game,target,this.total) : null;
@@ -85,6 +139,11 @@
       this.choice = null;
       this.hits = new Set();
       const shuffle = shuffleWith(this.seed);
+      if (game === 'passes') {
+        this.rounds = passRounds(this.players,shuffle);
+        this.resetPass();
+        return true;
+      }
       const squad = shuffle(game==='faces' ? this.faces : this.players).slice(0,this.total);
       if (game === 'memory') {
         const deck = [];
@@ -97,6 +156,70 @@
         });
       }
       return true;
+    }
+    resetPass() {
+      this.phase = 'ready';
+      this.step = 0;
+      this.choice = null;
+      this.cue = -1;
+    }
+    get watching() { return this.screen === 'passes' && this.phase === 'watch'; }
+    get cueDelay() { return 900 - this.turn * 55; }
+    passAction(action,index,turn,step) {
+      if (turn !== this.turn) return false;
+      const {squad,route} = this.rounds[turn];
+      if (action === 'watch' && (this.phase === 'ready' || (this.phase === 'play' && !this.step))) {
+        this.phase = 'watch';
+        this.cue = 0;
+        return true;
+      }
+      if (action === 'pause' && this.watching) {
+        this.resetPass();
+        return true;
+      }
+      if (action === 'cue' && this.watching && index === this.cue) {
+        if (++this.cue === route.length) { this.phase = 'play'; this.cue = -1; }
+        return true;
+      }
+      if (action === 'next' && this.phase === 'review') {
+        if (++this.turn === this.rounds.length) this.finish();
+        else this.resetPass();
+        return true;
+      }
+      if (action !== 'pass' || this.phase !== 'play' || step !== this.step ||
+        !Number.isInteger(index) || !squad[index]) return false;
+      this.choice = index;
+      const right = index === route[this.step];
+      this.run(right);
+      if (right) { this.step++; this.score++; }
+      if (!right || this.step === route.length) this.phase = 'review';
+      return true;
+    }
+    passView(data) {
+      const {squad,route} = this.rounds[this.turn];
+      const {phase,step,turn,cue,choice} = this;
+      const review = phase === 'review';
+      const complete = step === route.length;
+      const highlight = this.watching ? route[cue] : review && !complete ? route[step] : choice;
+      const label = p => (p.num ? p.num + ' 号' : p.role) + ' ' + p.name;
+      const spots = squad.map((p,i) => pitchPosition(i,squad.length));
+      Object.assign(data,{
+        phase,turn,step,roundCount:this.rounds.length,length:route.length,
+        trail:this.watching && cue > 0 ? passTrail(spots[route[cue-1]],spots[highlight]) : '',
+        daily:this.seed === today(),complete,
+        prompt:phase === 'ready' ? '看球传给谁，再按顺序点球员' :
+          this.watching ? '记住第 ' + (cue + 1) + ' 脚 · ' + label(squad[highlight]) :
+          !review ? '轮到你 · 第 ' + (step + 1) + ' 脚传给谁？' :
+          complete ? '全接住了！本轮 +' + step + ' 分' : '第 ' + (step+1) + ' 脚应传给 ' + label(squad[highlight]),
+        next:turn+1 === this.rounds.length ? '看成绩' : '下一轮 · ' + passLengths[turn+1] + ' 次触球',
+        marks:route.map((i,k) => ({index:k,state:k < step ? 'hit' : review && k === step ? 'miss' :
+          this.watching && k === cue ? 'lit' : this.watching && k < cue ? 'past' : '',
+          label:review ? String(squad[i].num || squad[i].role) : String(k+1)})),
+        field:squad.map((p,i) => ({index:i,name:p.name,num:p.num,role:p.role,
+          x:spots[i].x,y:spots[i].y,
+          src:this.picture(p,(i+turn)%2 ? 'home' : 'away'),
+          state:i === highlight ? (this.watching ? 'lit' : 'hit') : review && i === choice ? 'miss' : ''}))
+      });
     }
     finish() {
       this.screen = 'result';
@@ -114,12 +237,13 @@
     get waiting() {
       return this.screen === 'memory' && this.picks.length === 2;
     }
-    act(action, index, turn) {
+    act(action, index, turn, step) {
       if (action === 'hub') { this.screen = 'hub'; return true; }
       if (isGame(action)) return this.start(action);
       if (this.screen === 'hub') return false;
-      if (action === 'new') return this.start(this.game);
+      if (action === 'new') return this.start(this.game,undefined,undefined,true);
       if (action === 'restart') return this.start(this.game,this.seed,this.target);
+      if (this.screen === 'passes') return this.passAction(action,index,turn,step);
       if (this.screen === 'memory') {
         if (action === 'settle' && this.waiting) {
           this.picks = [];
@@ -177,7 +301,7 @@
     share() {
       if (this.local) return null;
       const scope = this.history ? '&pool=history' : '';
-      if (this.screen === 'hub' || this.practice) return {title:'阵容翻牌和看脸猜队友，来比一局',query:'cup=arcade'+scope};
+      if (this.screen === 'hub' || this.practice) return {title:'传球接力、阵容翻牌和看脸猜队友，来比一局',query:'cup=arcade'+scope};
       const game = this.game;
       const result = this.screen === 'result';
       const target = result ? this.score : this.target;
@@ -201,7 +325,7 @@
           return player ? {src:this.picture(player,k ? 'away':'home'),num:player.num} : {};
         });
         return { screen,title:labels.hub,size:pool.length,history:this.history,count:this.count,sample,
-          memoryBest:this.record('memory'),facesBest:this.record('faces') };
+          memoryBest:this.record('memory'),facesBest:this.record('faces'),passesBest:this.record('passes') };
       }
       const total = this.total;
       const score = this.score;
@@ -241,6 +365,8 @@
           index:i, label:'ABCD'[i], name:p.name + (options.some(other => other !== p && other.name === p.name) ? ' · ' + p.num + ' 号' : ''),
           state:!answered ? '' : p === player ? 'right' : i === this.choice ? 'wrong' : ''
         }));
+      } else if (screen === 'passes') {
+        this.passView(data);
       } else {
         data.result = scoreText(game,score,total);
         data.rate = Math.round(100 * (game === 'memory' ? total / score : score / total));

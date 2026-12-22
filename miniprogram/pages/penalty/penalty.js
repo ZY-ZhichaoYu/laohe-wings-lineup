@@ -5,16 +5,7 @@ const Field=require('../../utils/penalty-field')
 const poster=require('../../utils/penalty-poster')
 const modes=['人机对战','双人同屏','闪电扑救']
 const rules=['你先射门，下一球换你守门。每人 3 球，平局加赛。','射手先选方向，再把手机交给门将。每人 3 球，平局加赛。','你来守门，跟着亮起的位置扑 8 球。越往后越快。']
-const current=[]
-for(const key of game.teams){
-  const team=ui.teams[key]
-  team.starters.concat(team.bench).sort((a,b)=>a.num-b.num).forEach(p=>{
-    const club=key==='wings-8'?'之翼':'只因'
-    current.push({...p,team:key,club,special:game.specials[p.name]})
-  })
-}
-const old=ui.teams['legacy-11']
-const players=game.withHistory(current,[...old.starters,...old.bench,...ui.legends,...ui.archive,...old.staff])
+const {players}=require('../../utils/duel-entry')
 const filters=[...game.teams,'legacy-11']
 const identity=p=>p.club+' · '+(p.num==='领'?'领队':p.num+' 号')
 // Current players keep their original local storage keys. A history code
@@ -168,6 +159,7 @@ Page({
   arcade(e){
     const route=event(e).game
     if(route==='history')return wx.navigateTo({url:'/pages/arcade/arcade?pool=history'})
+    if(route==='passes')return wx.navigateTo({url:'/pages/arcade/arcade?game=passes&pool=history'})
     if(['memory','faces'].includes(route))wx.navigateTo({url:'/pages/arcade/arcade?game='+route})
   },
   kit(){this.configure(this.pair,this.data.mode,null,!this.data.red)},

@@ -10,9 +10,9 @@
 <script src="./cloudbase-config.js"></script>
 <link rel="stylesheet" href="./assets/lineup.css">
 <link rel="stylesheet" href="./assets/app-shell.css?source=19">
-<link rel="stylesheet" href="./assets/cup.css?source=19">
+<link rel="stylesheet" href="./assets/cup.css?source=23">
 <link rel="stylesheet" href="./assets/penalty.css?source=22">
-<link rel="stylesheet" href="./assets/arcade.css?source=20">
+<link rel="stylesheet" href="./assets/arcade.css?source=23">
 <link rel="stylesheet" href="./assets/club.css?source=15">
 </head>
 <body>
@@ -28,7 +28,7 @@
   <div id="cup-deck" aria-hidden="true"></div>
   <div class="cup-actions">
     <button type="button" id="penalty-btn" aria-haspopup="dialog">点球大战</button>
-    <button type="button" data-arcade="hub" aria-label="阵容翻牌与看脸猜队友" aria-haspopup="dialog">翻牌猜人</button>
+    <button type="button" data-arcade="hub" data-pool="history" aria-label="传球接力、阵容翻牌与看脸猜队友" aria-haspopup="dialog">球场加时赛</button>
     <button type="button" data-cup="album" aria-haspopup="dialog">球员图鉴</button>
     <button type="button" data-cup="poster">全队海报</button>
     <a href="#team-play-tool" class="club-community-link">报名与互动</a>
@@ -352,6 +352,7 @@
         <div class="draw-intro">抽一张卡，看看这次是谁。</div>
       </div>
     </div>
+    <button class="ctrl-btn" id="draw-duel-btn" type="button" hidden>让他罚点球</button>
   </section>
   <section class="club-ui" id="club-board" aria-labelledby="club-heading" tabindex="-1">
     <header class="club-banner">
@@ -427,16 +428,16 @@
 <script src="./assets/ui-icons.js"></script>
 <script src="./assets/member-photo.js"></script>
 <script src="./assets/app-ui.js?source=19"></script>
-<script src="./assets/cup.js?source=19"></script>
+<script src="./assets/cup.js?source=23"></script>
 <script src="./assets/club.js?source=15"></script>
-<script src="./assets/lineup.js?source=19"></script>
-<script src="./assets/penalty.js?source=22"></script>
+<script src="./assets/lineup.js?source=23"></script>
+<script src="./assets/penalty.js?source=23"></script>
 <script src="./assets/penalty-pitch.js?source=19"></script>
-<script src="./assets/challenge-poster.js?source=22"></script>
+<script src="./assets/challenge-poster.js?source=23"></script>
 <script src="./assets/penalty-poster.js?source=22"></script>
-<script src="./assets/penalty-ui.js?source=22"></script>
-<script src="./assets/arcade.js?source=20"></script>
-<script src="./assets/arcade-ui.js?source=20"></script>
+<script src="./assets/penalty-ui.js?source=23"></script>
+<script src="./assets/arcade.js?source=23"></script>
+<script src="./assets/arcade-ui.js?source=23"></script>
 
 </body>
 </html>

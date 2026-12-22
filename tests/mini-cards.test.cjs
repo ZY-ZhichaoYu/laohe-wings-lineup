@@ -17,7 +17,11 @@ function screen(options={},override={}) {
   vm.runInNewContext(source,{
     Page:p=>{page=p;},
     wx:{pageScrollTo:o=>scroll.push(o.scrollTop)},
-    require:name=>{assert.equal(name,'../../utils/cloud');return cloud;}
+    require:name=>{
+      if (name==='../../utils/duel-entry') return require('../miniprogram/utils/duel-entry');
+      assert.equal(name,'../../utils/cloud');
+      return cloud;
+    }
   });
   page.setData = (updates,callback) => {
     Object.assign(page.data,updates);
