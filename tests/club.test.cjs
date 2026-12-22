@@ -268,6 +268,90 @@ test('a callable SDK proxy restores the same session, first visits can browse, o
   await assert.rejects(context.signInCloudBase(app));
   assert.equal(anonymous,1);
 });
+test('a website application is reviewed by a WeChat system admin without making anyone a captain',async()=>{
+  const {store,call,join}=fixture();
+  const admin=(op,fields={})=>runClub(store,'weixin-reviewer',{team,op,...fields},'wechat');
+  const adminCode=(await admin('saveProfile',{nickname:'场边同学甲'})).me.code;
+  await store.set('settings',{systemAdmins:[adminCode]});
+  const code=await join('web-applicant');
+  await call('web-applicant','claim',{person:'p03'});
+  const {claims,reports}=await admin('pending');
+  assert.equal(claims.length,1);
+  assert.equal(claims[0].code,code);
+  assert.deepEqual(reports,[]);
+  const request=claims[0].id;
+  await denied(call('web-applicant','feed',{scope:'team'}),'MEMBERS_ONLY');
+  await denied(admin('approve',{team:'zhiyin-8',request,code}),'NO_CLAIM');
+  await admin('approve',{request,code});
+  const page=await call('web-applicant','hello');
+  assert.equal(page.teamReader,true);
+  assert.equal(page.pending,null);
+  const {name,num,role}=seasons[team].members.find(member=>member.person==='p03');
+  assert.deepEqual(page.me.badge,{team,name,num,role});
+  assert.equal(page.captain,false);
+  assert.equal(page.canReviewMembers,false);
+  assert.equal((await admin('hello')).captain,false);
+  await denied(admin('feed',{scope:'team'}),'MEMBERS_ONLY');
+  await denied(call('web-applicant','feed',{team:'zhiyin-8',scope:'team'}),'MEMBERS_ONLY');
+  await call('web-applicant','post',{scope:'team',text:'仅本队',nonce:nonce(138)});
+  assert.equal((await call('web-applicant','feed',{scope:'team'})).items.length,1);
+  assert.equal((await call('web-applicant','feed',{scope:'public'})).items.length,0);
+  await admin('revoke',{code});
+  await denied(call('web-applicant','feed',{scope:'team'}),'MEMBERS_ONLY');
+  assert.equal((await call('web-applicant','hello')).me.badge,null);
+});
+
+test('the website only copies the signed-in owner code and supports manual selection',async()=>{
+  const script=source('assets/club.js');
+  const copy=script.slice(script.indexOf('async function copyOwnCode()'),script.indexOf('async function refreshClaim()'));
+  const me={code:'TEST-CODE',nickname:'另一个名字'};
+  const writes=[];
+  const status={appendChild(node){this.node=node;}};
+  const context={state:{signedIn:true,me},navigator:{clipboard:{writeText:value=>writes.push(value)}},
+    byId:id=>id==='club-copy-status'?status:null,
+    document:{createElement:tag=>({tag,setAttribute(){},select(){this.selected=true;}})}};
+  const invoke=require('node:vm').runInNewContext(copy+'\ncopyOwnCode;',context);
+  await invoke();
+  assert.deepEqual(writes,[me.code]);
+  context.state.signedIn=false;
+  await invoke();
+  assert.equal(writes.length,1);
+  context.state.signedIn=true;
+  delete context.navigator.clipboard;
+  await invoke();
+  assert.equal(status.node.value,me.code);
+  assert.equal(status.node.readOnly,true);
+  assert.equal(status.node.selected,true);
+  assert.doesNotMatch(script,/提交给队长|请联系队长核对|正在等待.*队长确认/);
+});
+
+test('a locked team tab stays usable when the claim dialog is closed after submission or withdrawal',async()=>{
+  const script=source('assets/club.js');
+  const methods=['loadAccount','paintComposer'].map((name,i)=>{
+    const start=script.indexOf((i?'':'async ')+'function '+name+'(');
+    return script.slice(start,script.indexOf('\n  }',start)+4);
+  }).join('\n');
+  const view={state:{teamReader:false},scope:'team',drafts:new Map(),dialog:{open:false},items:[],
+    composer:{replaceChildren(){this.innerHTML='';}},feed:{replaceChildren(){}},
+    toolbar:{querySelectorAll:()=>[]},byId:()=>({}),markButtons(){},sessionId:'sample',visitorId:'',
+    identities:()=>({member:'sample',guest:''}),currentSession:async()=>({}),action:(name,label)=>name+' '+label};
+  let pending=true;
+  view.request=async()=>({ok:true,signedIn:true,me:{},teamReader:false,pending:pending?{team}:null});
+  const load=require('node:vm').runInNewContext(methods+'\nloadAccount;',view);
+  await load();
+  assert.equal(view.scope,'team');
+  assert.match(view.composer.innerHTML,/account 查看认领进度/);
+  pending=false;
+  await load();
+  assert.match(view.composer.innerHTML,/claim 认领队员身份/);
+  view.state.teamReader=true;
+  view.drafts.set('team',{});
+  await load();
+  assert.equal(view.scope,'public');
+  assert.equal(view.drafts.has('team'),false);
+  assert.equal(view.composer.innerHTML,'');
+});
+
 test('board private state is not persisted or included in a public snapshot',()=>{
   const script=source('assets/club.js');
   assert.doesNotMatch(script,/localStorage|sessionStorage|document\.cookie|console\.|deviceId|editToken|reviewMeta|ipRegion/i);
