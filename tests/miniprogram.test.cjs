@@ -91,7 +91,7 @@ test('the mini build reuses the site assets, both editions and exactly the appro
   }
   assert.ok(bytes<1800000);
   assert.doesNotMatch(JSON.stringify(mini),/attendanceData|mvpVotesData|reviewsData|editToken|reviewMeta|userId|openid|https:/i);
-  for (const f of ['club','club-store','club-roster','club-identity','security']){
+  for (const f of ['club','club-store','club-roster','club-identity','security','club-lineup','club-formations']){
     assert.equal(source('../cloudfunctions/clubWeChat/shared/'+f+'.js'),source('../cloudfunctions/publishLineup/'+f+'.js'));
   }
 });

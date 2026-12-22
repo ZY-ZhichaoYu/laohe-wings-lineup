@@ -1,0 +1,69 @@
+<view class="screen stack editor {{selected?'editing':''}}">
+  <view class="split">
+    <view class="heading">{{title}}</view>
+    <button class="minor" bindtap="back" disabled="{{saving || loading || dirty}}">回到阵容</button>
+  </view>
+  <block wx:if="{{!ready}}">
+    <view class="paper stack">
+      <view class="strong">{{loading?'正在读取云端阵容':join?'先确认队员身份':'暂时无法调整'}}</view>
+      <view class="note" wx:if="{{error}}">{{error}}</view>
+      <button class="primary" wx:if="{{join}}" bindtap="mine">去我的名片</button>
+      <button wx:if="{{!loading}}" class="line" bindtap="refresh">{{join?'刷新认证结果':'重新读取'}}</button>
+    </view>
+  </block>
+  <block wx:else>
+    <view class="choices">
+      <button wx:for="{{formations}}" wx:key="value" data-formation="{{item.value}}" bindtap="chooseFormation" class="{{formation===item.value?'active':''}}" disabled="{{saving || loading || conflict}}">{{item.label}}</button>
+    </view>
+    <text class="note tip">点一人改状态，接着点另一人换位。可以直接选替补。</text>
+    <view class="field-board">
+      <view class="outline"></view><view class="half"></view><view class="centre"></view>
+      <view class="goal"></view>
+      <view wx:for="{{rows}}" wx:key="id" wx:for-item="line" class="players {{line.players.length===5?'crowded':''}}">
+        <button class="player {{selected && selected.num===item.num?'picked':''}}" wx:for="{{line.players}}" wx:key="num" data-num="{{item.num}}" bindtap="select" aria-label="{{item.num}}号 {{item.name}} {{item.role}} {{item.tag || '健康'}}">
+          <view class="shirt num">{{item.num}}</view>
+          <text class="surname">{{item.name}}</text>
+          <text class="{{item.tag?'warning':'position'}}">{{item.tag || item.pos}}</text>
+        </button>
+      </view>
+    </view>
+    <view wx:if="{{bench.length}}" class="bench-section">
+      <view class="split"><view class="strong">替补席</view><text class="small">{{bench.length}} 人</text></view>
+      <view class="reserves">
+        <button wx:for="{{bench}}" wx:key="num" data-num="{{item.num}}" bindtap="select" class="reserve {{selected && selected.num===item.num?'picked':''}}" aria-label="替补 {{item.num}}号 {{item.name}} {{item.tag || '健康'}}">
+          <text class="num">{{item.num}}</text><text class="surname">{{item.name}}</text>
+          <text wx:if="{{item.tag}}" class="warning">{{item.tag}}</text>
+        </button>
+      </view>
+    </view>
+    <view class="paper" wx:if="{{notes.length}}">
+      <view class="strong">待保存 · {{notes.length}} 项</view>
+      <view class="note" wx:for="{{notes}}" wx:key="index">{{item}}</view>
+    </view>
+    <view class="note">只改这支球队的阵容和状态。保存后小程序与网站同步，照片、报名和投票保持原样。</view>
+    <view class="dock">
+      <view class="notice" wx:if="{{error}}">{{error}}</view>
+      <view class="{{saved?'saved':'notice'}}" wx:if="{{message}}">{{message}}</view>
+      <block wx:if="{{conflict}}">
+        <view class="row">
+          <button class="line grow" bindtap="refresh" disabled="{{loading}}">再核对一次</button>
+          <button class="primary grow" bindtap="reload" disabled="{{loading}}">读取新阵容</button>
+        </view>
+      </block>
+      <block wx:elif="{{selected}}">
+        <view class="split">
+          <text class="strong grow chosen">{{selected.num}} 号 {{selected.name}} · 已选</text>
+          <button class="minor" bindtap="cancel">取消选择</button>
+        </view>
+        <view class="states">
+          <button wx:for="{{states}}" wx:key="value" class="{{selected.status===item.value?'current':''}}" data-status="{{item.value}}" bindtap="chooseStatus">{{item.label}}</button>
+        </view>
+        <text class="note">点上方另一名球员换位，或点状态修改。</text>
+      </block>
+      <view class="row" wx:else>
+        <button class="line undo" disabled="{{!undoable || saving || loading}}" bindtap="undo">撤销</button>
+        <button class="primary grow" disabled="{{!dirty || saving || loading}}" bindtap="save" loading="{{saving || loading}}">{{saving?'正在保存':loading?'正在核对':dirty?'保存 '+notes.length+' 项调整':'暂无改动'}}</button>
+      </view>
+    </view>
+  </block>
+</view>

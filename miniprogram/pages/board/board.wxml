@@ -10,49 +10,78 @@
     </view>
     <view class="row">
       <button wx:if="{{scope==='public' && !sandbox}}" class="minor" open-type="share">发给朋友</button>
-      <button class="minor" bindtap="load" disabled="{{saving || loading}}">刷新</button>
+      <button class="minor" bindtap="load" disabled="{{saving || loading || readingPhoto}}">{{!connected && error?'重试':'刷新'}}</button>
     </view>
   </view>
   <view wx:if="{{error}}" class="notice">{{error}}</view>
   <view wx:if="{{loading && !items.length}}" class="note">正在读发言…</view>
   <block wx:if="{{connected}}">
-    <view wx:if="{{!allowed}}" class="paper stack">
-      <view class="heading">队内讨论</view>
-      <text class="note">只有本队已认证的队员和队长才可读写。朋友们可以直接在球迷区发言。</text>
-      <button class="primary" bindtap="me">查看我的认证</button>
+    <view wx:if="{{!allowed}}" class="paper stack gate">
+      <view class="split"><view class="heading">{{teamName}} · 队内讨论</view><text class="pill">仅本队可见</text></view>
+      <block wx:if="{{badgeTeam && badgeTeam!==team}}">
+        <view>已认证身份为{{me.badge}}。各队的讨论区分开，只有本队成员可见。</view>
+        <button class="primary" bindtap="myTeam">回我的球队讨论</button>
+      </block>
+      <block wx:elif="{{pending}}">
+        <view class="strong">待核实 · {{pending}}</view>
+        <view class="note">请把短号 {{me.code}} 私下发给管理员或本队队长。通过后，回到所属球队的队内区点刷新。</view>
+        <view class="row">
+          <button class="line grow" bindtap="me">查看申请</button>
+          <button class="primary grow" bindtap="copy">复制短号</button>
+        </view>
+      </block>
+      <view wx:elif="{{paused}}" class="note">暂时不能申请队员身份，请稍后再试。</view>
+      <block wx:else>
+        <view class="note">选自己的姓名和球衣号码，等管理员或本队队长核实后就能进来。普通留言直接去球迷区。</view>
+        <button class="primary" bindtap="me">申请加入{{teamName}}</button>
+      </block>
+      <button class="minor" data-scope="public" bindtap="scope">回到球迷区</button>
     </view>
     <block wx:else>
       <view wx:if="{{paused}}" class="notice">看台暂时只读，已有内容仍可查看。</view>
-      <view wx:elif="{{!me}}" class="paper stack">
-        <view class="heading">来聊聊这场球</view>
-        <view class="note">{{sandbox?'设置昵称，试试留言、回复和评分。':'确认昵称后就能用微信身份发言，球迷也可以给球员打分。'}}</view>
-        <button class="primary" bindtap="me">设置头像和昵称</button>
-      </view>
-      <view wx:else id="compose" class="paper stack">
-        <view class="row">
-          <image wx:if="{{me.avatar}}" src="{{me.avatar}}" class="avatar" mode="aspectFill"></image>
-          <view wx:else class="avatar">{{me.initial}}</view>
-          <view class="grow"><view class="strong break">{{me.nickname}}</view><view class="note">{{me.code}}</view></view>
-          <text class="pill">{{sandbox?'本机演示':scope==='public'?'公开可见':'仅本队可见'}}</text>
+      <form wx:else bindsubmit="send" id="compose">
+        <view class="paper stack compose {{scope==='team'?'team-only':''}}">
+          <block wx:if="{{!me}}">
+            <view class="split">
+              <view class="heading">大家怎么叫你？</view>
+              <text class="pill">{{sandbox?'本机演示':'公开可见'}}</text>
+            </view>
+            <view class="row">
+              <button class="portrait" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving || readingPhoto}}" loading="{{readingPhoto}}" aria-label="选择头像，选填">
+                <image wx:if="{{firstPhoto}}" class="avatar" src="{{firstPhoto}}" mode="aspectFill"></image>
+                <text wx:elif="{{!readingPhoto}}">头像</text>
+              </button>
+              <input class="field grow name" type="nickname" name="nickname" value="{{firstName}}" bindinput="writeName" maxlength="18" disabled="{{saving}}" placeholder-class="placeholder" placeholder="选微信昵称，或自己填" aria-label="发言昵称" />
+              <button wx:if="{{firstPhoto}}" class="minor" disabled="{{saving || readingPhoto}}" bindtap="removeAvatar">移除</button>
+            </view>
+            <view wx:if="{{!sandbox}}" class="note">头像选填。首次发布会用当前微信建立名片，昵称、头像、短号和留言会在小程序和球队网站公开。<text class="policy" bindtap="about" aria-role="link">隐私说明</text></view>
+            <canvas type="2d" id="avatarCutter" class="cutter"></canvas>
+          </block>
+          <view wx:else class="row">
+            <image wx:if="{{me.avatar}}" src="{{me.avatar}}" class="avatar" mode="aspectFill"></image>
+            <view wx:else class="avatar">{{me.initial}}</view>
+            <view class="grow"><view class="strong break">{{me.nickname}}</view><view class="note">{{me.code}}</view></view>
+            <text class="pill">{{sandbox?'本机演示':scope==='public'?'公开可见':'仅本队可见'}}</text>
+          </view>
+          <view class="split" wx:if="{{draft.hint}}">
+            <text class="note grow break">{{draft.hint}}</text>
+            <button class="minor" bindtap="reset" disabled="{{saving}}">取消</button>
+          </view>
+          <view class="row" wx:if="{{draft.op==='post' || draft.score}}">
+            <picker class="grow" wx:if="{{draft.op==='post'}}" range="{{choices}}" value="{{draft.subject}}" bindchange="pickSubject" disabled="{{saving}}">
+              <view class="field">{{choices[draft.subject]}}　⌄</view>
+            </picker>
+            <picker wx:if="{{draft.subject || draft.score}}" range="{{ratings}}" value="{{draft.stars}}" bindchange="pickStars" disabled="{{saving}}">
+              <view class="field">{{ratings[draft.stars]}}　⌄</view>
+            </picker>
+          </view>
+          <textarea class="field multiline" name="text" wx:if="{{!selected}}" value="{{draft.text}}" disabled="{{saving}}" bindinput="write" maxlength="360" placeholder-class="placeholder" placeholder="{{scope==='team'?'只发给本队队员和队长':draft.op==='reply'?'写下你的回复':draft.subject?'说说他的表现（选填）':'今天哪一球值得再看一遍？'}}"></textarea>
+          <view class="split">
+            <text class="note">{{draft.text.length}} / 360</text>
+            <button class="primary {{!me || scope==='team'?'signed':''}}" disabled="{{saving || loading || readingPhoto}}" loading="{{saving}}" form-type="submit">{{sandbox?'本机保存':!me?'署名并发布':draft.op==='edit'?'保存修改':scope==='team'?'发到队内区':draft.op==='reply'?'发布回复':draft.subject?'提交评分':'发布留言'}}</button>
+          </view>
         </view>
-        <view class="split" wx:if="{{draft.hint}}">
-          <text class="note grow">{{draft.hint}}</text>
-          <button class="minor" bindtap="reset" disabled="{{saving}}">取消</button>
-        </view>
-        <view class="row" wx:if="{{draft.op==='post' || draft.score}}">
-          <picker class="grow" wx:if="{{draft.op==='post'}}" range="{{choices}}" value="{{draft.subject}}" bindchange="pickSubject" disabled="{{saving}}">
-            <view class="field">{{choices[draft.subject]}}　⌄</view>
-          </picker>
-          <picker wx:if="{{draft.subject || draft.score}}" range="{{ratings}}" value="{{draft.stars}}" bindchange="pickStars" disabled="{{saving}}">
-            <view class="field">{{ratings[draft.stars]}}　⌄</view>
-          </picker>
-        </view>
-        <textarea class="field multiline" wx:if="{{!selected}}" value="{{draft.text}}" disabled="{{saving}}" bindinput="write" maxlength="360" placeholder="{{scope==='team'?'写给本队的战术建议…':'今天哪一球值得再看一遍？'}}"></textarea>
-        <view class="split">
-          <text class="note">{{draft.text.length}} / 360</text>
-          <button class="primary" disabled="{{saving || loading}}" loading="{{saving}}" bindtap="send">{{draft.op==='edit'?'保存修改':draft.op==='reply'?'发布回复':draft.subject?'提交评分':'发布留言'}}</button>
-        </view>
-      </view>
+      </form>
       <view wx:if="{{!items.length && !loading}}" class="empty">{{scope==='team'?'还没有队内留言':'还没有人留言，先说一句好球吧。'}}</view>
       <view class="paper thread" wx:for="{{items}}" wx:key="id">
         <view class="split">
@@ -72,10 +101,10 @@
       <view wx:if="{{item.photos.length}}" class="photos">
         <image wx:for="{{item.photos}}" wx:key="*this" wx:for-item="file" mode="aspectFill" src="{{file}}" data-file="{{file}}" bindtap="preview" lazy-load></image>
       </view>
-      <view class="row buttons" wx:if="{{me && !paused}}">
+      <view class="row buttons" wx:if="{{!paused}}">
         <button class="minor" data-op="reply" data-id="{{item.id}}" bindtap="startResponse">回复</button>
         <button wx:if="{{item.mine}}" class="minor" data-op="edit" data-id="{{item.id}}"  bindtap="startResponse">修改</button>
-        <button wx:if="{{!item.mine}}" class="minor pale" data-op="report" data-id="{{item.id}}"  bindtap="startResponse">举报</button>
+        <button wx:if="{{me && !item.mine}}" class="minor pale" data-op="report" data-id="{{item.id}}"  bindtap="startResponse">举报</button>
         <button wx:if="{{item.mine || captain}}" class="minor danger" data-op="remove" data-id="{{item.id}}"  bindtap="startResponse">{{item.mine?'删除':'隐藏'}}</button>
       </view>
         <view class="response" wx:for="{{item.replies}}" wx:for-item="reply" wx:key="id">

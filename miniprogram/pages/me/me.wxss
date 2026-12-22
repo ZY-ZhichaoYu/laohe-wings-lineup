@@ -2,7 +2,20 @@
 .identity{margin:42rpx 0 22rpx;gap:22rpx}
 .identity .heading{font-size:40rpx}
 .identity .avatar,.row .photo-button,.photo-button .avatar{width:108rpx;height:108rpx;line-height:108rpx;font-size:48rpx}
-.photo-button{border-radius:50%;padding:0;flex:0 0 108rpx;overflow:hidden}
+.row .photo-button{border-radius:50%;padding:0;flex:0 0 108rpx;overflow:hidden;font-size:26rpx}
+.placeholder{color:#556a7c}
+.pass .mini-link{align-self:center}
+.access{border-top:6rpx solid #087648}
+.access .pill{background:#e5f4ec;color:#095938;flex-shrink:0}
+.request,.lookup{background:#f4f7fa;padding:20rpx;gap:16rpx;border-radius:16rpx}
+.code{font-family:monospace;letter-spacing:2rpx;font-size:28rpx;font-weight:700;color:#153e68}
+.request .photos{flex-wrap:wrap}
+.roster-list{max-height:336rpx;border:1rpx solid #dfe5e9;border-radius:16rpx;box-sizing:border-box}
+.roster-scroll{height:336rpx}
+.screen .member{display:flex;justify-content:space-between;min-height:84rpx;text-align:left;border-radius:0;border-bottom:1rpx solid #dfe5e9;padding:16rpx 20rpx;background:#fbfcfe}
+.screen .member:last-child{border-bottom:none}
+.screen .member.picked{background:#15599c;color:#fff}
+.lookup button.line{flex-shrink:0}
 .bottom{border-top:1rpx solid rgba(255,255,255,.25);padding-top:10rpx}
 .serial{font-family:monospace;font-size:31rpx;color:#f9d083;letter-spacing:3rpx;font-weight:600}
 .wx-login{background:#087648;color:white}

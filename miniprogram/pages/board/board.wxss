@@ -10,8 +10,21 @@
 .response .avatar{width:56rpx;height:56rpx;line-height:56rpx}
 .response .stamp{max-width:80rpx}
 .buttons{gap:28rpx;flex-wrap:wrap}
-.buttons .danger{margin-left:auto}
 .badge{color:#236346;font-weight:600;font-size:23rpx;margin-top:10rpx}
 .photos{display:flex;gap:12rpx;flex-wrap:wrap;margin-top:16rpx}
 .photos image{width:29%;height:142rpx;border-radius:10rpx;background:#e4ebee}
 .thread{padding-bottom:14rpx}
+.compose{gap:16rpx}
+.compose .pill,.gate .pill{flex-shrink:0}
+.compose .portrait{flex:0 0 88rpx;height:88rpx;padding:0;border-radius:50%;font-size:24rpx;overflow:hidden}
+.portrait .avatar{width:88rpx;height:88rpx}
+.compose .name{padding:20rpx 16rpx;font-size:28rpx}
+.compose .multiline{height:152rpx}
+.placeholder{color:#556a7c}
+.policy{color:#15599c;font-weight:600;text-decoration:underline}
+.cutter{position:fixed;left:-300px;top:0;width:96px;height:96px;opacity:0;pointer-events:none}
+.signed{background:#087648}
+.team-only,.gate{border-top:6rpx solid #087648}
+.team-only .pill,.gate .pill{color:#095938;background:#e5f4ec}
+.screen .buttons .danger{margin-left:auto}
+.stamp{font-variant-numeric:tabular-nums}

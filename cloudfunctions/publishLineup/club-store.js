@@ -1,7 +1,7 @@
 'use strict';
 
-// The collection rejects direct Web SDK reads and writes (ADMINONLY). Nothing
-// in this module reads or updates the public lineup documents.
+// Private profiles, reviews and audit records stay in an ADMINONLY collection.
+// Only the separate transaction methods below touch an existing public lineup.
 function clubStore(db, collection = 'laohe_club_v1') {
   const access = source => {
     const ref = id => source.collection(collection).doc(id);
@@ -13,7 +13,24 @@ function clubStore(db, collection = 'laohe_club_v1') {
         const { _id, _openid, ...data } = record;
         return data;
       },
-      async set(id, data) { await ref(id).set(data); }
+      async set(id, data) { await ref(id).set(data); },
+      async readLineup(docId) {
+        const result = await source.collection('lineups').doc(docId).get();
+        const row = Array.isArray(result.data) ? result.data[0] : result.data;
+        if (!row?.snapshot) return null;
+        const { workspaceId,matchFormat,formation,squadData } = row.snapshot;
+        return { updatedAtText:row.updatedAtText, snapshot:{workspaceId,matchFormat,formation,squadData} };
+      },
+      async saveLineup(docId, formation, squad, updated) {
+        const result = await source.collection('lineups').doc(docId).update({
+          'snapshot.formation':formation,
+          'snapshot.squadData.starters':squad.starters,
+          'snapshot.squadData.bench':squad.bench,
+          updatedAt:updated, updatedAtText:updated.toISOString(),
+          updatedBy:'team-member', clientUpdatedAt:''
+        });
+        if (result?.updated === 0) throw new Error('lineup unavailable');
+      }
     };
   };
   return {

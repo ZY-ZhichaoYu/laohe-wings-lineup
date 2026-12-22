@@ -13,97 +13,156 @@
         <view class="serial">{{person.code}}</view>
       </view>
     </view>
-    <block wx:else>
+    <block wx:elif="{{connected}}">
       <view class="heading identity">群里怎么叫你？</view>
-      <view class="note">队友和朋友都能参与，无需先认领球员。</view>
+      <view class="note">朋友用微信身份就能发言，头像选填。</view>
     </block>
+    <view wx:else class="heading identity">{{loading?'正在读取名片':'暂时无法读取名片'}}</view>
     <view wx:if="{{person}}" class="split bottom">
-      <text class="small">{{person.badge || '球迷 · 可在公开区发言'}}</text>
+      <text class="small grow">{{person.badge || (pending?'队员身份待核实':systemAdmin || captain?'还未绑定球员':'球迷 · 可在公开区发言')}}</text>
       <button class="mini-link" bindtap="copy">复制短号</button>
     </view>
+    <view wx:if="{{systemAdmin}}" class="note">系统管理员 · 三队审核和阵容管理</view>
+    <view wx:if="{{captain}}" class="note">{{teamName}} · 队长</view>
   </view>
-  <view wx:if="{{loading}}" class="note">正在确认微信身份…</view>
   <view wx:if="{{error}}" class="notice">{{error}}</view>
   <button wx:if="{{!connected && !loading}}" class="line" bindtap="load">重新连接</button>
   <view wx:if="{{connected && paused}}" class="notice">看台暂时只读，恢复后可以编辑。</view>
-  <block wx:if="{{connected && !paused}}">
-    <form wx:if="{{editing}}" bindsubmit="save">
+  <block wx:if="{{connected}}">
+    <form wx:if="{{editing && !paused}}" bindsubmit="save">
       <view class="paper stack">
-        <view class="heading">公开资料</view>
+        <view class="heading">{{joining?'先确认署名，再选本人':'公开资料'}}</view>
+        <view class="note" wx:if="{{joining}}">你要申请加入{{teamName}}。保存名片后，还需选中自己的姓名并提交申请。</view>
         <view class="row">
-          <button class="photo-button" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}" aria-label="选择头像">
+          <button class="photo-button" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{saving}}" aria-label="选择或更换头像">
             <image wx:if="{{photo}}" src="{{photo}}" mode="aspectFill" class="avatar"></image>
-            <text wx:else>＋</text>
+            <text wx:else>头像</text>
           </button>
           <view class="grow">
-            <view class="strong">{{photo?'点头像更换':'选择微信头像（选填）'}}</view>
+            <view class="strong">{{photo?'点头像更换':'选微信头像（选填）'}}</view>
             <view class="note">只保存裁剪后的头像小图</view>
           </view>
           <button wx:if="{{photo}}" class="minor" disabled="{{saving}}" bindtap="removeAvatar">移除</button>
         </view>
-        <input class="field" type="nickname" name="nickname" value="{{nickname}}" maxlength="18" placeholder="填写昵称或选择微信昵称" />
-        <view wx:if="{{!sandbox}}" class="note">确认后，头像、昵称和固定短号会展示在网站和小程序。头像变更会同步，旧留言保留原昵称。请勿填写联系方式。</view>
-        <button class="wx-login" form-type="submit" disabled="{{saving}}" loading="{{saving}}">{{sandbox?'预览我的名片':person?'保存公开资料':'用微信身份加入看台'}}</button>
+        <input class="field" type="nickname" name="nickname" value="{{nickname}}" bindinput="typeName" maxlength="18" placeholder-class="placeholder" placeholder="选择微信昵称，或自己填" disabled="{{saving}}" aria-label="发言昵称" />
+        <view wx:if="{{!sandbox}}" class="note">昵称、头像和固定短号会在小程序和球队网站公开。换头像会同步，旧留言保留原昵称。请勿填写联系方式。</view>
+        <button class="wx-login" form-type="submit" disabled="{{saving}}" loading="{{saving}}">{{sandbox?'预览我的名片':person?'保存公开资料':joining?'保存名片，继续选队员':'用微信身份加入看台'}}</button>
         <button wx:if="{{person}}" class="line" bindtap="cancel" disabled="{{saving}}">取消</button>
+        <button wx:else class="minor" bindtap="board" disabled="{{saving}}">先逛逛球迷区</button>
         <canvas type="2d" id="avatarCutter" class="cutter"></canvas>
       </view>
     </form>
     <block wx:elif="{{person}}">
-      <view class="row">
-        <button class="grow primary" bindtap="board">去看台</button>
-        <button class="grow line" bindtap="edit">改头像和昵称</button>
+      <view class="row" wx:if="{{!claiming}}">
+        <button class="grow primary" bindtap="board" disabled="{{checking || saving}}">去球迷区</button>
+        <button wx:if="{{!paused}}" class="grow line" bindtap="edit" disabled="{{checking || saving}}">改头像和昵称</button>
       </view>
-      <view class="paper stack">
-        <view class="split"><view class="heading">队员认证</view><text class="pill">{{person.badge?'已认证':pending?'等待队长确认':'可选'}}</text></view>
-        <view wx:if="{{person.badge}}" class="note">可以进入已认证球队的队内区。需要变更请联系队长。</view>
-        <block wx:elif="{{pending}}">
-          <view>{{pending}}</view>
-          <view class="note">请将名片上的固定短号告诉队长，方便核对本人。</view>
-          <button class="line" bindtap="changeClaim" disabled="{{saving}}">撤回申请</button>
-        </block>
-        <block wx:elif="{{claiming}}">
-          <view class="choices">
-    <button wx:for="{{teamList}}" wx:key="key" data-team="{{item.key}}" bindtap="chooseTeam" class="{{team===item.key?'active':''}}">{{item.title}}</button>
-  </view>
-          <picker mode="selector" range="{{members}}" value="{{memberIndex<0?0:memberIndex}}" bindchange="selectMember">
-            <view class="field">{{memberIndex<0?'选择本人的姓名和号码':members[memberIndex]}}　⌄</view>
-          </picker>
-          <view class="note">核对届次和号码，特别是历史和本届的 14 号。队长确认后，认证身份会随新留言公开显示。</view>
-          <view class="row"><button class="line grow" bindtap="cancel">取消</button><button class="primary grow" disabled="{{memberIndex<0 || saving}}" bindtap="changeClaim">提交申请</button></view>
+      <view class="choices">
+        <button wx:for="{{teamList}}" wx:key="key" data-team="{{item.key}}" bindtap="chooseTeam" disabled="{{saving || checking}}" class="{{team===item.key?'active':''}}">{{item.title}}</button>
+      </view>
+      <button class="primary" wx:if="{{canEditLineup && !paused && !claiming}}" disabled="{{checking || saving}}" bindtap="lineup">调整{{teamName}}阵容和状态</button>
+      <view wx:if="{{!claiming && (teamReader || badgeTeam) && (!systemAdmin || teamReader)}}" class="paper stack access">
+        <view class="split">
+          <view class="heading">{{teamReader?teamName:badgeName}} · 队内区</view>
+          <text class="pill">{{captain?'本队队长':'认证队员'}}</text>
+        </view>
+        <view class="note" wx:if="{{!teamReader}}">你已在{{badgeName}}认证，当前选中的是{{teamName}}。</view>
+        <view class="note" wx:else>仅本队认证队员和队长能看。转发看台只会打开球迷区。</view>
+        <button class="wx-login" bindtap="teamBoard" disabled="{{checking || saving}}">{{teamReader?'进入队内讨论':'回'+badgeName+'队内区'}}</button>
+      </view>
+      <view class="paper stack" wx:if="{{canReviewMembers && !paused && !claiming}}">
+        <view class="split">
+          <view class="heading">{{teamName}} · {{systemAdmin?'系统管理':'队长审核'}}</view>
+          <button wx:if="{{queue}}" class="minor" bindtap="closeQueue" disabled="{{checking}}">收起</button>
+        </view>
+        <view class="note" wx:if="{{systemAdmin && !teamReader}}">可审核这支球队的队员。管理权限不开放这支球队的队内讨论。</view>
+        <block wx:if="{{!queue}}">
+          <view class="note">请私下核对本人和名片短号。通过后，队员可以参加本队讨论、调整本队阵容和状态。</view>
+          <button class="line" bindtap="review" loading="{{checking}}" disabled="{{checking || saving}}">{{captain?'查看申请和举报':'查看队员申请'}}</button>
         </block>
         <block wx:else>
-          <view class="note">认证后可以参加队内讨论，发言时会显示姓名、球队和号码。</view>
-          <button class="line" bindtap="claim">我是队员，认领身份</button>
+          <view class="split">
+            <view class="strong">待核实 {{queue.claims.length}} 人</view>
+            <button class="minor" bindtap="review" disabled="{{checking}}" loading="{{checking}}">刷新</button>
+          </view>
+          <view class="note" wx:if="{{!queue.claims.length}}">暂无申请。请队友在「我的」申请，或从队内区进入。</view>
+          <view class="note" wx:else>请私下核对姓名、号码和短号。同名的两个人会有不同短号。</view>
+          <view class="stack request" wx:for="{{queue.claims}}" wx:key="id">
+            <view class="strong">{{item.player}}</view>
+            <view class="split">
+              <text class="grow break">{{item.nickname}}</text>
+              <text class="code">{{item.code}}</text>
+            </view>
+            <view class="row" wx:if="{{item.code!==person.code}}">
+              <button class="line grow" data-index="{{index}}" data-op="reject" disabled="{{checking}}" bindtap="decide">拒绝</button>
+              <button class="primary grow" data-index="{{index}}" data-op="approve" disabled="{{checking}}" bindtap="decide">核实并同意</button>
+            </view>
+            <view class="note" wx:else>不能审核自己的申请，请联系其他管理员或本队队长。</view>
+          </view>
+          <view wx:if="{{captain}}" class="strong">待处理举报 {{queue.reports.length}} 条</view>
+          <view wx:if="{{captain}}" class="stack request" wx:for="{{queue.reports}}" wx:key="item">
+            <view class="break">{{item.author.nickname}} · {{item.author.code}}　{{item.scope==='team'?'队内区':'球迷区'}}</view>
+            <view class="break">{{item.text || '图片或评分'}}</view>
+            <view class="row photos" wx:if="{{item.photos.length}}">
+              <image class="avatar" wx:for="{{item.photos}}" wx:key="*this" wx:for-item="src" mode="aspectFill" src="{{src}}" data-src="{{src}}" bindtap="photo"></image>
+            </view>
+            <view class="row">
+              <button class="line grow" data-index="{{index}}" data-op="dismiss" disabled="{{checking}}" bindtap="decide">保留发言</button>
+              <button class="danger grow" data-index="{{index}}" data-op="remove" disabled="{{checking}}" bindtap="decide">隐藏发言</button>
+            </view>
+          </view>
+          <button class="minor" bindtap="toggleLookup" disabled="{{checking}}">{{lookupOpen?'收起短号查询':'按短号查找已认证队员'}}</button>
+          <view wx:if="{{lookupOpen}}" class="stack lookup">
+            <view class="note">只查询{{teamName}}已认证的队员。撤销后，该认证不再提供队内访问和阵容编辑权限。管理权限独立保留。</view>
+            <view class="row">
+              <input class="field grow" placeholder-class="placeholder" placeholder="LH- 短号或后六位" value="{{lookupCode}}" bindinput="writeCode" disabled="{{checking}}" maxlength="16" confirm-type="search" bindconfirm="findMember" aria-label="输入队员名片短号" />
+              <button class="line" bindtap="findMember" disabled="{{checking || !lookupCode}}">查询</button>
+            </view>
+            <view class="notice" wx:if="{{lookupError}}">{{lookupError}}</view>
+            <block wx:if="{{candidate}}">
+              <view class="strong">{{candidate.badge}}</view>
+              <view class="break">{{candidate.nickname}} · {{candidate.code}}</view>
+              <button class="line danger" disabled="{{checking}}" bindtap="revoke">撤销此人的队员认证</button>
+            </block>
+          </view>
         </block>
-        <button wx:if="{{captain && !queue}}" class="line" bindtap="review" loading="{{checking}}" disabled="{{checking}}">队长审核 · {{teamName}}</button>
       </view>
-      <view wx:if="{{captain && queue}}" class="paper stack">
+      <view class="paper stack" wx:if="{{!person.badge && !paused && !queue}}">
         <view class="split">
-          <view class="heading">{{teamName}} · 审核</view>
-          <button class="minor" bindtap="closeQueue" disabled="{{checking}}">收起</button>
+          <view class="heading">{{claiming?'选出你自己':'队员认证'}}</view>
+          <text class="pill">{{pending?'待核实':claiming?teamName:'自愿申请'}}</text>
         </view>
-        <view class="note">认领申请 {{queue.claims.length}} 条。请先在线下核实本人和固定短号。</view>
-        <view class="stack sep" wx:for="{{queue.claims}}" wx:key="id">
-          <view>{{item.player}}　{{item.nickname}} · {{item.code}}</view>
-          <view class="row" wx:if="{{item.code!==person.code}}">
-            <button class="line grow" data-index="{{index}}" data-op="reject" disabled="{{checking}}" bindtap="decide">拒绝</button>
-            <button class="primary grow" data-index="{{index}}" data-op="approve" disabled="{{checking}}" bindtap="decide">确认本人</button>
-          </view>
-          <view class="note" wx:else>请由另一位队长核实你的申请。</view>
-        </view>
-        <view class="note">内容举报 {{queue.reports.length}} 条</view>
-        <view class="stack sep" wx:for="{{queue.reports}}" wx:key="item">
-          <view>{{item.author.nickname}} · {{item.author.code}}　{{item.scope==='team'?'队内区':'球迷区'}}</view>
-          <view class="break">{{item.text || '图片或评分'}}</view>
-          <view class="row" wx:if="{{item.photos.length}}">
-            <image class="avatar" wx:for="{{item.photos}}" wx:key="*this" wx:for-item="src" mode="aspectFill" src="{{src}}" data-src="{{src}}" bindtap="photo"></image>
-          </view>
+        <block wx:if="{{pending}}">
+          <view class="strong">{{pending}}</view>
+          <view class="note">把短号 {{person.code}} 私下发给管理员或本队队长。通过后，下拉刷新就能进队内区。</view>
+          <button class="primary" bindtap="copy">复制我的短号</button>
           <view class="row">
-            <button class="line grow" data-index="{{index}}" data-op="dismiss" disabled="{{checking}}" bindtap="decide">保留发言</button>
-            <button class="danger grow" data-index="{{index}}" data-op="remove" disabled="{{checking}}" bindtap="decide">隐藏发言</button>
+            <button class="line grow" bindtap="load" disabled="{{saving || checking}}">刷新结果</button>
+            <button class="minor grow" bindtap="changeClaim" disabled="{{saving || checking}}">撤回申请</button>
           </view>
-        </view>
+        </block>
+        <block wx:elif="{{claiming}}">
+          <input class="field" value="{{search}}" bindinput="filterMembers" disabled="{{saving}}" maxlength="18" placeholder-class="placeholder" placeholder="输入姓名、号码或岗位" aria-label="筛选本队队员" />
+          <scroll-view wx:if="{{matches.length}}" class="roster-list {{matches.length>4?'roster-scroll':''}}" scroll-y="{{true}}" scroll-top="{{0}}">
+            <button wx:for="{{matches}}" wx:key="index" class="member {{memberIndex===item.index?'picked':''}}" data-index="{{item.index}}" bindtap="selectMember" disabled="{{saving}}">
+              <text class="grow">{{item.label}}</text>
+              <text wx:if="{{memberIndex===item.index}}">已选</text>
+            </button>
+          </scroll-view>
+          <view wx:else class="note">本队没找到。可以清空筛选，或在上方切换球队。</view>
+          <view wx:if="{{memberIndex>=0}}" class="strong">{{teamName}} · {{members[memberIndex]}}</view>
+          <view class="note">一次只能认领一支球队。请核对届次和号码。通过后，队员身份会随名片和新发言公开。</view>
+          <view class="row">
+            <button class="line grow" bindtap="cancel" disabled="{{saving}}">取消</button>
+            <button class="primary grow" disabled="{{memberIndex<0 || saving}}" loading="{{saving}}" bindtap="changeClaim">提交申请</button>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="note">{{canReviewMembers?'队员身份单独核实。管理人员不能批准自己的申请。':'选择自己的姓名和号码，管理员或本队队长核实后就能参加队内讨论、调整本队阵容。球迷区留言无需认证。'}}</view>
+          <button class="line" bindtap="claim" disabled="{{saving || checking}}">我是队员，认领身份</button>
+        </block>
       </view>
+      <view class="note" wx:if="{{person.badge && !queue}}">需要修改或撤销队员认证时，请把短号私下发给管理员或所属球队的队长。</view>
     </block>
   </block>
   <button class="minor" bindtap="about">使用与隐私说明 →</button>

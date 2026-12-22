@@ -19,15 +19,17 @@
     <view class="pitch {{team==='legacy-11'?'long':''}}">
       <view class="boundary"></view><view class="midline"></view><view class="circle"></view>
       <view class="box top-box"></view><view class="box bottom-box"></view>
-      <view wx:for="{{squad.rows}}" wx:key="id" wx:for-item="line" class="pitch-row">
-        <button wx:for="{{line.players}}" wx:key="num" data-num="{{item.num}}" data-name="{{item.name}}" class="slot" bindtap="player" aria-label="{{item.num}} 号 {{item.name}} {{item.role}}">
+      <view wx:for="{{squad.rows}}" wx:key="id" wx:for-item="line" class="pitch-row {{line.players.length===5?'wide-row':''}}">
+        <button wx:for="{{line.players}}" wx:key="num" data-num="{{item.num}}" data-name="{{item.name}}" class="slot" bindtap="player" aria-label="{{item.num}} 号 {{item.name}} {{item.role}} {{item.stateLabel || ''}}">
           <view class="shirt num">{{item.num}}<text wx:if="{{item.captain}}" class="captain">C</text></view>
           <text>{{item.name}}</text>
+          <text wx:if="{{item.stateLabel}}" class="state-label">{{item.stateLabel}}</text>
         </button>
       </view>
     </view>
     <view class="split">
-      <text class="note">点球衣看球员卡</text>
+      <button wx:if="{{!sandbox && !loading && squad.live}}" class="minor adjust" bindtap="adjust">调整阵容和状态</button>
+      <text wx:else class="note">点球衣看球员卡</text>
       <button class="minor" bindtap="board">看看大家怎么说 →</button>
     </view>
     <view class="row">
@@ -39,6 +41,7 @@
       <view class="split"><view class="heading">替补席</view><view class="note">{{squad.bench.length}} 人</view></view>
       <button wx:for="{{squad.bench}}" wx:key="num" class="bench sep" data-num="{{item.num}}" data-name="{{item.name}}" bindtap="player">
         <text class="bench-num num">{{item.num}}</text><text class="grow">{{item.name}}</text>
+        <text class="state-label" wx:if="{{item.stateLabel}}">{{item.stateLabel}}</text>
         <text class="note">{{item.role || item.pos}}　›</text>
       </button>
       <button wx:for="{{squad.staff}}" wx:key="name" class="bench split" data-name="{{item.name}}" data-role="{{item.role}}" bindtap="player">
@@ -54,7 +57,7 @@
         <text wx:else>{{picked.staff?picked.name:picked.num}}</text>
       </view>
       <view class="split">
-        <text class="note">{{(red?picked.homeOriginal:picked.coverOriginal)?'上传图暂不可用，显示原卡':(picked.jersey?'背号纪念卡':squad.title)}}　{{picked.role || picked.pos}}</text>
+        <text class="note">{{(red?picked.homeOriginal:picked.coverOriginal)?'上传图暂不可用，显示原卡':(picked.jersey?'背号纪念卡':squad.title)}}　{{picked.role || picked.pos}} {{picked.stateLabel || ''}}</text>
         <button class="minor" wx:if="{{picked.home && picked.cover}}" bindtap="flip">{{red?'看蓝卡':'看红卡'}} ⇄</button>
       </view>
       <view class="row">

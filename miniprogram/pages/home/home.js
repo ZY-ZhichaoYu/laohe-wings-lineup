@@ -31,6 +31,9 @@ Page({
     if(picked && !inSquad(squad,picked)){
       this.dismiss()
       ui.toast('阵容已更新，请重新选人')
+    }else if(picked && !picked.staff){
+      const refreshed=squad.starters.concat(squad.bench).find(p=>p.num===picked.num)
+      this.setData({picked:{...picked,role:refreshed.role,pos:refreshed.pos,stateLabel:refreshed.stateLabel || ''}})
     }
     this.setData({squad,loading:false})
   },
@@ -60,6 +63,12 @@ Page({
   board(){
     this.dismiss()
     wx.switchTab({url:'/pages/board/board'})
+  },
+  adjust(){
+    const {team,sandbox,loading,squad}=this.data
+    if(!sandbox && !loading && squad && squad.live && team===ui.appTeam()){
+      wx.navigateTo({url:'/pages/lineup/lineup?team='+team})
+    }
   },
   open(e){
     const page=e.currentTarget.dataset.page

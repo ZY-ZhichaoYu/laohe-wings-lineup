@@ -4,18 +4,20 @@ const channel=require('../generated/channel')
 const messages={
   SETUP_REQUIRED:'小程序还没接通微信账号。阵容和点球可以先玩。',
   LOGIN_REQUIRED:'没有取得微信身份，请从微信重新打开。',
-  NEED_NICKNAME:'先到“我的”确认昵称再发言。',
+  NEED_NICKNAME:'请刷新后确认发言昵称。',
   ACCOUNT_REQUIRED:'请用微信登录后继续。',
   AVATAR:'头像处理失败，请换一张图片再试。',
   NICKNAME:'昵称需包含文字或数字，限 18 字，不能含认证标识、职务或联系方式。',
   CONTENT:'内容未通过微信检查，请调整后重试。',
   MEMBERS_ONLY:'队内区仅本队认证队员和队长可见。',
   FORBIDDEN:'没有操作权限。', MISSING:'内容有变化，请刷新。',
-  TEXT:'请填写 1 至 360 字。', RATING:'请选择 1 至 5 分。', TARGET:'请选择本届球员。',
-  OCCUPIED:'此球员已认领，请联系队长。', ALREADY_CLAIMED:'已有认证或待确认的申请。',
+  TEXT:'请填写 1 至 360 字。', RATING:'请选择 1 至 5 分。', TARGET:'请重新选择这支球队的队员。',
+  OCCUPIED:'此球员已认领，请联系管理员或本队队长。', ALREADY_CLAIMED:'已有认证或待确认的申请。',
   NO_CLAIM:'申请已经处理，请刷新。', ALREADY_RATED:'本场已给他打过分，请在原评价里修改。',
-  REPLY_LIMIT:'这条留言已满 80 条回复。', QUEUE_FULL:'队长待处理的内容较多，请稍后再试。',
-  HIDDEN:'内容已由队长处理。', PAUSED:'看台暂时只读。', PHOTO:'小程序看台暂只支持文字和评分。',
+  REPLY_LIMIT:'这条留言已满 80 条回复。', QUEUE_FULL:'待处理的内容较多，请稍后再试。',
+  HIDDEN:'内容已被隐藏。', PAUSED:'暂时只读，恢复后可以编辑。', PHOTO:'小程序看台暂只支持文字和评分。',
+  LINEUP_UNAVAILABLE:'暂时读不到完整的云端阵容，请稍后再试。', INVALID_LINEUP:'名单或阵型有变，请刷新后重试。',
+  VERSION_CONFLICT:'云端已有新内容，请核对后再保存。',
   SLOW_DOWN:'操作太快，请稍后再试。', INVALID:'请检查内容后再试。', UNAVAILABLE:'暂时连不上球队看台，稍后再试。'
 }
 const problem = code=>Object.assign(new Error(messages[code]||messages.UNAVAILABLE),{code})

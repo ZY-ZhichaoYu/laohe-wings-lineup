@@ -1,5 +1,6 @@
 'use strict'
 const { teams, archive, legends } = require('../generated/roster')
+const { slots, statuses } = require('../generated/formations')
 const ENV = 'laohe-wings-lineup-d3cz65831519b'
 const teamList = ['wings-8','zhiyin-8','legacy-11'].map(key=>({key,title:teams[key].title}))
 const valid = id => teamList.some(t=>t.key===id)
@@ -42,9 +43,12 @@ function lineupView(team,live) {
   const formationRows=f.split('-').map(Number).reverse().concat([1])
   const counts=formationRows.reduce((total,count)=>total+count,0)===team.starters.length
     ? formationRows : team.starters.length===8?[2,2,3,1]:[3,3,4,1]
+  const order=slots[team.formation]
+  const visual=Array.isArray(order) && order.length===team.starters.length ?
+    order.map(slot=>team.starters[slot[0]]) : team.starters
   let cursor=0
   const rows=counts.map((n,i)=>{
-    const players=team.starters.slice(cursor,cursor+n)
+    const players=visual.slice(cursor,cursor+n)
     cursor+=n
     return {id:i,players}
   })
@@ -79,7 +83,8 @@ function normalize(team,snapshot) {
       fallback && fallback[field] || ''
     const cover=kit(p.avatarAway,'cover')
     const home=kit(p.avatarHome || (p.avatarHome == null ? imageRef(p.avatar) : ''),'home')
-    return {num,name:p.name.slice(0,24),role:String(p.role || '').slice(0,24),pos:String(p.pos || '').slice(0,10),
+    const status=typeof p.status==='string' && Object.prototype.hasOwnProperty.call(statuses,p.status) ? p.status : 'fit'
+    return {num,name:p.name.slice(0,24),status,stateLabel:status==='fit'?'':statuses[status],role:String(p.role || '').slice(0,24),pos:String(p.pos || '').slice(0,10),
       captain:!!p.captain,cover,home,allowOriginal:!!fallback && p.useDefaultPhotos!==false,
       jersey:!!(fallback && fallback.jersey && !imageRef(p.avatarAway) && !imageRef(p.avatarHome))}
   }

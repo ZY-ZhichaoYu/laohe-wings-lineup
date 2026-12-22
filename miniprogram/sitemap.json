@@ -9,6 +9,10 @@
       "page": "pages/board/board"
     },
     {
+      "action": "disallow",
+      "page": "pages/lineup/lineup"
+    },
+    {
       "action": "allow",
       "page": "*"
     }
