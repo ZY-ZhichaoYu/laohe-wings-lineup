@@ -32,7 +32,7 @@ window.LaoheClub = (() => {
     MEMBERS_ONLY:'队内区仅对本队已认证队员和队长开放。', FORBIDDEN:'你没有这项操作权限。',
     INVALID:'请检查填写的内容，刷新后重试。', MISSING:'内容已变动，请刷新后查看。',
     TEXT:'请写下 1 至 360 个字。', RATING:'选好球员后，请打 1 至 5 分。', TARGET:'请重新选择球员。',
-    OCCUPIED:'这名球员已经认领，请联系队长核对。', ALREADY_CLAIMED:'你已有认领记录，请先核对当前状态。',
+    OCCUPIED:'这名球员已被认领，请私下联系管理员或本队队长核对。', ALREADY_CLAIMED:'你已有认领记录，请先核对当前状态。',
     NO_CLAIM:'申请已处理或已撤回，请刷新。', ALREADY_RATED:'本场已给这名球员打过分。去原评价点“修改”即可更新。',
     PHOTO:'球迷区可发最多 6 张 JPG、PNG、WebP 或 GIF 图片。队内区只发文字。',
     REPLY_LIMIT:'这条讨论已满 80 条回复，请另开一条留言。', QUEUE_FULL:'待审核内容较多，请稍后再试。',
@@ -171,6 +171,7 @@ window.LaoheClub = (() => {
     visitorId = guest;
     const result = await request('hello');
     if (result.signedIn !== !!member) throw problem('LOGIN_REQUIRED');
+    const hadTeamAccess = !!state?.teamReader;
     state = result;
     markButtons();
     byId('club-season').textContent = state.label;
@@ -181,7 +182,10 @@ window.LaoheClub = (() => {
         composer.replaceChildren();
         feed.replaceChildren();
         items = [];
-        scope = 'public';
+        // Keep a locked team tab locked while a request is pending. A
+        // revoked reader still drops the private view and its entire draft.
+        if (hadTeamAccess) scope = 'public';
+        else paintComposer();
       }
     }
   }
@@ -279,12 +283,19 @@ window.LaoheClub = (() => {
       const status = state.visitor
         ? `<p>可在公开区留言、回复和评分。访客短号仅限这个浏览器，清空缓存后可能无法找回。</p>${action('sign-in','换用网站账号')}`
         : me.badge
-        ? '<p>已认证。需要换队或更正身份，请联系队长。</p>'
-        : pending ? `<p>正在等待${escape(teamName(pending.team))}队长确认 · ${escape(label(pending))}</p>${action('cancel-claim','撤回认领')}`
-          : `<p>球迷可以在公开区发言。队长确认身份后，你就能进入所属球队的队内区。</p>${action('claim','认领队员身份')}`;
+        ? `${me.badge.team===team && state.teamReader ? primary('enter-team','进入本队讨论') :
+             `<p>已认证${escape(teamName(me.badge.team))}。请先切换到这支球队，再打开队内区。</p>`}
+            <small>需要换队或更正身份，请联系管理员或本队队长。</small>`
+        : pending ? `<div><h3>等待核实 · ${escape(teamName(pending.team))}</h3>
+            <p>${escape(label(pending))}</p>
+            <p>请把上方短号私发给管理员或本队队长。通过后就能进入本队讨论。</p></div>
+            <div class="club-actions">${primary('check-claim','刷新申请进度')}${action('cancel-claim','撤回认领')}</div>`
+          : `<p>公开区可以直接发言。申请加入队内讨论后，由管理员或本队队长核实身份。</p>${action('claim','认领队员身份')}`;
       show('我的球队账号',`
         <div class="club-stack">
-          <div class="club-pass">${author(me,false)}<small>固定短号可用来核对身份，不能用来登录。</small></div>
+          <div class="club-pass">${author(me,false)}
+            ${state.signedIn ? `<div class="club-actions">${action('copy-code','复制短号')}<small role="status" id="club-copy-status"></small></div>` : ''}
+            <small>固定短号用于核对身份，不能用来登录。</small></div>
           <div class="club-actions">${primary('board','去球队看台')}${action('rename','改头像和昵称')}</div>
           ${status}
           ${state.captain ? primary('pending','队长审核 · '+teamName(team)) : ''}
@@ -292,21 +303,49 @@ window.LaoheClub = (() => {
         </div>`);
     }
   }
+  async function copyOwnCode() {
+    const code = state?.me?.code;
+    const status = byId('club-copy-status');
+    if (!state?.signedIn || !code || !status) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = '已复制短号';
+    } catch {
+      status.textContent = '请长按或选中短号复制';
+      const field = document.createElement('input');
+      field.readOnly = true;
+      field.value = code;
+      field.setAttribute('aria-label','手动复制我的球队短号');
+      status.appendChild(field);
+      field.select();
+    }
+  }
+  async function refreshClaim() {
+    const panel = inside.querySelector('[data-do="check-claim"]');
+    keepDraft();
+    await loadAccount();
+    if (dialog.open && panel?.isConnected) {
+      account();
+      tell(state.pending ? '申请仍在等待核实。' : state.me?.badge ?
+        '已通过认证。' : '当前没有待核实的申请，可以联系管理员核对。');
+    }
+    await refresh();
+  }
   function claimForm() {
     show('认领队员身份',`
       <form id="club-claim" class="club-stack">
         <label>届次与球队<select id="club-team">${['wings-8','zhiyin-8','legacy-11'].map(id =>
           `<option value="${id}" ${id===team?'selected':''}>${id==='legacy-11'?'历史阵容':'星辰杯'} · ${teamName(id)}</option>`).join('')}</select></label>
         <label>选择本人<select id="club-person" required><option value="">请核对姓名和号码</option>${options()}</select></label>
-        <p>请把你的短号 ${escape(state.me.code)} 告诉队长，方便核实。通过后，发言将公开显示认证姓名、球队和号码。</p>
-        <button type="submit" class="club-primary">提交给队长</button>${action('account','返回账号')}
+        <p>提交后，把短号 ${escape(state.me.code)} 私发给管理员或本队队长。通过后，名片和新发言会显示你的姓名、球队和号码。</p>
+        <button type="submit" class="club-primary">提交申请</button>${action('account','返回账号')}
       </form>`);
   }
   async function reviewQueue() {
     const result = await request('pending');
     const requests = result.claims.map(item => `<article>
       <h3>${escape(label(item.player))}</h3><p>${escape(item.nickname)} · ${escape(item.code)}</p>
-      <div class="club-actions">${item.code===state.me.code ? '请由另一位队长审核' :
+      <div class="club-actions">${item.code===state.me.code ? '请由其他管理员或本队队长核实' :
         action('decision','确认本人',`data-choice="approve" data-request="${escape(item.id)}" data-code="${escape(item.code)}"`) +
         action('decision','拒绝',`data-choice="reject" data-request="${escape(item.id)}" data-code="${escape(item.code)}"`)}</div>
     </article>`).join('');
@@ -364,12 +403,15 @@ window.LaoheClub = (() => {
     });
     if (!state.me || (scope === 'team' && !state.teamReader)) {
       const privateArea = scope === 'team';
-      const label = !state.signedIn ? '登录网站账号' : !state.me ? '设置昵称' : state.pending ? '查看认领进度' : '认领队员身份';
+      const label = !state.signedIn ? '登录网站账号' : !state.me ? '设置昵称' : state.pending ?
+        '查看认领进度' : state.me.badge ? '查看已认证球队' : '认领队员身份';
+      const target = state.visitor && state.me ? 'sign-in' :
+        state.signedIn && state.me && !state.me.badge && !state.pending ? 'claim' : 'account';
       composer.innerHTML = `<div class="club-welcome">
         <div><h3>${privateArea?'队内讨论':'来聊聊这场球'}</h3>
         <p>${privateArea?'仅本队已认证队员和队长可读写。':'选个熟悉的头像和昵称就能留言、回复和打分。'}</p></div>
         <div class="club-actions">${!privateArea && !state.signedIn ? primary('guest','访客发言') : ''}
-        ${action(state.visitor && state.me ? 'sign-in' : 'account',label)}</div></div>`;
+        ${action(target,label)}</div></div>`;
       return;
     }
     if (state.paused) { composer.innerHTML='<p>暂时停止新发言，已有内容仍可查看。</p>'; return; }
@@ -619,6 +661,21 @@ window.LaoheClub = (() => {
     switch (data.do) {
       case 'close': dialog.close(); break;
       case 'account': account(); break;
+      case 'copy-code': await copyOwnCode(); break;
+      case 'check-claim': await refreshClaim(); break;
+      case 'enter-team':
+        keepDraft();
+        await loadAccount();
+        if (!state.teamReader) {
+          account();
+          tell('当前账号还不能进入这支球队的队内区，请核对认证状态。',true);
+          await refresh();
+          break;
+        }
+        scope = 'team';
+        goBoard();
+        await refresh();
+        break;
       case 'reload': location.reload(); break;
       case 'board': goBoard(); break;
       case 'photo': {
@@ -724,6 +781,8 @@ window.LaoheClub = (() => {
         forget();
         await loadAccount();
         await refresh();
+      } else if (state?.pending && (dialog.open ? inside.querySelector('[data-do="check-claim"]') : scope==='team')) {
+        await perform(refreshClaim,dialog.open);
       } else if (scope==='team' && state?.teamReader) {
         keepDraft();
         await loadAccount();
