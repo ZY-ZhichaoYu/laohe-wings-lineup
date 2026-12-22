@@ -53,6 +53,54 @@
     if (/前锋|边锋|中锋|FW|ST|CF|^[LR]W$/i.test(value)) return '前锋';
     return '';
   }
+  // The temporary draw never holds a roster object, photo, or starting slot.
+  function splitTeams(players,previous=null,random=Math.random) {
+    if (!Array.isArray(players)||players.length<2||players.length>99) throw Error('请选择 2 至 99 名到场球员。');
+    const ids=new Set(),numbers=new Set();
+    const pool=players.map(({id,num,name,role})=>{
+      if (!hasText(id)||ids.has(id)||!number(num)||numbers.has(num)) throw Error('请检查到场球员和号码是否重复。');
+      ids.add(id);
+      numbers.add(num);
+      return {id,num,name:label(name,'姓名',20),role:position(role)};
+    });
+    for (let i=pool.length-1;i>0;i--) {
+      const j=Math.floor(random()*(i+1));
+      [pool[i],pool[j]]=[pool[j],pool[i]];
+    }
+    // Keep alternating across position boundaries. Each position and the
+    // overall attendance then differ by at most one, even with missing roles.
+    const buckets=new Map(),sides=[[],[]];
+    for (const p of pool) {
+      if (!buckets.has(p.role)) buckets.set(p.role,[]);
+      buckets.get(p.role).push(p);
+    }
+    let side=random()<0.5?0:1;
+    for (const group of buckets.values()) for (const p of group) {
+      sides[side].push(p);
+      side=1-side;
+    }
+    // Avoid a no-op redraw (including a pure colour flip). Swap within a
+    // position, or any pair if all positions are unique. Two can only flip.
+    const same=old=>sides[0].length===old.length&&sides[0].every(p=>old.some(q=>q.id===p.id));
+    if (previous&&(same(previous[0])||(pool.length>2&&same(previous[1])))) {
+      const a=sides[0].find(p=>sides[1].some(q=>q.role===p.role))||sides[0][0];
+      const b=sides[1].find(q=>q.role===a.role)||sides[1][0];
+      sides[0][sides[0].indexOf(a)]=b;
+      sides[1][sides[1].indexOf(b)]=a;
+    }
+    const order=['门将','后卫','中场','前锋',''];
+    return sides.map(group=>group.sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role)||a.num-b.num));
+  }
+  function swapSplit(sides,first,second) {
+    const pair=sides.map(group=>group.find(p=>p.id===first||p.id===second));
+    if (!pair[0]||!pair[1]) throw Error('请从主客队各选一人。');
+    return sides.map((group,i)=>group.map(p=>p===pair[i]?pair[1-i]:p));
+  }
+  function splitText(name,sides) {
+    const member=p=>'#'+p.num+' '+p.name+(p.role==='门将'?'（门将）':'');
+    const lines=sides.map((group,i)=>(i?'客队':'主队')+'（'+group.length+' 人）\n'+group.map(member).join('、'));
+    return name+' · '+(sides[0].length+sides[1].length)+' 人到场\n\n'+lines.join('\n\n');
+  }
   function arrange(squad,shape=squad.shape) {
     const layout=formation(shape);
     const byId=new Map(squad.players.map(p=>[p.id,p]));
@@ -275,5 +323,6 @@
     ].join('\n');
   }
   return {layouts,formation,label,id,swatches,team,append,arrange,parseRows,sub,setMember,remove,bench,canAddAt,changeKit,
+    splitTeams,swapSplit,splitText,
     posterData,demo,pack,checkSize,restore,unpack,standalone,exportResource,styles,scripts,MAX_FILE,MAX_IMAGE};
 });

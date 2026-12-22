@@ -35,7 +35,8 @@ function phone(query={duel:'18-77-duo'},options={}){
     if(ui.valid(team))app.globalData.team=team;
   }};
   const deps={'../../utils/cloud':cloud,'./utils/cloud':cloud,'./generated/channel':{sandbox:true},'./generated/penalty':game,
-    '../../generated/penalty':game,'../../utils/penalty-poster':{},'../../utils/penalty-field':Field};
+    '../../generated/penalty':game,'../../utils/duel-entry':require('../miniprogram/utils/duel-entry'),
+    '../../utils/penalty-poster':{},'../../utils/penalty-field':Field};
   const context={wx,getApp:()=>app,App:o=>{app=o;},Page:o=>{page=o;},require:name=>deps[name],
     Date:{now:()=>time},setTimeout(fn,ms){timers.set(++id,{fn,ms});return id;},clearTimeout:token=>timers.delete(token)};
   if(options.random)context.Math=Object.assign(Object.create(Math),{random:options.random});

@@ -1,5 +1,6 @@
 'use strict'
 const ui = require('../../utils/cloud')
+const duel = require('../../utils/duel-entry')
 const labels = {all:'全部','wings-8':'之翼','zhiyin-8':'只因','legacy-11':'十一人',archive:'队史',legends:'绝版',staff:'教练组'}
 const groups = Object.keys(labels).map(key => ({key,name:labels[key]}))
 const valid = key => groups.some(g => g.key === key)
@@ -73,15 +74,18 @@ Page({
   },
   detail(p,kit,preferOriginal=false) {
     this.selected = p
+    const match = p.team === 'staff' ? duel.entry('legacy-11',{name:p.name,role:p.group},true) : duel.entry(p.team,p)
     const pages = p.pages.map(v => ({...v,src:this.bad.has(v.src) ? '' : v.src}))
     let slide = pages.findIndex(v => v.key === kit)
     if (slide < 0) slide = 0
+    if (slide < 2) this.red = slide === 1
     if (preferOriginal && !pages[slide].src && pages[2]) slide = 2
-    this.setData({player:{...p,pages},slide,large:''})
+    this.setData({player:{...p,pages,match},slide,large:''})
     top(0)
   },
   back() {
     this.selected = null
+    this.red = false
     this.setData({player:null,large:''},() => top(this.y || 0))
   },
   step(event) {
@@ -92,8 +96,12 @@ Page({
   },
   flip(event) {
     const i = event.detail.source === 'touch' ? event.detail.current : Number(data(event).i)
-    if (this.selected && this.selected.pages[i]) this.setData({slide:i})
+    if (this.selected && this.selected.pages[i]) {
+      if (i < 2) this.red = i === 1
+      this.setData({slide:i})
+    }
   },
+  toDuel() { if (this.data.player) duel.open(this.data.player.match,this.red) },
   zoom() {
     const {player,slide} = this.data
     this.setData({large:this.data.large ? '' : player.pages[slide].src})

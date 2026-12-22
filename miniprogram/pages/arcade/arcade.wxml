@@ -8,6 +8,19 @@
       <button class="{{!v.history?'active':''}}" bindtap="act" data-act="cup">本届</button>
       <button class="{{v.history?'active':''}}" bindtap="act" data-act="history">历届一起玩</button>
     </view>
+    <button class="ar-ticket ar-relay" data-act="passes" bindtap="act">
+      <view class="ar-art">
+        <view class="ar-mini-field"><view class="ar-circle"></view>
+          <view class="ar-stitch"></view><view class="ar-stitch ar-second"></view>
+          <view class="ar-dot"></view><view class="ar-dot ar-mid"></view><view class="ar-dot ar-last"></view>
+        </view>
+      </view>
+      <view class="ar-intro">
+        <view class="ar-label">传球接力</view>
+        <view>每日新路线 · 5 轮冲 25 分</view>
+        <view class="ar-invite">{{v.passesBest ? '本机最佳 · '+v.passesBest : '开一局'}} →</view>
+      </view>
+    </button>
     <button class="ar-ticket" data-act="memory" bindtap="act">
       <view class="ar-art">
         <block wx:for="{{v.sample}}" wx:key="num">
@@ -44,7 +57,12 @@
       <button class="minor" data-act="hub" bindtap="act">选游戏</button>
     </view>
     <block wx:if="{{v.screen !== 'result'}}">
-      <view class="ar-stats">
+      <view wx:if="{{v.game==='passes'}}" class="ar-stats">
+        <view>{{v.daily?'今日轮次':'轮次'}}<view class="num">{{v.turn+1}}/{{v.roundCount}}</view></view>
+        <view>得分<view class="num ar-gold">{{v.score}}/{{v.total}}</view></view>
+        <view>{{v.target?'对手':'连中'}}<view class="num">{{v.target||v.streak}}</view></view>
+      </view>
+      <view wx:else class="ar-stats">
         <view>{{v.game === 'memory' ? '已配对' : '题目'}}<view class="num">{{v.game === 'memory' ? v.hits : v.turn + 1}}/{{v.total}}</view></view>
         <view>{{v.game === 'memory' ? '步数' : '答对'}}<view class="num ar-gold">{{v.score}}</view></view>
         <view>{{v.target ? '对手' : (v.game === 'memory' ? '连配' : '连对')}}<view class="num">{{v.target || v.streak}}</view></view>
@@ -63,6 +81,33 @@
             <view wx:else class="ar-shirt num">{{index+1 < 10 ? '0' : ''}}{{index+1}}</view>
           </button>
         </view>
+      </block>
+      <block wx:elif="{{v.game === 'passes'}}">
+        <view class="ar-note {{v.phase==='review'?(v.complete?'ar-yes':'ar-no'):''}}" aria-live="polite">{{v.prompt}}</view>
+        <view class="ar-field">
+          <view class="ar-circle"></view>
+          <view wx:if="{{v.trail}}" class="ar-trail" style="{{v.trail}}"></view>
+          <button wx:for="{{v.field}}" wx:key="index" bindtap="act" data-act="pass" data-turn="{{v.turn}}"
+            data-step="{{v.step}}" data-i="{{item.index}}" class="ar-spot {{item.state}}" disabled="{{v.phase!=='play'}}"
+            aria-label="{{item.num ? item.num+' 号 ' : item.role+' '}}{{item.name}}" style="left:{{item.x}}%;top:{{item.y}}%">
+            <view class="ar-runner">
+              <image wx:if="{{item.src}}" webp mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
+              <text wx:else class="num">{{item.num||item.role}}</text>
+              <text wx:if="{{item.src}}" class="ar-number num">{{item.num||item.role}}</text>
+              <view wx:if="{{item.state}}" class="ar-cue">{{item.state==='lit'?'⬟':item.state==='hit'?'✓':'×'}}</view>
+            </view>
+            <view class="ar-caption">{{item.name}}</view>
+          </button>
+        </view>
+        <view class="ar-track">
+          <text>{{v.phase==='review'?'正确路线':'触球顺序'}}</text>
+          <text wx:for="{{v.marks}}" wx:key="index" class="num {{item.state}}">{{item.label}}</text>
+        </view>
+        <button wx:if="{{v.phase==='ready'}}" class="ar-main ar-control" data-act="watch" data-turn="{{v.turn}}" bindtap="act">看路线 · {{v.length}} 次触球 →</button>
+        <button wx:elif="{{v.phase==='watch'}}" class="ar-answer ar-control" data-act="pause" data-turn="{{v.turn}}" bindtap="act">暂停演示</button>
+        <button wx:elif="{{v.phase==='review'}}" class="ar-main ar-control" data-act="next" data-turn="{{v.turn}}" bindtap="act">{{v.next}} →</button>
+        <button wx:elif="{{v.step===0}}" class="ar-answer ar-control" data-act="watch" data-turn="{{v.turn}}" bindtap="act">再看一次</button>
+        <view wx:else class="ar-tip">已接对 {{v.step}} 脚 · 按顺序继续</view>
       </block>
       <block wx:else>
         <view class="ar-finder">
@@ -90,7 +135,7 @@
       <view class="ar-end">
         <view class="heading">{{v.verdict}}</view>
         <view class="ar-score num">{{v.result}}</view>
-        <view>{{v.game === 'memory' ? '配对率' : '正确率'}} {{v.rate}}% · 最长连中 {{v.longest}} 次</view>
+        <view>{{v.game === 'memory' ? '配对率' : v.game === 'passes' ? '传球成功率' : '正确率'}} {{v.rate}}% · 最长连中 {{v.longest}} 次</view>
         <view>{{v.target ? '对手 '+v.target+' · ' : ''}}{{v.best ? '本机最佳 '+v.best : '错题重练不记入战绩'}}</view>
       </view>
       <view wx:if="{{!v.practice}}" class="ar-send">

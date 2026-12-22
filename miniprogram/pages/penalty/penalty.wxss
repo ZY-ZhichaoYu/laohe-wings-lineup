@@ -45,6 +45,8 @@
 
 .pk.stack{gap:16rpx}
 .pk .other-game{min-height:108rpx;border:1rpx solid #d8e3ee;border-radius:20rpx;gap:20rpx;justify-content:flex-start;text-align:left;line-height:1.4;font-size:28rpx;padding:12rpx 18rpx;background:#fff;color:#102d4c}
+.pk .pk-arcade button{font-size:27rpx;min-height:84rpx}
+.pk .pk-arcade .grow{background:#13684e;color:#fff;border-radius:16rpx}
 .other-game>view>view{font-size:22rpx;color:#567084;font-weight:500}
 .card-stack,.mystery{width:72rpx;height:80rpx;position:relative;flex-shrink:0}
 .card-stack image,.mystery image{width:53rpx;height:72rpx;border-radius:6rpx;position:absolute;top:4rpx;left:3rpx;transform:rotate(-10deg)}

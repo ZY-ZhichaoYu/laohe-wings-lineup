@@ -10,7 +10,10 @@
         <view>看脸猜队友<view>8 题接力　›</view></view>
       </button>
     </view>
-    <button class="minor" data-game="history" bindtap="arcade">历届一起玩 · 翻牌和猜人　›</button>
+    <view class="row pk-arcade">
+      <button class="grow" data-game="passes" bindtap="arcade">每日传球接力　›</button>
+      <button class="minor" data-game="history" bindtap="arcade">历届一起玩　›</button>
+    </view>
     <view class="split"><view class="heading">点球大战</view><button class="minor" bindtap="history">战绩与称号　›</button></view>
     <view class="choices"><button wx:for="{{modes}}" wx:key="*this" class="{{index===mode?'active':''}}" data-mode="{{index}}" bindtap="switchMode">{{item}}</button></view>
     <view class="pair">

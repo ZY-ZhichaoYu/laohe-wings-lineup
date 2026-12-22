@@ -167,6 +167,31 @@ body:has(#studio-modal[open]) {overflow:hidden}
 #studio .ts-share button {text-align:left;justify-content:start;gap:16px;white-space:normal;padding:16px;font-size:16px}
 #studio .ts-share .ts-icon {color:var(--ts-green);width:27px;height:27px}
 #studio .ts-share small {display:block;font-size:13px;color:var(--ts-muted);font-weight:400;margin-top:6px}
+/* The list scrolls between the attendance summary and the action row. */
+#studio-modal:has(.ts-split) {width:min(552px,94vw)}
+#ts-form:has(.ts-split) {display:flex;flex-direction:column;max-height:calc(92vh - 40px);max-height:calc(92dvh - 40px)}
+#ts-content:has(.ts-split),.ts-split {display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+#ts-form:has(.ts-split) :is(.ts-bar,#ts-actions) {flex:none}
+#ts-form:has(.ts-split) #ts-actions {padding-top:12px}
+#studio #ts-guide button[data-ts="split"] {color:var(--ts-green)}
+#ts-guide:has([data-ts="split"]) span {text-wrap:balance}
+.ts-split-line {display:flex;align-items:center;gap:8px}
+.ts-split-line strong {margin-right:auto}
+#ts-checklist,#ts-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:64px;padding:4px}
+#ts-checklist {grid-auto-rows:max-content;align-content:start}
+#ts-copy-list {flex:none;max-height:22vh;max-height:22dvh}
+#ts-checklist label,#studio #ts-sides button {display:flex;align-items:center;justify-content:start;gap:8px;min-height:48px;padding:6px 8px;text-align:left;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--ts-rule);border-radius:8px;line-height:1.3;cursor:pointer}
+#ts-checklist label:has(:checked) {background:#edf8f4;border-color:#add8c9}
+#ts-checklist input {accent-color:var(--ts-green);height:18px;min-height:0;width:18px;flex:none;padding:0;margin:0;cursor:pointer}
+.ts-split b {font:800 16px/24px Arial,sans-serif;text-align:center;min-width:24px;flex:none}
+.ts-split small {display:block;color:var(--ts-muted);font-size:12px;font-weight:500;margin-top:2px}
+#ts-split-note {font-size:14px;color:var(--ts-green)}
+#ts-sides {scroll-padding-top:48px}
+#ts-sides h3 {position:sticky;top:-4px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ts-navy);color:white;font-size:15px;min-height:40px;margin:0;border-radius:8px}
+#ts-sides h3::before {content:"";display:block;width:12px;height:12px;border-radius:50%;background:var(--ts-swatch);border:1px solid white}
+#studio #ts-sides button {width:100%;margin-top:6px}
+#studio #ts-sides [aria-pressed="true"] {background:var(--ts-gold);border-color:var(--ts-navy)}
+#studio #ts-sides [aria-pressed="true"] small {color:var(--ts-navy)}
 @media (hover:hover) {
   #studio button:not(:disabled):hover {border-color:#7893a8}
   #studio .ts-primary:not(:disabled):hover {background:#204d7b}
@@ -210,7 +235,7 @@ body:has(#studio-modal[open]) {overflow:hidden}
   .ts-games>div {flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:7px}
   #studio #ts-game-info {text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:0;font-size:12px}
   #studio .ts-games h2 {font-size:16px;white-space:nowrap}
-  #studio .ts-games button {flex:1;min-height:44px;font-size:14px;padding-inline:4px;gap:5px}
+  #studio .ts-games button {flex:1 0 calc(50% - 5px);min-height:44px;font-size:14px;padding-inline:4px;gap:5px}
 }
 @media (max-width:500px) {
   .ts-header .ts-wrap {justify-content:space-between}
@@ -234,6 +259,18 @@ body:has(#studio-modal[open]) {overflow:hidden}
   .ts-games {padding-inline:11px}
   #studio footer {font-size:12px}
   #studio-modal {padding:13px 16px 16px}
+  #ts-checklist,#ts-sides {gap:6px}
+  #ts-checklist label,#studio #ts-sides button {padding:6px 4px;gap:4px}
+  .ts-split b {min-width:20px;font-size:14px}
+  #studio #ts-form:has(.ts-split) #ts-actions button {flex:1;padding-inline:4px;min-height:44px}
+  #ts-split-note {font-size:13px}
+}
+@media (max-height:440px) {
+  #studio-modal:has(.ts-split) {padding-block:8px;max-height:96vh;max-height:96dvh}
+  #ts-form:has(.ts-split) {max-height:max(280px,calc(96vh - 16px));max-height:max(280px,calc(96dvh - 16px))}
+  #ts-form:has(.ts-split) .ts-bar {margin-bottom:4px}
+  #ts-form:has(.ts-split) #ts-actions {padding-top:4px}
+  .ts-split {gap:4px}
 }
 @media (max-width:390px) {
   #studio .ts-games button .ts-icon {display:none}

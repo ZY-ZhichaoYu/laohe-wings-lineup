@@ -46,9 +46,10 @@
     </swiper>
     <view class="note center">{{player.mark}} {{player.jersey ? ' · 背号卡' : ''}}　左右滑动换卡{{player.pages[slide].src ? ' · 点图放大' : ''}}</view>
     <view class="row">
-      <button wx:if="{{cards.length > 1}}" class="line grow" bindtap="step" data-dir="prev">上一位</button>
+      <button wx:if="{{cards.length > 1}}" class="minor" bindtap="step" data-dir="prev">上一位</button>
+      <button wx:if="{{player.match}}" class="primary grow" bindtap="toDuel">{{player.match.label}}</button>
       <button class="gold grow" open-type="share">分享这张卡</button>
-      <button wx:if="{{cards.length > 1}}" class="line grow" bindtap="step" data-dir="next">下一位</button>
+      <button wx:if="{{cards.length > 1}}" class="minor" bindtap="step" data-dir="next">下一位</button>
     </view>
     <view wx:if="{{player.caption}}" class="paper">{{player.caption}}</view>
     <view wx:if="{{large}}" class="viewer">

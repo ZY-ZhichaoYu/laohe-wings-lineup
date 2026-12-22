@@ -178,13 +178,14 @@
   }
   // Keep the browser's share menu on the same round as our own buttons. On
   // close, restore the actual lineup tab, even when the shooter swapped teams.
-  function rememberAddress(){
+  function rememberAddress(fromCard){
     returnAddress=gameAddress='';
     if(!canShare)return;
     const url=new URL(location.href);
+    const gallery=fromCard && ['album','member','blue','red','memory'].includes(url.searchParams.get('cup'));
     if(url.username||url.password||url.hash.startsWith('#photo-invite=')||
-      Array.from(url.searchParams.keys()).some(key=>!['team','cup','card','play','kit','saved'].includes(key)))return;
-    if(url.searchParams.has('cup') && url.searchParams.get('cup')!=='penalty')return;
+      Array.from(url.searchParams.keys()).some(key=>!['team','cup','card','play','kit','saved'].includes(key) && !(gallery && key==='photo')))return;
+    if(url.searchParams.has('cup') && url.searchParams.get('cup')!=='penalty' && !gallery)return;
     gameAddress=url.href;
     if(url.searchParams.get('cup')==='penalty'){
       for(const key of ['cup','card','play','kit','saved'])url.searchParams.delete(key);
@@ -640,11 +641,40 @@
     for(const child of main.children)child.inert=false;
     title.focus({preventScroll:true});
   }
-  function open(){
+  function showGame(fromCard=false){
     if(dlg.open || studio && !loadTeam())return;
-    rememberAddress();
+    rememberAddress(fromCard);
     dlg.showModal();
     if(challenge && !studio)receive();else goHome();
+  }
+  // Keep the card dialog underneath the game so closing the game restores
+  // the exact player, photograph, search and scroll position.
+  if(!studio && !privateEntry && game.cardMatch){
+    const published=new Map();
+    window.LaoheCardDuel=(team,kind,card,kit)=>{
+      if(![...game.teams,'legacy-11'].includes(team))return null;
+      if(!published.has(team))published.set(team,window.LaoheCompetition.buildPlayerData(team,window.LAOHE_PLAYER_DATA));
+      const squad=published.get(team);
+      let roster,staff=false;
+      if(kind==='player')roster=squad.starters.concat(squad.bench);
+      else if(kind==='legend' && team==='legacy-11')roster=squad.legends;
+      else if(kind==='memory' && team==='legacy-11')roster=squad.alumni;
+      else if(['staff','coach','manager'].includes(kind)){
+        staff=true;
+        roster=(kind==='staff'?[squad.coach,squad.manager]:[squad[kind]]).filter(p=>p && p.show!==false);
+      }
+      const match=game.cardMatch(players,roster,card,staff);
+      if(!match)return null;
+      return {label:match.label,open(){
+        if(dlg.open)return;
+        const gameStart=game.initial(players,match.code);
+        pair=gameStart.pair;
+        mode=gameStart.mode;
+        red=kit==='home';
+        challenge=null;
+        showGame(true);
+      }};
+    };
   }
   main.addEventListener('click',e=>{
     const btn=e.target.closest('[data-pk]');
@@ -722,7 +752,7 @@
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden && dlg.open)pauseFlash();});
   document.getElementById('pk-close').addEventListener('click',()=>requestExit(true));
-  document.getElementById('penalty-btn').addEventListener('click',open);
+  document.getElementById('penalty-btn').addEventListener('click',()=>showGame());
   sound.hidden=!audioAvailable;sound.addEventListener('click',toggleSound);
-  if(direct)open();
+  if(direct)showGame();
 })();

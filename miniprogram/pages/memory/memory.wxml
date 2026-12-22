@@ -17,7 +17,8 @@
     </button>
   </view>
   <view class="row">
+    <button wx:if="{{match}}" class="grow primary" bindtap="toDuel">{{match.label}}</button>
     <button class="grow line" open-type="share">分享这张卡</button>
-    <button class="grow primary" bindtap="next">下一位 →</button>
+    <button class="minor" bindtap="next">下一位 →</button>
   </view>
 </view>

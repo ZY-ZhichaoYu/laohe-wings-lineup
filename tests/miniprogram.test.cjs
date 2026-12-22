@@ -211,7 +211,9 @@ test('WeChat lineup uses fresh live data, falls back offline and does not carry 
   home.chooseTeam(event({team:OLD}));await tick();
   home.player(event({num:14}));
   assert.equal(home.data.picked.name,'钱诚浩');
-  assert.equal(home.data.picked.canDuel,false);
+  assert.equal(home.data.picked.canDuel,true);
+  home.toDuel();
+  assert.equal(app.globalData.challenge,'h14-14-solo');
   assert.equal(home.data.squad.rows.flatMap(r=>r.players).length,11);
   assert.ok(ui.drawPool(home.data.squad).some(p=>p.name==='王泊乔'));
   const team=ui.teams[BIRDS];

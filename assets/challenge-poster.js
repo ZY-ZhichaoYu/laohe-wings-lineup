@@ -34,14 +34,24 @@
         ask:inviting?'扑出 '+c.need+' 球就过关':score===total?'你也能全部扑出吗？':'换你来守这 '+total+' 球',
         hint:'左、中、右，猜中就能扑出。'};
     }
-    const pairs=mode==='pairs',history=pool==='history';
+    const pairs=mode==='pairs',passes=mode==='passes',history=pool==='history';
+    if(options.daily===true){
+      const daily=new URL(current.pathname,current.origin);
+      daily.search='cup=arcade&game=passes'+(history?'&pool=history':'');
+      if(!passes || score!==null || total!==25 || (!history && pool!=='current') || daily.href!==url)return null;
+      return {mode,score,total,history,daily:true,seed:2,heading:'传球接力',metric:'每日一局',
+        intro:'看球传给谁，再按顺序点队友。',ask:'你能拿满 25 分吗？',hint:'每天换题，发战报比同一局。'};
+    }
     const seed=Number(params.get('seed'));
-    if((!pairs && mode!=='faces') || (!history && pool!=='current') || !Number.isInteger(seed) ||
-      seed<1 || seed>2147483646 || !Number.isInteger(score) || total!==(pairs?6:8) ||
+    if((!pairs && !passes && mode!=='faces') || (!history && pool!=='current') || !Number.isInteger(seed) ||
+      seed<1 || seed>2147483646 || !Number.isInteger(score) || total!==(pairs?6:passes?25:8) ||
       (pairs?score<total||score>999999:score<0||score>total))return null;
     const safe=new URL(current.pathname,current.origin);
-    safe.search='cup=arcade&game='+(pairs?'memory':'faces')+'&seed='+seed+'&target='+score+(history?'&pool=history':'');
+    safe.search='cup=arcade&game='+(pairs?'memory':mode)+'&seed='+seed+'&target='+score+(history?'&pool=history':'');
     if(safe.href!==url)return null;
+    if(passes)return {mode,score,total,history,seed,heading:'传球接力',metric:score+' / '+total,
+      intro:'看一遍，按顺序点队友',ask:score===total?'你也能拿满分吗？':'换你来接力',
+      hint:'5 轮，从 3 次触球记到 7 次。'};
     return {mode,score,total,history,seed,heading:pairs?'阵容翻牌':'看脸猜队友',
       metric:pairs?score+' 步':score+' / '+total,
       intro:pairs?'红蓝两套球衣，找出同一个人的两张卡。':'这 8 张球员卡，你能认出几个？',
@@ -85,6 +95,7 @@
     const cover=details.history?alumni:players;
     const player=cover[details.seed%cover.length];
     if(details.mode==='pairs')return [face(player,true,'主场红卡'),face(player,false,'客场蓝卡')];
+    if(details.mode==='passes')return [face(player,false),face(cover[(details.seed+1)%cover.length],true)];
     return [face(cover[(details.seed+1)%cover.length],false),
       face(cover[(details.seed+3)%cover.length],false),face(player,true)];
   }
@@ -137,10 +148,10 @@
     text(d.heading,60,235,100,white,580);
     text(d.metric,1015,235,108,accent,350,'right',900);
     text(d.intro,66,345,43,muted,944,'left',600);
-    const three=cards.length===3;
+    const three=cards.length===3,passes=d.mode==='passes';
     cards.forEach((card,i)=>{
       const center=three && i===2;
-      const x=center?540:i===0?(three?252:334):(three?828:746);
+      const x=passes?(i?808:272):center?540:i===0?(three?252:334):(three?828:746);
       const y=center?675:three?695:662;
       const w=center?398:three?336:362,h=Math.round(w*4/3);
       g.save();g.translate(x,y);g.rotate(center?0:(i===0?-1:1)*(three ? .15 : .072));
@@ -158,6 +169,38 @@
       g.restore();
       if(card.caption)text(card.caption,x,967,37,white,390,'center');
     });
+    if(passes){
+      // A centre spot and an aggregate score strip, independent of every pass.
+      g.save();
+      g.translate(540,664);
+      g.strokeStyle='#ccff8888';g.lineWidth=4;
+      g.beginPath();g.arc(0,0,76,0,2*Math.PI);g.stroke();
+      for(const y of [-216,76])box(-2,y,4,140,'#ccff8888');
+      g.beginPath();g.arc(0,0,52,0,2*Math.PI);g.fillStyle=white;g.fill();
+      g.fillStyle=navy;g.strokeStyle=navy;
+      for(let i=0;i<5;i++){
+        g.rotate(2*Math.PI/5);
+        g.beginPath();g.moveTo(0,-16);g.lineTo(0,-40);g.stroke();
+        g.beginPath();g.moveTo(0,-32);g.lineTo(-14,-42);g.lineTo(0,-52);g.lineTo(14,-42);g.fill();
+      }
+      g.beginPath();
+      for(let i=0;i<5;i++){
+        const a=i*2*Math.PI/5;
+        g.lineTo(20*Math.sin(a),-20*Math.cos(a));
+      }
+      g.fill();g.restore();
+      if(d.daily){
+        text('五轮接力',64,960,34,white,144);
+        for(let i=0;i<5;i++){
+          const x=226+i*162;
+          box(x,929,144,64,i===4?green:'#225071',13);
+          text((3+i)+' 次触球',x+72,961,30,i===4?navy:white,124,'center');
+        }
+      }else{
+        text('触球得分',64,960,34,white,144);
+        for(let i=0;i<d.total;i++)box(224+32*i,948,24,24,i<d.score?green:'#35516d');
+      }
+    }
     box(0,1022,1080,418,'#eaf2fa');
     for(let x=0;x<1080;x+=24)box(x,1022,12,4,'#9ab3c8');
     text(d.ask,62,1110,52,navy,534);
@@ -193,11 +236,11 @@
       const png=render(d,cards,images,url);
       const panel=document.createElement('section');
       panel.className='challenge-print';
-      panel.innerHTML='<p>长按保存图片，朋友识别二维码就能玩同一局</p>'+
+      panel.innerHTML=(d.daily?'<p>每天换题，长按保存后发群，扫码就能玩当天的路线</p>':'<p>长按保存图片，朋友识别二维码就能玩同一局</p>')+
         '<img width="1080" height="1440"><div><a download>保存图片</a><button type="button">收起海报</button></div><p role="status"></p>';
       const img=panel.querySelector('img'),link=panel.querySelector('a'),close=panel.querySelector('button');
       const label=d.heading+' · '+d.metric;
-      img.src=png;img.alt=label+'，'+d.intro+' 扫码挑战同一局。';
+      img.src=png;img.alt=label+'，'+d.intro+(d.daily?' 扫码挑战今日路线。':' 扫码挑战同一局。');
       link.download='老和山足球-'+label.replace(/\s*\/\s*/,'-')+'.png';link.href=png;
       const trigger=document.activeElement;
       close.onclick=()=>{root.replaceChildren();if(trigger?.isConnected)trigger.focus();};

@@ -89,6 +89,24 @@
   }
   const playerKey = p => p.historyCode || String(p.num);
   const matchCode = (pair,mode) => [playerKey(pair[0]),playerKey(pair[1]),mode].join('-');
+  // A live card is eligible only if it still matches its own published squad.
+  // Staff use roles rather than shirt numbers. A second shirt can represent
+  // the same player only when both numbers are listed in that edition.
+  function cardMatch(players, published, card, staff=false) {
+    if (!card || !Array.isArray(published))return null;
+    const known=published.filter(p=>p && p.name===card.name);
+    if (!known.some(p=>staff ? p.role && p.role===card.role : String(p.num)===String(card.num)))return null;
+    const matches=players.filter(p=>p.name===card.name);
+    if (matches.length!==1)return null;
+    const first=matches[0];
+    if (!staff && !known.some(p=>String(p.num)===String(first.num)))return null;
+    const rival=players.find(p=>p.num===first.num && !!p.historyCode!==!!first.historyCode) ||
+      players.find(p=>playerKey(p)===(playerKey(first)==='77'?'18':'77'));
+    if (!rival || first===rival)return null;
+    const label=first.num!=='领' && (staff || String(first.num)!==String(card.num))
+      ? '用 '+first.num+' 号罚球' : '让他罚点球';
+    return {code:matchCode([first,rival],'solo'),label};
+  }
   function matchup(pair) {
     if(!pair.some(p=>p.historyCode))return '';
     const [a,b]=pair;
@@ -337,7 +355,7 @@
       result:q.goal?'进球':'被扑',details:'射'+directions[q.shot]+' / 扑'+directions[q.dive]}));
   }
   return {teams, modes, directions, titles, rounds, flashRounds, specials, roster, withHistory, allPlayers,
-    playerKey,matchCode,matchup,validMatchCode,shareLink,initial,
+    playerKey,matchCode,cardMatch,matchup,validMatchCode,shareLink,initial,
     challengeCode,parseChallenge,parseSharedSaves,invite,challengeText,drillStep,matches,award,reaction,progression,report,flashReport,recap,
     create, resolve, cpu, roundText, flashWindow, flashAttempt, flashGroup, profile, badge, rankAfterGoal, finish, change};
 });

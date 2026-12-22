@@ -6,7 +6,7 @@
   <view wx:if="{{card}}" class="hero stack">
     <view class="split">
       <view class="kicker">{{card.kind}}</view>
-      <text class="num">№ {{card.num}}</text>
+      <text class="num">{{card.num==='★' || card.num==='∞'?card.num:'№ '+card.num}}</text>
     </view>
     <view class="player-photo picture" bindtap="flip">
       <image wx:if="{{red?card.home:card.cover}}" webp src="{{red?card.home:card.cover}}" mode="aspectFit"></image>
@@ -15,6 +15,9 @@
     <view class="split"><view class="heading">{{card.name}}</view><text class="note">{{card.role || card.pos}}</text></view>
   </view>
   <view class="note center">{{card.home && card.cover?'点卡片切换红蓝球衣。':''}}本轮抽完会自动洗牌。</view>
-  <button class="primary" bindtap="drawCard" disabled="{{!card}}">{{size===draws?'重新洗牌':'再抽一张'}}</button>
+  <view class="row">
+    <button wx:if="{{match}}" class="grow primary" bindtap="toDuel">{{match.label}}</button>
+    <button class="grow {{match?'gold':'primary'}}" bindtap="drawCard" disabled="{{!card}}">{{size===draws?'重新洗牌':'再抽一张'}}</button>
+  </view>
   <button class="line" bindtap="next">翻翻球队记忆</button>
 </view>

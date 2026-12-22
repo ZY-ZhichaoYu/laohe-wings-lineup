@@ -65,14 +65,28 @@
     return `<div class="ac-team">${esc(teamName)}<span>${v.size} 人</span></div>` +
       (session.local ? '' : '<div class="ac-pool" role="group" aria-label="选择出题范围">'+
         control('cup','本届','',`aria-pressed="${!v.history}"`)+control('history','历届一起玩','',`aria-pressed="${v.history}"`)+'</div>') +
+      invite('passes',`<svg class="ac-playbook" viewBox="0 0 100 84" aria-hidden="true">
+        <rect x="2" y="2" width="96" height="80" rx="6" fill="#13684e" stroke="#c4e5d5" stroke-width="2"/>
+        <g fill="none" stroke="#9ad3b5"><path d="M2 42H98M31 2v12h38V2M31 82V70h38v12"/><circle cx="50" cy="42" r="12"/></g>
+        <path d="M16 61L49 29L83 55" fill="none" stroke="#ffda80" stroke-width="3" stroke-dasharray="5 4"/>
+        <g fill="white" stroke="#0c304b" stroke-width="3"><circle cx="16" cy="61" r="7"/><circle cx="49" cy="29" r="8"/>
+        <circle cx="83" cy="55" r="10" fill="#ffda80"/></g>
+        <path d="M83 50l5 4-2 6h-6l-2-6z" fill="#0c304b"/></svg>`,
+        '传球接力','每日新路线 · 5 轮冲 25 分',v.passesBest) +
       invite('memory',portrait(v.sample[0],'home') + portrait(v.sample[1],'away'),'阵容翻牌',
         `配齐 ${v.count.memory} 对，比谁步数少`,v.memoryBest) +
       invite('faces',portrait(v.sample[2],'ac-circle'),'看脸猜队友',
         `连猜 ${v.count.faces} 人，挑战全对`,v.facesBest) +
-      `<p class="ac-foot">${shareable() ? '玩完可以把同一局发给朋友，比比战绩。' : '玩完把手机交给朋友，接力挑战同一局。'}</p>`;
+      `<p class="ac-foot">${shareable() ? '玩完可以把同一局发给朋友，比比战绩。' : '玩完把手机交给朋友，接力挑战同一局。'}</p>` +
+      (shareable() && canPoster() ? control('daily','制作每日传球邀请图'+icon,'ac-daily')+
+        messageBox+'<div class="ac-poster-root"></div>' : '');
   }
   const metric = (label,value) => `<span>${label}<b>${value}</b></span>`;
   function stats(v) {
+    if (v.game === 'passes') return `<div class="ac-stats">
+      ${metric(v.daily ? '今日轮次' : '轮次',(v.turn+1)+'/'+v.roundCount)}
+      ${metric('得分',v.score+'/'+v.total)}
+      ${v.target ? metric('对手',v.target) : metric('连中',v.streak)}</div>`;
     const memory = v.game === 'memory';
     return `<div class="ac-stats">${memory ?
       metric('已配对',v.hits+'/'+v.total) + metric('步数',v.score) :
@@ -102,6 +116,32 @@
       <div class="ac-options">${options.join('')}</div>
       ${v.answered ? control('next',(v.turn + 1 === v.total ? '看成绩' : '下一题') + icon,'ac-primary',`data-turn="${v.turn}"`) : ''}`;
   }
+  function passes(v) {
+    const play = v.phase === 'play', review = v.phase === 'review', watch = v.phase === 'watch';
+    const turn = `data-turn="${v.turn}"`;
+    const players = v.field.map(p => {
+      const label = (p.num ? p.num+' 号 ' : p.role+' ') + p.name;
+      const face = p.src ? photo(p) : '<span class="ac-shirt" aria-hidden="true">'+esc(p.num || p.role)+'</span>';
+      const badge = p.src ? `<b>${esc(p.num || p.role)}</b>` : '';
+      return control('pass',`<span class="ac-player">${face}${badge}<i aria-hidden="true"></i></span>
+        <span class="ac-caption">${esc(p.name)}</span>`, 'ac-spot '+p.state,
+        `${turn} data-i="${p.index}" data-step="${v.step}" aria-label="${esc(label)}" ${play ? '' : 'disabled'}
+        style="left:${p.x}%;top:${p.y}%"`);
+    }).join('');
+    const tape = v.marks.map(m => `<b class="${m.state}">${esc(m.label)}</b>`).join('');
+    const action = review ? control('next',v.next+icon,'ac-primary',turn) :
+      watch ? control('pause','暂停演示','ac-outline',turn) :
+      play && v.step ? '<p class="ac-pass-tip">已接对 '+v.step+' 脚 · 按顺序继续</p>' :
+      play ? control('watch','再看一次','ac-outline',turn) :
+      control('watch','看路线 · '+v.length+' 次触球'+icon,'ac-primary',turn);
+    return stats(v) + `<div class="ac-pass-box" data-phase="${v.phase}">
+      <p class="ac-note ${review ? v.complete ? 'right' : 'wrong' : ''}" role="status" aria-atomic="true">${esc(v.prompt)}</p>
+      <div class="ac-field" role="group" aria-label="传球场">
+        ${v.trail ? '<span class="ac-trail" style="'+v.trail+'"></span>' : ''}${players}
+      </div>
+      <div class="ac-progress"><span>${review ? '正确路线' : '触球顺序'}</span>${tape}</div>
+      ${action}</div>`;
+  }
   function result(v) {
     const send = !v.practice && shareable();
     const poster = send && canPoster();
@@ -110,7 +150,7 @@
       <b>${p.num ? p.num+' 号' : esc(p.role)} ${esc(p.name)}</b><span>选了 ${esc(p.guess)}</span></li>`).join('');
     return `<div class="ac-result">
       <span>${v.verdict}</span><strong>${v.result}</strong>
-      <p>${v.game === 'memory' ? '配对率' : '正确率'} ${v.rate}% · 最长连中 ${v.longest} 次</p>
+      <p>${v.game === 'memory' ? '配对率' : v.game === 'passes' ? '传球成功率' : '正确率'} ${v.rate}% · 最长连中 ${v.longest} 次</p>
       <p>${v.target ? '对手 ' + v.target + ' · ' : ''}${v.best ? '本机最佳 ' + v.best : '错题重练不记入战绩'}</p>
     </div>${send ? `<div class="ac-send">${control('share',invite + icon,'ac-primary')}
       ${poster ? control('poster','生成海报','ac-retry') : ''}</div>${messageBox}` : ''}
@@ -131,16 +171,18 @@
     back.hidden = v.screen === 'hub';
     title.textContent = v.title;
     dialog.dataset.screen = v.screen;
-    body.innerHTML = {hub,memory,faces,result}[v.screen](v) +
-      (['memory','faces'].includes(v.screen) ? `<div class="ac-tools">
+    body.innerHTML = {hub,memory,faces,passes,result}[v.screen](v) +
+      (['memory','faces','passes'].includes(v.screen) ? `<div class="ac-tools">
         ${control('restart',v.practice ? '重做原题' : '本局重来')}
         ${control('new','换一局')}
         ${!v.practice && shareable() ? control('share',typeof navigator.share === 'function' ? '邀好友同题' : '复制挑战') : ''}
         </div>${messageBox}` : '');
     body.scrollTop = reset ? 0 : previous;
     if (keyboard) {
-      const selector = v.answered ? '[data-ac="next"]' : !reset && focus && focus.ac === 'pick' ?
-        `[data-ac="pick"][data-i="${Number(focus.i)}"]` : 'button';
+      const selector = v.screen === 'passes' && v.phase === 'play' ?
+        (focus && focus.ac === 'pass' ? `[data-ac="pass"][data-i="${Number(focus.i)}"]` : '[data-ac="pass"]') :
+        v.answered || v.phase === 'review' ? '[data-ac="next"]' : !reset && focus && focus.ac === 'pick' ?
+        `[data-ac="pick"][data-i="${Number(focus.i)}"]` : 'button:not(:disabled)';
       const target = body.querySelector(selector);
       if (target) target.focus({preventScroll:true});
     }
@@ -206,30 +248,56 @@
   async function poster(button) {
     const root = body.querySelector('.ac-poster-root');
     const packet = invitation();
-    if (!packet || !root || !canPoster() || session.screen !== 'result' || session.practice || button.disabled) return;
+    const daily = button.dataset.ac === 'daily';
+    if (!packet || !root || !canPoster() || button.disabled ||
+      (daily ? session.screen !== 'hub' : session.screen !== 'result' || session.practice)) return;
     const message = body.querySelector('.ac-message');
     message.textContent = '';
     button.disabled = true;
     try {
+      if (daily) {
+        const url=new URL(packet.url);
+        url.search='cup=arcade&game=passes'+(session.history?'&pool=history':'');
+        await window.LaoheChallengePoster.open({root,url:url.href,daily:true,
+          mode:'passes',score:null,total:session.count.passes,pool:session.history?'history':'current'});
+        return;
+      }
       await window.LaoheChallengePoster.open({...packet,root,
-        mode:session.game === 'memory' ? 'pairs' : 'faces',score:session.score,total:session.total,
+        mode:session.game === 'memory' ? 'pairs' : session.game,score:session.score,total:session.total,
         pool:session.history ? 'history' : 'current'});
     } catch (e) {
       if (body.contains(root)) message.textContent = '暂时无法生成海报，可以直接把挑战发给朋友';
     } finally { button.disabled = false; }
   }
 
+  function scheduleCue() {
+    if (!session || !session.watching) return;
+    const game = session, {turn,cue} = session;
+    const id = timer = setTimeout(() => {
+      if (timer !== id || session !== game || !dialog.open || !game.act('cue',cue,turn)) return;
+      render();
+      scheduleCue();
+    },game.cueDelay);
+  }
+  document.addEventListener('visibilitychange',() => {
+    if (document.hidden && session && session.watching) {
+      clearTimeout(timer);
+      session.act('pause',null,session.turn);
+      render();
+    }
+  });
   dialog.addEventListener('click',event => {
     const button = event.target.closest('[data-ac]');
     if (!button || !session) return;
-    const { ac,i,turn } = button.dataset;
+    const { ac,i,turn,step } = button.dataset;
     if (ac === 'close') { dialog.close(); return; }
     if (ac === 'share') { share(); return; }
-    if (ac === 'poster') { poster(button); return; }
+    if (ac === 'poster' || ac === 'daily') { poster(button); return; }
     if (!session.local && (ac==='history' || ac==='cup')) { open('hub',null,null,ac); return; }
-    if (!session.act(ac,Number(i),Number(turn))) return;
+    if (!session.act(ac,Number(i),Number(turn),Number(step))) return;
     clearTimeout(timer);
-    render(ac !== 'pick' && ac !== 'answer');
+    render(!['pick','answer','pass','watch','pause'].includes(ac));
+    scheduleCue();
     if (session.waiting) {
       timer = setTimeout(() => {
         if (session && session.act('settle')) render(session.screen === 'result');
@@ -261,7 +329,7 @@
   });
   document.addEventListener('click',event => {
     const trigger = event.target.closest('[data-arcade]');
-    if (trigger) { event.preventDefault(); open(trigger.dataset.arcade); }
+    if (trigger) { event.preventDefault(); open(trigger.dataset.arcade,null,null,trigger.dataset.pool); }
   });
   window.LaoheArcadeUI = {open};
   if (direct && !window.TeamStudio && !document.getElementById('studio-shell') && !privateEntry) {

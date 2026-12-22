@@ -44,12 +44,16 @@ body:has(#lh-arcade[open]) {overflow:hidden}
 #lh-arcade .ac-empty {display:grid;gap:12px;padding:8px 0}
 #lh-arcade .ac-empty p,#lh-arcade .ac-foot {font-size:13px;color:#c4d3e4}
 #lh-arcade .ac-foot {text-align:center;padding:4px 0}
+#lh-arcade .ac-daily {width:100%;font-size:14px;color:var(--ac-gold)}
+#lh-arcade[data-screen="hub"] :is(.challenge-print p,.ac-message,.ac-poster-root>p) {color:#f5faff}
 #lh-arcade .ac-ticket {
   position:relative;overflow:hidden;justify-content:flex-start;gap:5%;text-align:left;width:100%;
   padding:19px 4%;margin-bottom:12px;border:1px solid #ffffff38;border-radius:14px;
   background:linear-gradient(108deg,#21486e 36%,#17395b 36%);color:white
 }
 #lh-arcade .ac-ticket[data-ac="faces"] {background:linear-gradient(108deg,#157054 36%,#105443 36%)}
+#lh-arcade .ac-ticket[data-ac="passes"] {background:linear-gradient(108deg,#154b46 36%,#103b40 36%);border-color:#7ec8ac}
+#lh-arcade .ac-playbook {width:84%;max-width:108px;transform:rotate(-6deg)}
 #lh-arcade .ac-intro {display:grid;gap:5px;flex:1;min-width:0;font-size:13px;font-weight:500;color:#edf5fa}
 #lh-arcade .ac-intro b {font-size:clamp(19px,5.3vw,24px);color:white}
 #lh-arcade .ac-intro em {display:flex;align-items:center;gap:6px;color:var(--ac-gold);font-weight:700;margin-top:7px}
@@ -150,8 +154,60 @@ body:has(#lh-arcade[open]) {overflow:hidden}
   white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;user-select:text;
   -webkit-user-select:text;-webkit-touch-callout:default
 }
+#lh-arcade .ac-pass-box .ac-note {min-height:44px}
+#lh-arcade .ac-field {
+  position:relative;aspect-ratio:3/2;margin:auto;width:100%;border-radius:13px;isolation:isolate;
+  color:#f5faff;background:linear-gradient(transparent calc(50% - 1px),#ffffff4a 0 calc(50% + 1px),transparent 0),
+    repeating-linear-gradient(90deg,#ffffff08 0 12.5%,transparent 0 25%),#13684e
+}
+#lh-arcade .ac-field::before,#lh-arcade .ac-field::after {content:"";position:absolute;inset:6px;border:1px solid #bde5c578;border-radius:8px}
+#lh-arcade .ac-field::after {inset:50% auto auto 50%;transform:translate(-50%,-50%);width:20%;aspect-ratio:1;border-radius:50%}
+#lh-arcade .ac-trail {position:absolute;transform-origin:left center;border-top:3px dashed #ffda80;z-index:1}
+#lh-arcade .ac-spot {
+  position:absolute;z-index:2;transform:translate(-50%,-50%);height:46%;width:32%;
+  padding:0;color:white;display:flex;flex-direction:column;gap:0;cursor:pointer
+}
+#lh-arcade .ac-spot:disabled {cursor:default;opacity:1}
+#lh-arcade .ac-spot:active:not(:disabled) {transform:translate(-50%,-50%) scale(.96)}
+#lh-arcade .ac-player {
+  position:relative;display:grid;place-items:center;height:69%;max-height:92px;aspect-ratio:1;
+  border:2px solid #f5faff;border-radius:50%;background:#102d4c;box-shadow:0 2px 4px #052c2580
+}
+#lh-arcade .ac-player img {position:absolute;width:100%;height:100%;inset:0;border-radius:50%;object-fit:cover;object-position:50% 31%;user-select:none}
+#lh-arcade .ac-player b {position:absolute;left:-10%;bottom:3%;background:#081c33;border-radius:5px;padding:2px 5px;font:800 clamp(12px,3.4vw,15px)/1.2 var(--ac-num)}
+#lh-arcade .ac-caption {
+  position:relative;background:#062d26;border-radius:5px;padding:2px 7px;max-width:100%;font-size:clamp(12px,3.4vw,15px);
+  text-overflow:ellipsis;overflow:hidden;white-space:nowrap
+}
+#lh-arcade .ac-spot.lit .ac-player,#lh-arcade .ac-spot.hit .ac-player {box-shadow:0 0 0 4px #ffda80,0 0 0 8px #ffda8036}
+#lh-arcade .ac-spot.hit .ac-player {box-shadow:0 0 0 4px #ccff88}
+#lh-arcade .ac-spot.miss .ac-player {box-shadow:0 0 0 4px #ff928c}
+#lh-arcade .ac-spot.lit .ac-caption {background:#ffda80;color:#081c33}
+#lh-arcade .ac-spot.hit .ac-caption {background:#ccff88;color:#081c33}
+#lh-arcade .ac-spot.miss .ac-caption {background:#9d2730}
+#lh-arcade .ac-spot:is(.lit,.hit,.miss) i {
+  position:absolute;top:-7%;right:-18%;width:41%;aspect-ratio:1;
+  background:#ffda80;border:2px solid #081c33;border-radius:50%;display:grid;place-items:center
+}
+#lh-arcade .ac-spot.lit i::before {content:"";background:#081c33;width:55%;height:55%;clip-path:polygon(50% 0,100% 36%,81% 96%,19% 96%,0 36%)}
+#lh-arcade .ac-spot.hit i,#lh-arcade .ac-spot.miss i {color:#081c33;background:#ccff88;font:800 16px/1 system-ui}
+#lh-arcade .ac-spot.hit i::before {content:"✓"}
+#lh-arcade .ac-spot.miss i {background:#ff928c}
+#lh-arcade .ac-spot.miss i::before {content:"×"}
+#lh-arcade .ac-progress {display:flex;align-items:center;justify-content:center;gap:4px;min-height:48px;font-size:12px}
+#lh-arcade .ac-progress span {margin-right:4px;font-weight:600}
+#lh-arcade .ac-progress b {display:grid;place-items:center;width:clamp(24px,7vw,32px);height:28px;border-radius:7px;background:#dfe6e9;color:#102d4c}
+#lh-arcade .ac-progress .lit {background:#ffda80}
+#lh-arcade .ac-progress .miss {background:var(--ac-red);color:#fff}
+#lh-arcade .ac-progress .hit {background:#13684e;color:#fff}
+#lh-arcade .ac-progress .past {background:#c6d9d0}
+#lh-arcade .ac-pass-box :is(.ac-primary,.ac-outline),#lh-arcade .ac-pass-tip {
+  width:100%;margin:0;display:flex;align-items:center;justify-content:center;min-height:46px;font-weight:700
+}
+#lh-arcade .ac-pass-tip {font-size:14px;color:#13684e}
 @media (hover:hover) {
-  #lh-arcade button:hover:not([aria-disabled=true]) {box-shadow:inset 0 0 0 2px #d5a654}
+  #lh-arcade .ac-spot:not(:disabled):hover .ac-player {outline:3px solid #ffda80}
+  #lh-arcade button:hover:not([aria-disabled=true],:disabled) {box-shadow:inset 0 0 0 2px #d5a654}
 }
 @media (max-width:355px),(max-height:625px) {
   #lh-arcade .ac-bar {height:46px}
@@ -165,8 +221,31 @@ body:has(#lh-arcade[open]) {overflow:hidden}
   #lh-arcade .ac-answer,#lh-arcade .ac-primary {min-height:45px}
   #lh-arcade .ac-tools {margin-top:3px}
 }
+/* Keep both rows in view while a phone is turned sideways. */
+@media (min-width:526px) and (max-height:540px) and (orientation:landscape) {
+  #lh-arcade[data-screen="passes"] {width:min(98vw,760px)}
+  #lh-arcade[data-screen="passes"] .ac-body {
+    display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto auto auto auto auto;
+    grid-auto-flow:row;align-items:center;column-gap:12px;padding:8px 10px
+  }
+  #lh-arcade .ac-pass-box {display:contents}
+  #lh-arcade .ac-field {grid-column:1;grid-row:1/6;width:min(100%,calc(142dvh - 106px))}
+  #lh-arcade[data-screen="passes"] .ac-body>:not(.ac-pass-box),
+  #lh-arcade .ac-pass-box>:not(.ac-field) {grid-column:2}
+  #lh-arcade .ac-pass-box .ac-note {min-height:36px;padding:6px 0}
+  #lh-arcade .ac-progress {min-height:36px;gap:3px}
+  #lh-arcade .ac-progress b {width:min(12%,30px);font-size:12px}
+  #lh-arcade .ac-progress span {position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  #lh-arcade[data-screen="passes"] .ac-stats {padding-block:4px}
+  #lh-arcade[data-screen="passes"] .ac-stats b {font-size:16px}
+  #lh-arcade[data-screen="passes"] .ac-tools {gap:2px;margin-top:0}
+  #lh-arcade[data-screen="passes"] .ac-tools button {font-size:12px}
+  #lh-arcade .ac-spot .ac-caption {font-size:12px}
+}
 @keyframes ac-turn {from {transform:perspective(360px) rotateY(77deg)} to {transform:perspective(360px) rotateY(0)}}
 @media (prefers-reduced-motion:no-preference) {
+  #lh-arcade .ac-spot.lit .ac-player {animation:ac-receive .25s ease-out}
+  @keyframes ac-receive {from {transform:scale(.88)} to {transform:scale(1)}}
   #lh-arcade .ac-turning {animation:ac-turn .18s ease-out}
 }
 @media (prefers-reduced-motion:reduce) {
