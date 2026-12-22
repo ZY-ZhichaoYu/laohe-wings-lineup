@@ -88,7 +88,11 @@ Page({
     }catch(e){
       if(!this.current(id))return
       if(restricted(e.code))this.locked(e)
-      else this.setData({loading:false,error:'读取失败。请检查连接后再试，未保存的调整仍留在本页。'})
+      else {
+        const reason=e.code==='INVALID_LINEUP'?'阵容请求未通过校验。请重新打开小程序。'
+          :e.code==='LINEUP_UNAVAILABLE'?club.explain(e):'读取失败。请检查连接后再试。'
+        this.setData({loading:false,error:reason+(this.data.dirty?'未保存的调整仍留在本页。':'')})
+      }
     }
   },
   async reload(){
