@@ -1,4 +1,4 @@
-const { ENV, restoreTeam, setTeam, valid } = require('./utils/cloud')
+const { ENV, restoreTeam, setTeam } = require('./utils/cloud')
 const channel = require('./generated/channel')
 const { validMatchCode } = require('./generated/penalty')
 
@@ -24,8 +24,9 @@ App({
     const data = options && options.query
     if (data && data.team) setTeam(data.team,this)
     // A forwarded card can reopen an existing tab that was showing private posts.
-    this.globalData.publicBoard = data && valid(data.team) &&
-      /^\/?pages\/board\/board$/.test(options.path || '') ? data.team : ''
+    const opensBoard=options && /^\/?pages\/board\/board$/.test(options.path || '')
+    this.globalData.publicBoard = opensBoard ? this.globalData.team : ''
+    if(opensBoard)this.globalData.teamBoard=''
     if (data && typeof data.duel === 'string') {
       const duel=validMatchCode(data.duel)
       if (!duel && !/^\/?pages\/penalty\/penalty$/.test(options.path || '')) return

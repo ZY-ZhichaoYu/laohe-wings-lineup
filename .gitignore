@@ -5,6 +5,7 @@ assets/cup26/*.webp
 *.log
 wx-dist/
 wx-trial/
+wx-candidate/
 miniprogram/generated/
 miniprogram/project.private.config.json
 cloudfunctions/clubWeChat/shared/

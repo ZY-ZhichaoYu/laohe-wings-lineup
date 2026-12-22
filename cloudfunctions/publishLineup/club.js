@@ -4,6 +4,7 @@ const { seasons } = require('./club-roster');
 const { clubStore, accountUid } = require('./club-store');
 const { identityKey, avatarData } = require('./club-identity');
 const { isOwnCloudFileId } = require('./security');
+const { editLineup } = require('./club-lineup');
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern = /^LH-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
@@ -88,10 +89,15 @@ async function actor(store, key) {
   return profile;
 }
 function privileges(config, team, me) {
-  if (me?.source === 'guest') return { captain:false, teamReader:false };
+  const signed = !!me && me.source !== 'guest';
   const captains = config?.captains?.[team];
-  const captain = !!me && Array.isArray(captains) && captains.includes(me.code);
-  return { captain, teamReader:captain || me?.badge?.team === team };
+  const captain = signed && Array.isArray(captains) && captains.includes(me.code);
+  const systemAdmin = me?.source === 'wechat' && Array.isArray(config?.systemAdmins) &&
+    config.systemAdmins.includes(me.code);
+  const member = signed && me.badge?.team === team;
+  // Managing the service does not confer access to another team's discussion.
+  return { captain, systemAdmin, teamReader:captain || member,
+    canReviewMembers:captain || systemAdmin, canEditLineup:systemAdmin || member };
 }
 function authorize(scope, rights) {
   check(scope === 'public' || scope === 'team');
@@ -131,7 +137,23 @@ async function saveProfile(tx, key, source, me, input, now) {
   return { me:byline(me) };
 }
 
-async function membership(tx, me, input, team, rights, now) {
+// The first administrator has no second approver. A cloud operator can
+// pre-verify a single exact roster entry for that WeChat profile. The user
+// still initiates a claim. No client operation can create these approvals.
+async function useOperatorApproval(tx, config, me, team, player, now) {
+  const matches = row => row?.code === me.code && row.team === team && row.person === player.person;
+  const allowed = config.operatorApprovals.some(row => matches(row) && row.name === player.name &&
+    row.num === player.num && typeof row.expires === 'string' && Date.parse(row.expires) > Date.parse(now));
+  if (!allowed) return false;
+  await tx.set('settings',{ ...config, operatorApprovals:config.operatorApprovals.filter(row=>!matches(row)) });
+  await tx.set('player_'+player.person,{ code:me.code });
+  me.badge = player;
+  me.claim = null;
+  await audit(tx,me,'operatorVerified',{ code:me.code, person:player.person },team,now);
+  return true;
+}
+
+async function membership(tx, me, input, team, rights, now, config) {
   const { op } = input;
   if (op === 'claim' || op === 'cancelClaim') {
     const requests = await queue(tx, 'claims',team);
@@ -140,8 +162,10 @@ async function membership(tx, me, input, team, rights, now) {
       check(!me.badge && !me.claim, 'ALREADY_CLAIMED');
       const player = participant(team,input.person);
       check(!(await tx.get('player_'+player.person))?.code, 'OCCUPIED');
-      me.claim = { player, id:randomId(), created:now };
-      rest.push({ ...me.claim, code:me.code, nickname:me.nickname });
+      if (!rights.systemAdmin || !Array.isArray(config.operatorApprovals) || !await useOperatorApproval(tx,config,me,team,player,now)) {
+        me.claim = { player, id:randomId(), created:now };
+        rest.push({ ...me.claim, code:me.code, nickname:me.nickname });
+      }
     } else {
       check(me.claim?.player.team === team, 'NO_CLAIM');
       me.claim = null;
@@ -150,7 +174,7 @@ async function membership(tx, me, input, team, rights, now) {
     await tx.set(publicKey(me.code),me);
     return { pending:me.claim?.player || null };
   }
-  check(rights.captain, 'FORBIDDEN');
+  check(rights.canReviewMembers, 'FORBIDDEN');
   check(validCode(input.code) && input.code !== me.code, 'FORBIDDEN');
   const owner = await tx.get(publicKey(input.code));
   check(owner && owner.code === input.code, 'MISSING');
@@ -265,7 +289,8 @@ async function runClub(store, uid, input, source = 'account') {
   const key = uid ? identityKey(uid,source) : '';
   check(typeof team === 'string' && Object.hasOwn(seasons,team));
   check(!['author','nicknameAtPost','userId','uid','role','badge','reviewerNum','editToken','shortId','isAdmin','created',
-    'source','openid','openId','unionid','appid','provider','isMember','isCaptain'].some(k => Object.hasOwn(input,k)));
+    'source','openid','openId','unionid','appid','provider','isMember','isCaptain','captain','systemAdmin','systemAdmins',
+    'operatorApprovals','canManage','canReviewMembers','canEditLineup','teamReader'].some(k => Object.hasOwn(input,k)));
   if (!uid) check(['hello','profile','feed'].includes(op), 'LOGIN_REQUIRED');
   if (source === 'guest') {
     check(['hello','profile','feed','saveProfile','post','reply','edit','remove','report'].includes(op),'ACCOUNT_REQUIRED');
@@ -290,8 +315,11 @@ async function runClub(store, uid, input, source = 'account') {
       return { profile:await withAvatar(store,person) };
     }
     if (op === 'pending') {
-      check(rights.captain,'FORBIDDEN');
-      return { claims:await queue(store,'claims',team), reports:await queue(store,'reports',team) };
+      check(rights.canReviewMembers,'FORBIDDEN');
+      // Report handling is a separate captain responsibility. Membership
+      // reviewers never receive a copy, even for an otherwise public post.
+      const reports = rights.captain ? await queue(store,'reports',team) : [];
+      return { claims:await queue(store,'claims',team), reports };
     }
     authorize(input.scope,rights);
     const before = input.before || '';
@@ -302,7 +330,8 @@ async function runClub(store, uid, input, source = 'account') {
     const items = rows.slice(0,10).map(row => topic(row,me));
     return { items, avatars:await portraits(store,items), before:rows.length>10 ? rows[9].sort : '' };
   }
-  check(['saveProfile','claim','cancelClaim','approve','reject','revoke','post','reply','edit','remove','report','dismiss'].includes(op));
+  check(['saveProfile','claim','cancelClaim','approve','reject','revoke','post','reply','edit','remove','report','dismiss',
+    'lineupForEdit','saveLineup'].includes(op));
   return store.atomic(async tx => {
     const config = await tx.get('settings');
     check(config?.paused !== true,'PAUSED');
@@ -319,7 +348,13 @@ async function runClub(store, uid, input, source = 'account') {
     if (op === 'saveProfile') return saveProfile(tx,key,source,me,input,now);
     check(me,'NEED_NICKNAME');
     const rights = privileges(config,team,me);
-    if (['claim','cancelClaim','approve','reject','revoke'].includes(op)) return membership(tx,me,input,team,rights,now);
+    if (['claim','cancelClaim','approve','reject','revoke'].includes(op)) return membership(tx,me,input,team,rights,now,config);
+    if (op === 'lineupForEdit' || op === 'saveLineup') {
+      check(rights.canEditLineup,'FORBIDDEN');
+      const { lineup, changes } = await editLineup(tx,team,input,now);
+      if (changes) await audit(tx,me,op,changes,team,now);
+      return { lineup, editor:me.code };
+    }
     return discussion(tx,me,input,team,rights,now);
   });
 }

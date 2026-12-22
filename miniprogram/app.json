@@ -8,7 +8,8 @@
     "pages/arcade/arcade",
     "pages/cards/cards",
     "pages/memory/memory",
-    "pages/about/about"
+    "pages/about/about",
+    "pages/lineup/lineup"
   ],
   "window": {
     "navigationBarTitleText": "老和山足球",

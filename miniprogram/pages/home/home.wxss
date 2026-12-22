@@ -1,3 +1,7 @@
+.adjust{padding:12rpx 22rpx;background:#e6edf4}
+.pitch-row.wide-row .slot{width:20%;min-width:0;font-size:24rpx}
+.pitch-row .slot>text{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitch-row .slot .state-label,.state-label{background:#ffe1aa;color:#693213;padding:2rpx 10rpx;border-radius:8rpx;font-size:22rpx;text-shadow:none}
 .formation{color:#ffdc91;font-size:52rpx}
 .hero-sub{margin-top:10rpx;border-top:1rpx solid rgba(255,255,255,.18)}
 .hero{padding-bottom:10rpx}

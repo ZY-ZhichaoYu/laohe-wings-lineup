@@ -78,7 +78,8 @@ const legends = master.legends.map(p=>({name:p.name,num:Number(p.num),role:'ç»ç
 write('miniprogram/generated/roster.js',"'use strict';\nmodule.exports = "+JSON.stringify({teams,archive,legends})+';\n');
 const games=['penalty.js','penalty-pitch.js','arcade.js'];
 for (const file of games) write('miniprogram/generated/'+file,read('assets/'+file));
-const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js'];
+const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js','club-lineup.js','club-formations.js'];
+write('miniprogram/generated/formations.js',read('cloudfunctions/publishLineup/club-formations.js'));
 for (const name of serverFiles) write('cloudfunctions/clubWeChat/shared/'+name,read('cloudfunctions/publishLineup/'+name));
 const project = JSON.parse(read('miniprogram/project.config.json'));
 const config = JSON.parse(read('miniprogram/app.json'));
@@ -86,7 +87,7 @@ const pages = config.pages;
 // A bundled public logo replaces the default screenshot on discussion shares.
 const boardCover = 'generated/board-cover.jpg';
 write('miniprogram/'+boardCover,fs.readFileSync(path.join(root,'assets/team/logo-home.jpg')));
-const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js',...games.map(f=>'generated/'+f),boardCover,...cards]);
+const sources = new Set(['app.js','app.json','app.wxss','sitemap.json','generated/roster.js','generated/formations.js',...games.map(f=>'generated/'+f),boardCover,...cards]);
 for (const dir of ['utils']) {
   for (const filename of fs.readdirSync(path.join(root,'miniprogram',dir))) {
     if (/^[a-z-]+\.js$/.test(filename)) sources.add(dir+'/'+filename);
@@ -98,7 +99,9 @@ for (const page of [...pages,...(config.tabBar.custom ? ['custom-tab-bar/index']
 let total = 0;
 const pack = process.argv.includes('--package');
 const trial = process.argv.includes('--sandbox');
-const output = trial ? 'wx-trial/' : 'wx-dist/';
+const candidate = process.argv.includes('--candidate');
+if (candidate && (!pack || trial)) throw Error('Use --candidate only with --package, without --sandbox');
+const output = trial ? 'wx-trial/' : candidate ? 'wx-candidate/' : 'wx-dist/';
 write('miniprogram/generated/channel.js', "module.exports = {sandbox:false};\n");
 sources.add('generated/channel.js');
 for (const file of sources) {
@@ -119,6 +122,7 @@ if (pack) {
   if (!trial && appid===process.env.LAOHE_TEST_APPID) throw Error('Refusing test AppID for a live target');
   if (appid!=='touristappid' && !/^wx[a-f0-9]{16}$/.test(appid)) throw Error('Use the registered WeChat Mini Program AppID');
   const target = {...project,appid,miniprogramRoot:'miniprogram/',cloudfunctionRoot:'cloudfunctions/',cloudbaseRoot:'cloudfunctions/'};
+  if (candidate) target.projectname += '-candidate';
   if (trial) {
     delete target.cloudfunctionRoot;
     delete target.cloudbaseRoot;
@@ -146,7 +150,7 @@ if (pack) {
   }
   const base = 'cloudfunctions/clubWeChat/';
   for (const file of ['index.js','config.json','package.json','identity.js',...serverFiles.map(file=>'shared/'+file)]) {
-    write('wx-dist/'+base+file,read(base+file));
+    write(output+base+file,read(base+file));
   }
-  console.log('wx-dist is ready. '+(appid==='touristappid'?'Registration pending. No live login, preview or upload.':'Registered AppID included. Verify the environment association before upload.'));
+  console.log(output+' is ready. '+(appid==='touristappid'?'Registration pending. No live login, preview or upload.':'Registered AppID included. Verify the environment association before upload.'));
 }
