@@ -1,5 +1,6 @@
 {
   "miniprogramRoot": "./",
+  "compileType": "miniprogram",
   "cloudfunctionRoot": "../cloudfunctions/",
   "setting": {
     "urlCheck": true,
