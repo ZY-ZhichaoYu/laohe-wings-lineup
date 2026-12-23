@@ -55,11 +55,13 @@
       <view class="split"><text class="strong">{{picked.staff?picked.role:picked.num+' 号'}}　{{picked.name}}</text><button class="minor" bindtap="dismiss">关闭</button></view>
       <view class="player-photo card" bindtap="preview">
         <image wx:if="{{red?picked.home:picked.cover}}" webp mode="aspectFit" src="{{red?picked.home:picked.cover}}" data-src="{{red?picked.home:picked.cover}}" data-side="{{red?'home':'cover'}}" binderror="imageError"></image>
+        <text wx:elif="{{picked.failed}}" class="retry">图片未载入，点此重试</text>
         <text wx:else>{{picked.staff?picked.name:picked.num}}</text>
       </view>
       <view class="split">
         <text class="note">{{(red?picked.homeOriginal:picked.coverOriginal)?'上传图暂不可用，显示原卡':(picked.jersey?'背号纪念卡':squad.title)}}　{{picked.role || picked.pos}} {{picked.stateLabel || ''}}</text>
         <button class="minor" wx:if="{{picked.home && picked.cover}}" bindtap="flip">{{red?'看蓝卡':'看红卡'}} ⇄</button>
+        <button wx:elif="{{picked.failed && (picked.home || picked.cover)}}" class="minor" bindtap="retryPhoto">{{picked.failed==='home'?'重试红卡':'重试蓝卡'}}</button>
       </view>
       <view class="row">
         <button class="line grow" bindtap="board">去看台</button>

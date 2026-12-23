@@ -4,7 +4,7 @@ const ink='#071b33', gold='#f6cf82', paper='#f7fbff', muted='#c2d7e9'
 const modes={solo:'人机对战',duo:'双人同屏',flash:'闪电扑救',drill:'同题挑战'}
 const accents=['#89dcf4','#ffaf94']
 const failed=()=>new Error('无法生成战报')
-const cardPath=src=>typeof src==='string' && /^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(src)
+const cardPath=src=>typeof src==='string' && /^\/generated\/cards\/[0-9a-f]{16}\.jpg$/.test(src)
 function clean(text,limit) {
   if(typeof text!=='string' || /(?:\w+:\/\/|data:|#photo-invite=)/i.test(text)) return ''
   const line=Array.from(text.trim().replace(/\s+/g,' '))

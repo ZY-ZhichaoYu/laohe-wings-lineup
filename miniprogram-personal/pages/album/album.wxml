@@ -18,7 +18,7 @@
   </view>
   <view class="tiles" wx:if="{{cards.length}}">
     <button wx:for="{{cards}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="tile">
-      <view class="photo {{item.side}}"><image src="{{item.src}}" mode="aspectFit" webp lazy-load/></view>
+      <view class="photo {{item.side}}"><image src="{{item.src}}" mode="aspectFit" lazy-load/></view>
       <view class="who"><text class="no" wx:if="{{item.num!==''}}">{{item.num}}</text>{{item.name}}</view>
       <text class="small">{{item.caption}}<text wx:if="{{item.num===''}}"> · {{item.role}}</text></text>
     </button>

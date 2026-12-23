@@ -2,6 +2,9 @@
   "miniprogramRoot": "./",
   "compileType": "miniprogram",
   "cloudfunctionRoot": "../cloudfunctions/",
+  "packOptions": {
+    "include": [{ "type": "folder", "value": "generated/cards" }]
+  },
   "setting": {
     "urlCheck": true,
     "es6": true,

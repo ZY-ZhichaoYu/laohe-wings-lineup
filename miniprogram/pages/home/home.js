@@ -48,10 +48,20 @@ Page({
     this.setData({picked:{...selected,staff,canDuel:!!match,match},red:!!selected.home && !selected.cover})
   },
   flip(){this.setData({red:!this.data.red})},
+  retryPhoto(){
+    const {picked,squad}=this.data
+    if(!picked || !picked.failed || !inSquad(squad,picked))return
+    // Retry only from the current roster. A removed or replaced photo stays removed.
+    const latest=picked.staff ? squad.staff.find(p=>p.name===picked.name && p.role===picked.role) :
+      squad.starters.concat(squad.bench).find(p=>p.num===picked.num && p.name===picked.name)
+    const red=picked.failed==='home' ? !!latest.home : !latest.cover && !!latest.home
+    this.setData({picked:{...latest,staff:picked.staff,canDuel:picked.canDuel,match:picked.match},red})
+  },
   preview(){
     const {picked,red}=this.data
     if(!picked)return
     const current=red?picked.home:picked.cover
+    if (!current && picked.failed) return this.retryPhoto()
     if(current)wx.previewImage({current,urls:[picked.home,picked.cover].filter(Boolean)})
   },
   dismiss(){ this.setData({picked:null}) },
@@ -92,6 +102,7 @@ Page({
     const replacement=original && original[side] || ''
     const other=picked[red?'cover':'home']
     this.setData({['picked.'+side]:replacement,['picked.'+side+'Original']:!!replacement,
+      'picked.failed':replacement ? picked.failed || '' : side,
       red:(!replacement && other)?!red:red})
   }
 })

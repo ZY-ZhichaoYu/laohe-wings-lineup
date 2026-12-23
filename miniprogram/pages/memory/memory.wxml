@@ -6,7 +6,7 @@
   </view>
   <swiper class="album" indicator-dots="{{person.pictures.length>1}}" indicator-active-color="#ffcf77" current="{{photo}}" bindchange="flip">
     <swiper-item wx:for="{{person.pictures}}" wx:key="*this">
-      <image webp mode="aspectFit" src="{{item}}" class="capture" bindtap="tapPhoto"></image>
+      <image mode="aspectFit" src="{{item}}" class="capture" bindtap="tapPhoto"></image>
     </swiper-item>
   </swiper>
   <view class="split"><text class="note">{{person.labels[photo]}}</text><button class="minor" bindtap="tapPhoto">{{photo+1}} / {{person.pictures.length}}　下一张 →</button></view>

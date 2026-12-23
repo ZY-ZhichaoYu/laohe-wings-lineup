@@ -17,37 +17,32 @@ const write = (rel,content) => {
   if (!fs.existsSync(file) || !fs.readFileSync(file).equals(Buffer.from(content))) fs.writeFileSync(file,content);
 };
 const source = JSON.parse(read('media/pages/portraits.js').match(/LAOHE_PORTRAIT_PREVIEWS = ([^;]+);/)[1]);
-const cards = new Set();
+const {encodeCards,checkPortrait,staleCards} = require('./mini-photos.cjs');
+const previews = new Map();
 const compact = JSON.parse(read('media/mini-kits.json'));
 const sha = bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function picture(url) {
+  if (!url) return '';
+  if (previews.has(url)) return url;
   if (compact[url]) {
     const item = compact[url];
     if (!/^assets\/(players|legends|cup26|staff)\/[^/\\]+\.(png|webp|jpg)$/i.test(url) ||
         item.source!==sha(fs.readFileSync(path.join(root,url)))) throw Error('Refresh the card using npm run build:mini-cards · '+url);
     const data = Buffer.from(item.image,'base64');
     if (data.toString('ascii',0,4)!=='RIFF' || data.toString('ascii',8,12)!=='WEBP' || data.readUInt32LE(4)+8!==data.length) throw Error('Invalid compact card');
-    const file = 'generated/cards/'+sha(data).slice(0,16)+'.webp';
-    if (!cards.has(file)) write('miniprogram/'+file,data);
-    cards.add(file);
-    return '/'+file;
-  }
-  const svg = source[url];
-  if (!svg) return '';
-  if (!/^media\/pages\/[0-9a-f]{16}\.svg$/.test(svg)) throw Error('Unknown preview path');
-  const hash = path.basename(svg,'.svg');
-  const file = 'generated/cards/'+hash+'.webp';
-  if (!cards.has(file)) {
+    previews.set(url,data);
+  } else {
+    const svg = source[url];
+    if (!svg || !/^media\/pages\/[0-9a-f]{16}\.svg$/.test(svg)) throw Error('Missing public preview: '+url);
     const cleaned = read(svg).match(/data:image\/webp;base64,([a-zA-Z0-9+/=]+)"/);
     if (!cleaned) throw Error('Missing thumbnail');
     const data = Buffer.from(cleaned[1],'base64');
-    if (data.toString('ascii',8,12)!=='WEBP' || !crypto.createHash('sha256').update(data).digest('hex').startsWith(hash)) {
+    if (data.toString('ascii',8,12)!=='WEBP' || !sha(data).startsWith(path.basename(svg,'.svg'))) {
       throw Error('Unexpected thumbnail contents');
     }
-    cards.add(file);
-    write('miniprogram/'+file,data);
+    previews.set(url,data);
   }
-  return '/'+file;
+  return url;
 }
 const kits = p=>({home:picture(p.avatarHome),cover:picture(p.avatarAway),jersey:!!p.jerseyCard});
 const archive = master.alumni.map(person=>{
@@ -75,7 +70,19 @@ for (const [team,profile] of Object.entries(profiles)) {
   };
 }
 const legends = master.legends.map(p=>({name:p.name,num:Number(p.num),role:'绝版人物',...kits(p)}));
+// Encode once per distinct public source. Only JPEG paths go into the client.
+const urls = [...previews.keys()];
+const encoded = encodeCards([...previews.values()]);
+const paths = new Map(urls.map((url,i)=>[url,'/'+encoded[i].file]));
+const cards = new Set(encoded.map(record=>record.file));
+const stale = staleCards(path.join(root,'miniprogram'),cards);
+for (const {file,bytes} of encoded) write('miniprogram/'+file,bytes);
+for (const person of [...archive,...legends,...Object.values(teams).flatMap(t=>[...t.starters,...t.bench,...t.staff])]) {
+  for (const side of ['cover','home']) if (person[side]) person[side] = paths.get(person[side]);
+  if (person.pictures) person.pictures = person.pictures.map(src=>paths.get(src));
+}
 write('miniprogram/generated/roster.js',"'use strict';\nmodule.exports = "+JSON.stringify({teams,archive,legends})+';\n');
+for (const old of stale) fs.unlinkSync(old);
 const games=['penalty.js','penalty-pitch.js','arcade.js'];
 for (const file of games) write('miniprogram/generated/'+file,read('assets/'+file));
 const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js','club-lineup.js','club-trial.js','club-formations.js'];
@@ -106,6 +113,7 @@ write('miniprogram/generated/channel.js', "module.exports = {sandbox:false};\n")
 sources.add('generated/channel.js');
 for (const file of sources) {
   const data = fs.readFileSync(path.join(root,'miniprogram',file));
+  if (file.startsWith('generated/cards/')) checkPortrait(file,data);
   if (file.endsWith('.json')) JSON.parse(data.toString());
   if (file.endsWith('.js')) {
     const src = data.toString();
@@ -115,7 +123,7 @@ for (const file of sources) {
   total += data.length;
 }
 if (total > 2*1024*1024) throw Error('Main package exceeds 2 MiB');
-console.log('Mini Program · '+cards.size+' portraits, '+pages.length+' pages, '+(total/1024).toFixed(0)+' KiB');
+console.log('Mini Program · '+cards.size+' JPEG portraits, '+pages.length+' pages, '+sources.size+' files, '+(total/1024).toFixed(0)+' KiB');
 if (pack) {
   const appid = (trial ? process.env.LAOHE_TEST_APPID : process.env.LAOHE_MINI_APPID) || project.appid;
   if (trial && appid==='touristappid') throw Error('A sandbox AppID is required for this target');
@@ -135,14 +143,10 @@ if (pack) {
     if (old.appid !== 'touristappid' && old.appid !== appid) throw Error('Refusing to switch an existing Mini Program AppID');
   }
   // Check the destination and limit before changing an existing IDE project.
+  const outdated = staleCards(path.join(root,output,'miniprogram'),cards);
   for (const file of sources) write(output+'miniprogram/'+file,trial && file==='generated/channel.js'
     ? read('scripts/mini-sandbox.cjs') : fs.readFileSync(path.join(root,'miniprogram',file)));
-  const cache = path.join(root,output,'miniprogram/generated/cards');
-  for (const name of fs.readdirSync(cache)) {
-    if (!/^[0-9a-f]{16}\.webp$/.test(name) || cards.has('generated/cards/'+name)) continue;
-    const old = path.join(cache,name);
-    if (fs.lstatSync(old).isFile() && sha(fs.readFileSync(old)).startsWith(name.slice(0,16))) fs.unlinkSync(old);
-  }
+  for (const old of outdated) fs.unlinkSync(old);
   write(projectFile,JSON.stringify(target,null,2)+'\n');
   if (trial) {
     console.log('wx-trial is ready for sandbox preview. Cloud access and uploads are disabled.');

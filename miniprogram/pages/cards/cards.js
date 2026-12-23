@@ -4,7 +4,7 @@ const duel = require('../../utils/duel-entry')
 const labels = {all:'全部','wings-8':'之翼','zhiyin-8':'只因','legacy-11':'十一人',archive:'队史',legends:'绝版',staff:'教练组'}
 const groups = Object.keys(labels).map(key => ({key,name:labels[key]}))
 const valid = key => groups.some(g => g.key === key)
-const art = src => /^\/generated\/cards\/[a-f0-9]{16}\.webp$/.test(src) ? src : ''
+const art = src => /^\/generated\/cards\/[a-f0-9]{16}\.jpg$/.test(src) ? src : ''
 const sides = [{key:'blue',name:'客场蓝'},{key:'red',name:'主场红'}]
 const data = event => event.currentTarget.dataset
 const top = y => { if (wx.pageScrollTo) wx.pageScrollTo({scrollTop:y,duration:0}) }
@@ -50,7 +50,7 @@ Page({
     const cards = this.results.map(p => {
       const page = p.pages.find(v => v.key === kit && v.src) || p.pages[2]
       const src = page && !this.bad.has(page.src) ? page.src : ''
-      return {key:p.key,num:p.num,name:p.name,group:p.group,src,jersey:p.jersey,original:!!page && page.key !== kit}
+      return {key:p.key,num:p.num,name:p.name,group:p.group,src,failed:!!page && !src,jersey:p.jersey,original:!!page && page.key !== kit}
     })
     this.setData({group,term,kit,cards})
   },
@@ -70,12 +70,15 @@ Page({
   onPageScroll(e) { if (!this.data.player) this.y = e.scrollTop },
   open(event) {
     const p = this.results.find(v => v.key === data(event).key)
-    if (p) this.detail(p,this.data.kit,true)
+    if (!p) return
+    const side = p.pages.find(v => v.key === this.data.kit && v.src) || p.pages[2]
+    if (side) this.retry(side.src)
+    this.detail(p,this.data.kit,true)
   },
   detail(p,kit,preferOriginal=false) {
     this.selected = p
     const match = p.team === 'staff' ? duel.entry('legacy-11',{name:p.name,role:p.group},true) : duel.entry(p.team,p)
-    const pages = p.pages.map(v => ({...v,src:this.bad.has(v.src) ? '' : v.src}))
+    const pages = p.pages.map(v => ({...v,failed:this.bad.has(v.src),src:this.bad.has(v.src) ? '' : v.src}))
     let slide = pages.findIndex(v => v.key === kit)
     if (slide < 0) slide = 0
     if (slide < 2) this.red = slide === 1
@@ -105,6 +108,18 @@ Page({
   zoom() {
     const {player,slide} = this.data
     this.setData({large:this.data.large ? '' : player.pages[slide].src})
+  },
+  retry(src) {
+    if (!this.bad.delete(src)) return
+    const {group,term,kit} = this.data
+    this.list(group,term,kit)
+  },
+  retryPhoto() {
+    const p = this.selected
+    const side = p && p.pages[this.data.slide]
+    if (!side || !this.bad.has(side.src)) return
+    this.retry(side.src)
+    this.detail(p,side.key)
   },
   error(event) {
     const {src} = data(event)

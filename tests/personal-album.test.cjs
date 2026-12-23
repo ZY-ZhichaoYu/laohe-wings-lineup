@@ -50,7 +50,7 @@ test('personal project is an independent public album with no social, gaming or 
     if(!/\.(wxml|js|json)$/.test(member))continue;
     const source=read(member);
     assert.doesNotMatch(source,/wx\.(?:cloud|login|getUser|request|upload|download|openCustomerServiceChat|choose|saveImage)|https?:|web-view|open-data|approve|comment|发言|私聊|编辑口令|邀请|球队短号|队内讨论|上传照片|看台|抽卡|小游戏|点球大战|给球员评分|发布留言/);
-    for(const ref of source.matchAll(/\/generated\/cards\/[a-f0-9]{16}\.webp/g))assert.ok(files.has(ref[0].slice(1)));
+    for(const ref of source.matchAll(/\/generated\/cards\/[a-f0-9]{16}\.jpg/g))assert.ok(files.has(ref[0].slice(1)));
   }
   const data=read('generated/catalog.js');
   assert.doesNotMatch(data,/updatedAt|status"|attendance|votes|reviews|avatar|doc"|appId|phone|userInfo|openid|莫斯科|moscow/i);

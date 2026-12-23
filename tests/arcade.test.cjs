@@ -286,7 +286,7 @@ test('mini-program group covers use the current result and ignore stale artwork,
   assert.equal(model.score,0);
   assert.equal(model.total,8);
   assert.equal(model.history,true);
-  assert.ok(model.covers.every(file=>/^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(file)));
+  assert.ok(model.covers.every(file=>/^\/generated\/cards\/[0-9a-f]{16}\.jpg$/.test(file)));
   const original=page.onShareAppMessage();
   assert.equal(original.imageUrl,fallback);
   assert.match(original.path,/target=0&pool=history$/);

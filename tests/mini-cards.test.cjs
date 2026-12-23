@@ -48,7 +48,7 @@ test('gallery uses preset players in each team, archive and legends without a cl
   assert.equal(p.data.cards.length,77);
   assert.equal(p.data.cards.length,new Set(p.data.cards.map(c=>c.key)).size);
   for (const card of p.data.cards) {
-    assert.ok(!card.src || /^\/generated\/cards\/[0-9a-f]{16}\.webp$/.test(card.src));
+    assert.ok(!card.src || /^\/generated\/cards\/[0-9a-f]{16}\.jpg$/.test(card.src));
     p.open(tap(card));
     const share = p.onShareAppMessage();
     assert.equal(share.path.split('?')[0],'/pages/cards/cards');
@@ -162,6 +162,35 @@ test('original archive photographs, jersey-only cards and broken files remain na
   q.error(tap({src:file}));
   assert.ok(q.data.player.pages.every(v=>!v.src));
   assert.equal(q.data.cards[0].src,'');
+});
+
+test('the 18 Zhiyin cards are packaged on both sides, a failed photo can be retried without changing sides',()=>{
+  const p=screen({team:'zhiyin-8'});
+  for(const kit of ['blue','red']){
+    p.select(tap({key:kit}));
+    assert.equal(p.data.cards.length,18);
+    for(const card of p.data.cards){
+      assert.match(card.src,/^\/generated\/cards\/[a-f0-9]{16}\.jpg$/);
+      assert.ok(fs.existsSync(path.join(__dirname,'../miniprogram',card.src)));
+      assert.equal(card.failed,false);
+    }
+    const one=p.data.cards.find(c=>c.name==='俞智超' && c.num===5);
+    p.error(tap(one));
+    const failed=p.data.cards.find(c=>c.key===one.key);
+    assert.equal(failed.failed,true);
+    assert.equal(failed.src,'');
+    p.open(tap(failed));
+    const current=()=>p.data.player.pages[p.data.slide];
+    assert.equal(current().src,one.src);
+    p.error(tap(one));
+    assert.equal(current().failed,true);
+    p.retryPhoto();
+    assert.equal(current().src,one.src);
+    assert.equal(current().key,kit);
+    assert.equal(current().failed,false);
+    assert.equal(p.data.cards.find(c=>c.key===one.key).src,one.src);
+    p.back();
+  }
 });
 
 test('gallery ignores arbitrary paths, unknown team and mismatched preset ids, stays within 14 KiB',()=>{
