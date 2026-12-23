@@ -78,7 +78,7 @@ const legends = master.legends.map(p=>({name:p.name,num:Number(p.num),role:'ÁªùÁ
 write('miniprogram/generated/roster.js',"'use strict';\nmodule.exports = "+JSON.stringify({teams,archive,legends})+';\n');
 const games=['penalty.js','penalty-pitch.js','arcade.js'];
 for (const file of games) write('miniprogram/generated/'+file,read('assets/'+file));
-const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js','club-lineup.js','club-formations.js'];
+const serverFiles = ['club.js','club-store.js','club-roster.js','club-identity.js','security.js','club-lineup.js','club-trial.js','club-formations.js'];
 write('miniprogram/generated/formations.js',read('cloudfunctions/publishLineup/club-formations.js'));
 for (const name of serverFiles) write('cloudfunctions/clubWeChat/shared/'+name,read('cloudfunctions/publishLineup/'+name));
 const project = JSON.parse(read('miniprogram/project.config.json'));

@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "pages/draft/draft"
+    },
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

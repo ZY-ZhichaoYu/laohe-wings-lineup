@@ -1,0 +1,30 @@
+<import src="../../pitch.wxml"/>
+<view class="page">
+  <view class="tabs">
+    <button wx:for="{{groups}}" wx:key="id" data-id="{{item.id}}" class="{{team===item.id?'current':''}}" bindtap="choose">{{item.label}}</button>
+  </view>
+  <view class="match">
+    <view class="pair header">
+      <view class="identity"><image class="crest" src="/generated/crest.jpg" mode="aspectFit"/><view>
+        <text class="kicker">{{season}}</text><view class="headline">{{name}}</view>
+      </view></view>
+      <view class="formation"><view class="score">{{field.label}}</view><text>名单 {{field.count}} 人</text></view>
+    </view>
+    <template is="pitch" data="{{field}}"/>
+  </view>
+  <view class="pair foot">
+    <text class="muted">点球衣看资料</text>
+    <button class="link" bindtap="album">本队球员册　›</button>
+  </view>
+  <button class="local" bindtap="draft">
+    <text>{{hasDraft?'继续本机试排':'在本机试排阵容'}}</text>
+    <text class="aside">{{hasDraft?draftLabel:'可换人、换阵型'}}　›</text>
+  </button>
+  <template is="bench" data="{{field}}"/>
+  <view class="staff" wx:if="{{staff.length}}">
+    <button wx:for="{{staff}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="staff-row">
+      <text class="muted">{{item.role}}</text><text>{{item.name}}　›</text>
+    </button>
+  </view>
+  <view class="muted end">按球队资料整理，展示的是收录时的名单。试排只保存在本机。</view>
+</view>

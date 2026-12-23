@@ -5,6 +5,7 @@ const { clubStore, accountUid } = require('./club-store');
 const { identityKey, avatarData } = require('./club-identity');
 const { isOwnCloudFileId } = require('./security');
 const { editLineup } = require('./club-lineup');
+const { getTrial, editTrial } = require('./club-trial');
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const codePattern = /^LH-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
@@ -96,7 +97,7 @@ function privileges(config, team, me) {
     config.systemAdmins.includes(me.code);
   const member = signed && me.badge?.team === team;
   // Managing the service does not confer access to another team's discussion.
-  return { captain, systemAdmin, teamReader:captain || member,
+  return { captain, systemAdmin, teamReader:captain || member, canTrial:member,
     canReviewMembers:captain || systemAdmin, canEditLineup:systemAdmin || member };
 }
 function authorize(scope, rights) {
@@ -290,7 +291,8 @@ async function runClub(store, uid, input, source = 'account') {
   check(typeof team === 'string' && Object.hasOwn(seasons,team));
   check(!['author','nicknameAtPost','userId','uid','role','badge','reviewerNum','editToken','shortId','isAdmin','created',
     'source','openid','openId','unionid','appid','provider','isMember','isCaptain','captain','systemAdmin','systemAdmins',
-    'operatorApprovals','canManage','canReviewMembers','canEditLineup','teamReader'].some(k => Object.hasOwn(input,k)));
+    'operatorApprovals','canManage','canReviewMembers','canEditLineup','canTrial','teamReader'].some(k => Object.hasOwn(input,k)));
+  if (op === 'getTrial') return getTrial(store,team);
   if (!uid) check(['hello','profile','feed'].includes(op), 'LOGIN_REQUIRED');
   if (source === 'guest') {
     check(['hello','profile','feed','saveProfile','post','reply','edit','remove','report'].includes(op),'ACCOUNT_REQUIRED');
@@ -331,7 +333,7 @@ async function runClub(store, uid, input, source = 'account') {
     return { items, avatars:await portraits(store,items), before:rows.length>10 ? rows[9].sort : '' };
   }
   check(['saveProfile','claim','cancelClaim','approve','reject','revoke','post','reply','edit','remove','report','dismiss',
-    'lineupForEdit','saveLineup'].includes(op));
+    'lineupForEdit','saveLineup','trialForEdit','saveTrial'].includes(op));
   return store.atomic(async tx => {
     const config = await tx.get('settings');
     check(config?.paused !== true,'PAUSED');
@@ -349,6 +351,12 @@ async function runClub(store, uid, input, source = 'account') {
     check(me,'NEED_NICKNAME');
     const rights = privileges(config,team,me);
     if (['claim','cancelClaim','approve','reject','revoke'].includes(op)) return membership(tx,me,input,team,rights,now,config);
+    if (op === 'trialForEdit' || op === 'saveTrial') {
+      check(rights.canTrial,'MEMBERS_ONLY');
+      const { changes, ...view } = await editTrial(tx,team,input,now);
+      if (changes) await audit(tx,me,op,changes,team,now);
+      return { ...view, editor:me.code };
+    }
     if (op === 'lineupForEdit' || op === 'saveLineup') {
       check(rights.canEditLineup,'FORBIDDEN');
       const { lineup, changes } = await editLineup(tx,team,input,now);

@@ -9,7 +9,8 @@
     "pages/cards/cards",
     "pages/memory/memory",
     "pages/about/about",
-    "pages/lineup/lineup"
+    "pages/lineup/lineup",
+    "pages/trial/trial"
   ],
   "window": {
     "navigationBarTitleText": "老和山足球",

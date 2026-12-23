@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="./assets/cup.css?source=23">
 <link rel="stylesheet" href="./assets/penalty.css?source=22">
 <link rel="stylesheet" href="./assets/arcade.css?source=23">
-<link rel="stylesheet" href="./assets/club.css?source=15">
+<link rel="stylesheet" href="./assets/club.css?source=25">
 </head>
 <body>
 <header class="club-header cup-header">
@@ -90,7 +90,32 @@
   <p class="help member-photo-message" id="member-photo-status" role="status"></p>
   <button type="button" class="ctrl-btn" id="member-photo-retry" hidden>重新验证链接</button>
 </section>
-<section class="team-overview" aria-live="polite"><div><h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p></div><div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a><a class="club-history-link new-squad" href="./teams.html" rel="noreferrer">＋ 创建我的球队</a></div></section>
+<section class="team-overview" aria-live="polite">
+  <div>
+    <h2 id="workspace-team-title"></h2><p id="workspace-team-meta"></p>
+    <button type="button" data-trial-open id="club-trial-open" aria-haspopup="dialog" hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 9h4v6H2m20 0h-4V9h4"/><circle cx="12" cy="12" r="3"/></svg>
+      球队试排
+    </button>
+  </div>
+  <div class="team-overview-links"><p class="roster-note" id="workspace-roster-note"></p><a class="club-history-link" href="#alumni-archive">球队记忆</a><a class="club-history-link new-squad" href="./teams.html" rel="noreferrer">＋ 创建我的球队</a></div>
+</section>
+<dialog id="club-trial" class="club-ui" aria-labelledby="trial-title">
+  <header>
+    <h2 id="trial-title" tabindex="-1">球队试排</h2>
+    <button type="button" data-trial="close" aria-label="关闭试排">关闭</button>
+  </header>
+  <div id="trial-teams" role="group" aria-label="选择查看哪队的试排">
+    <button type="button" data-trial-team="wings-8">老和山之翼</button>
+    <button type="button" data-trial-team="zhiyin-8">老和山只因</button>
+    <button type="button" data-trial-team="legacy-11">十一人制</button>
+  </div>
+  <div id="trial-sheet"></div>
+  <footer>
+    <p id="trial-feedback" role="status"></p>
+    <div id="trial-actions"></div>
+  </footer>
+</dialog>
 <nav class="mobile-view-switch" aria-label="比赛日快捷操作">
   <a href="#poster-stage" data-mobile-view="lineup">看阵容</a>
   <a href="#lineup-controls" data-mobile-view="controls">调整</a>
@@ -100,8 +125,8 @@
 <main class="app-layout">
 
 <!-- 控制台 -->
-<div class="control-panel" id="lineup-controls" tabindex="-1" role="region" aria-label="排阵工作台">
-  <h2>排阵工作台</h2>
+<div class="control-panel" id="lineup-controls" tabindex="-1" role="region" aria-label="正式阵容工作台">
+  <h2>正式阵容工作台</h2>
   <div class="control-row edit-row">
     <div id="edit-password-entry" hidden>
       <input class="ctrl-input" id="edit-password-input" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="编辑口令" placeholder="输入中文口令">
@@ -362,6 +387,7 @@
     <div id="club-switch" role="group" aria-label="选择发言范围" hidden>
       <button type="button" data-do="public" aria-pressed="true">球迷区</button>
       <button type="button" data-do="team" aria-pressed="false">队内区</button>
+      <button type="button" data-trial-open aria-haspopup="dialog" hidden>球队试排</button>
       <button type="button" data-do="refresh">刷新</button>
     </div>
     <div id="club-composer"></div>
@@ -429,7 +455,8 @@
 <script src="./assets/member-photo.js"></script>
 <script src="./assets/app-ui.js?source=19"></script>
 <script src="./assets/cup.js?source=23"></script>
-<script src="./assets/club.js?source=15"></script>
+<script src="./assets/club-trial.js?source=24"></script>
+<script src="./assets/club.js?source=24"></script>
 <script src="./assets/lineup.js?source=23"></script>
 <script src="./assets/penalty.js?source=23"></script>
 <script src="./assets/penalty-pitch.js?source=19"></script>

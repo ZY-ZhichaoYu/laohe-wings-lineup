@@ -1,0 +1,31 @@
+page{background:#f6f6f0;color:#102d4c;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-size:28rpx;line-height:1.5}
+view,button,input,image,text{box-sizing:border-box}
+button{font:inherit;font-weight:600;color:inherit;display:flex;align-items:center;justify-content:center;line-height:1.35;background:none;padding:0;min-height:82rpx;border-radius:0;margin:0}
+page .page button{width:auto;margin:0;max-width:100%}
+button::after{border:0}
+button.button-hover{opacity:.76}
+button[disabled]{color:#697981;background:#eef0ec}
+.page{padding:24rpx 26rpx calc(50rpx + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
+.headline{font-size:42rpx;font-weight:800;line-height:1.28;letter-spacing:.5rpx}
+.kicker{font-size:23rpx;font-weight:600;letter-spacing:2.5rpx;color:#ffdb84}
+.pair{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.title,.section-name{font-weight:750;font-size:32rpx}
+.section-name{margin:36rpx 0 12rpx;border-left:8rpx solid #d49b25;padding-left:16rpx}
+.no,.number{font-weight:800;font-variant-numeric:tabular-nums;color:#10589a;margin-right:12rpx}
+.muted,.small{font-size:25rpx;line-height:1.5;color:#536776;font-weight:400}
+.small{font-size:22rpx}
+.end{margin-top:32rpx;padding:0 4rpx}
+.tabs{display:flex;gap:4rpx;padding:6rpx;border-radius:16rpx;background:#e4e9e7}
+.tabs button{flex:1;min-width:0;min-height:76rpx;padding:6rpx;color:#38536a;font-size:26rpx;font-weight:600;border-radius:12rpx}
+.tabs .current{color:#fff;background:#102d4c;font-weight:700}
+button.link{font-size:26rpx;color:#0d5694;min-height:80rpx}
+.soft,.primary{font-size:27rpx;font-weight:650;background:#e3eae9;padding:14rpx 24rpx;border-radius:14rpx}
+.primary{background:#102d4c;color:white}
+.stamp{color:#0d5b48;background:#ddede4;padding:4rpx 14rpx;font-size:23rpx;font-weight:600;border-radius:8rpx}
+.photo{width:100%;height:100%;background:#e2e9e7}
+.photo.home{background:#f3e7e4}
+.photo.away{background:#dee9f2}
+.photo image{display:block;width:100%;height:100%}
+.empty{margin-top:80rpx;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22rpx}
+@media(max-width:359px){.page{padding-left:20rpx;padding-right:20rpx}.muted{font-size:26rpx}.small{font-size:24rpx}.tabs button{min-height:86rpx}}
+@media(min-width:480px){.page{padding-left:32rpx;padding-right:32rpx}}

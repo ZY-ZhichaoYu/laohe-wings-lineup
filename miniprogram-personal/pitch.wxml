@@ -1,0 +1,19 @@
+<template name="pitch">
+  <view class="pitch {{field.rows.length===5?'tall':''}}">
+    <view class="markings"><view class="halfway"></view><view class="circle"></view><view class="box top"></view><view class="box bottom"></view></view>
+    <view wx:for="{{field.rows}}" wx:key="id" wx:for-item="row" class="pitch-row {{row.people.length===5?'wide':''}}">
+      <button wx:for="{{row.people}}" wx:key="id" class="slot {{item.id===selected?'highlight':''}}" bindtap="open" data-id="{{item.id}}" aria-label="{{item.num}}号 {{item.name}} {{item.role}}">
+        <view class="jersey {{item.pos==='GK'?'keeper':''}}"><text>{{item.num}}</text></view>
+        <text class="slot-name">{{item.name}}</text>
+      </button>
+    </view>
+  </view>
+</template>
+<template name="bench">
+  <view class="pair reserve-heading"><text class="title">替补席</text><text class="muted">{{field.bench.length}} 人</text></view>
+  <view class="reserves">
+    <button wx:for="{{field.bench}}" wx:key="id" class="reserve {{item.id===selected?'highlight':''}}" data-id="{{item.id}}" bindtap="open">
+      <text class="no">{{item.num}}</text><text>{{item.name}}</text>
+    </button>
+  </view>
+</template>

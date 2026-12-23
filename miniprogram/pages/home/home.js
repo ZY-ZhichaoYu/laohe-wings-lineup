@@ -62,7 +62,14 @@ Page({
   },
   board(){
     this.dismiss()
+    const app=getApp().globalData
+    app.publicBoard=ui.appTeam()
+    app.teamBoard=''
     wx.switchTab({url:'/pages/board/board'})
+  },
+  trial(){
+    const team=this.data.team
+    if(team===ui.appTeam())wx.navigateTo({url:'/pages/trial/trial?team='+team})
   },
   adjust(){
     const {team,sandbox,loading,squad}=this.data

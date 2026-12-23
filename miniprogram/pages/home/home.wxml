@@ -12,7 +12,8 @@
         <view class="formation num">{{squad.formationLabel}}</view>
       </view>
       <view class="split hero-sub">
-        <view class="note">{{sandbox?'测试号名单':loading?'更新中…':squad.live?'云端阵容':'离线名单'}} · {{squad.starters.length+squad.bench.length}} 人</view>
+        <view class="note">{{sandbox?'测试号名单':loading?'更新中…':squad.live?'正式阵容':'离线名单'}} · {{squad.starters.length+squad.bench.length}} 人</view>
+        <button class="mini-link" bindtap="trial">球队试排 ›</button>
         <button class="mini-link" open-type="share">分享阵容 ↗</button>
       </view>
     </view>
@@ -28,7 +29,7 @@
       </view>
     </view>
     <view class="split">
-      <button wx:if="{{!sandbox && !loading && squad.live}}" class="minor adjust" bindtap="adjust">调整阵容和状态</button>
+      <button wx:if="{{!sandbox && !loading && squad.live}}" class="minor adjust" bindtap="adjust">调整正式阵容和状态</button>
       <text wx:else class="note">点球衣看球员卡</text>
       <button class="minor" bindtap="board">看看大家怎么说 →</button>
     </view>

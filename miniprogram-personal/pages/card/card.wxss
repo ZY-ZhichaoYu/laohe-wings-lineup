@@ -1,0 +1,9 @@
+.meta{margin:0 0 20rpx}
+.meta .headline{margin-top:6rpx}
+.viewer{height:50vh;max-height:870rpx;min-height:490rpx;border-radius:18rpx;overflow:hidden}
+.switch{margin-top:16rpx}
+.note{background:#fff;border-left:7rpx solid #d49b25;padding:18rpx 22rpx;color:#28445b}
+.page .entry{width:100%;justify-content:space-between;min-height:94rpx;border-bottom:2rpx solid #d6dfda}
+.full{width:100%;height:100%}
+.overlay{position:fixed;inset:0;z-index:10;background:rgba(4,17,28,.97)}
+.close{position:absolute;right:24rpx;bottom:calc(20rpx + env(safe-area-inset-bottom));background:white;padding:14rpx 26rpx;border-radius:16rpx;font-size:26rpx}

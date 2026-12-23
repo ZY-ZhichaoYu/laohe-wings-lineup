@@ -1,0 +1,22 @@
+.album{padding-top:0}
+.filters{position:sticky;top:0;z-index:2;background:#f6f6f0;padding-top:18rpx}
+.search{display:flex;align-items:center;gap:18rpx;background:#fff;border:2rpx solid #cfdbd9;border-radius:15rpx;min-height:88rpx;padding:0 24rpx}
+.glass{width:27rpx;height:27rpx;border-radius:50%;border:4rpx solid #536776;position:relative;margin:0 6rpx 5rpx 0}
+.glass::after{content:"";position:absolute;width:13rpx;height:4rpx;background:#536776;right:-11rpx;bottom:-6rpx;transform:rotate(45deg);border-radius:2rpx}
+.search input{flex:1;height:80rpx;min-width:0;font-size:28rpx}
+.group{display:flex;align-items:center;justify-content:space-between;border-bottom:2rpx solid #cfdbd9}
+.group button{color:#526779;border-bottom:5rpx solid transparent;font-size:25rpx;padding:5rpx 4rpx 0;min-height:88rpx;white-space:nowrap}
+.group button.active{color:#0b604d;border-color:#0b604d;font-weight:800}
+.sub{margin:20rpx 0}
+.kits{display:flex;background:white;border-radius:10rpx;padding:4rpx}
+.kits button{min-height:66rpx;padding:8rpx 22rpx;border-radius:8rpx;color:#435d70;font-size:25rpx}
+.kits .red{background:#9b322e;color:white}
+.kits .blue{background:#134f8c;color:white}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24rpx 14rpx}
+.tile{display:block;min-width:0;overflow:hidden;text-align:left}
+.photo{position:relative;padding-top:130%;height:0;border-radius:12rpx}
+.photo image{position:absolute;inset:0}
+.who{font-size:27rpx;font-weight:700;margin:10rpx 0 4rpx}
+.who .no{margin-right:8rpx}
+.small{display:block}
+@media(max-width:359px){.group button{font-size:26rpx}.kits button{min-height:80rpx}}

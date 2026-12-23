@@ -11,13 +11,16 @@ function formations(size){
   return (size===8?['8-232','8-322','8-331']:['433','442','352','4231'])
     .map(value=>({value,label:ui.humanFormation(value)}))
 }
-function valid(model,team){
+function validRoster(model,team){
   if(!model || model.team!==team || !ui.valid(team) || typeof model.updatedAt!=='string' ||
     !Array.isArray(model.starters) || !Array.isArray(model.bench) || model.bench.length>40)return false
   const size=team==='legacy-11'?11:8
   return model.starters.length===size && formations(size).some(f=>f.value===model.formation) &&
-    all(model).every(p=>p && Number.isInteger(p.num) && typeof p.name==='string' && p.name &&
-      statusList.some(s=>s.value===p.status)) && byNum(model).size===all(model).length
+    all(model).every(p=>p && Number.isInteger(p.num) && typeof p.name==='string' && p.name) &&
+    byNum(model).size===all(model).length
+}
+function valid(model,team){
+  return validRoster(model,team) && all(model).every(p=>statusList.some(s=>s.value===p.status))
 }
 function put(model,people){
   const count=model.starters.length
@@ -79,7 +82,7 @@ function merge(base,draft,fresh){
 }
 function pitch(model){
   const positions=slots[model.formation]
-  const style=p=>({...p,tag:p.status==='fit'?'':statuses[p.status]})
+  const style=p=>({...p,tag:!p.status || p.status==='fit'?'':statuses[p.status]})
   const starters=model.starters.map((p,i)=>{
     const slot=positions.find(s=>s[0]===i)
     return {...style(p),pos:slot[1],role:slot[2]}
@@ -87,4 +90,4 @@ function pitch(model){
   const rows=ui.lineupView({formation:model.formation,starters},true).rows
   return {rows,bench:model.bench.map(style)}
 }
-module.exports={all,valid,swap,status,statusList,formations,change,summary,merge,pitch}
+module.exports={all,valid,validRoster,order,swap,status,statusList,formations,change,summary,merge,pitch}

@@ -1,0 +1,28 @@
+<view class="page album">
+  <view class="filters">
+    <view class="search">
+      <view class="glass"></view>
+      <input type="text" value="{{term}}" placeholder="姓名、背号或两者一起搜" placeholder-class="muted" aria-label="查找球员" maxlength="24" bindinput="search" confirm-type="search"/>
+      <button class="link" wx:if="{{term}}" bindtap="clear">清空</button>
+    </view>
+    <view class="group">
+      <button wx:for="{{groups}}" wx:key="id" bindtap="group" class="{{group===item.id?'active':''}}" data-id="{{item.id}}">{{item.label}}</button>
+    </view>
+  </view>
+  <view class="pair sub">
+    <text class="muted">{{cards.length}} 张球员卡</text>
+    <view class="kits">
+      <button bindtap="side" data-side="home" class="{{side==='home'?'red':''}}">主场红</button>
+      <button bindtap="side" data-side="away" class="{{side==='away'?'blue':''}}">客场蓝</button>
+    </view>
+  </view>
+  <view class="tiles" wx:if="{{cards.length}}">
+    <button wx:for="{{cards}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="tile">
+      <view class="photo {{item.side}}"><image src="{{item.src}}" mode="aspectFit" webp lazy-load/></view>
+      <view class="who"><text class="no" wx:if="{{item.num!==''}}">{{item.num}}</text>{{item.name}}</view>
+      <text class="small">{{item.caption}}<text wx:if="{{item.num===''}}"> · {{item.role}}</text></text>
+    </button>
+  </view>
+  <view wx:else class="empty"><view class="title">没找到这条记录</view><view class="muted">换一个名字或背号，也可以试试「全部」。</view><button class="soft" bindtap="clear">清空搜索</button></view>
+  <view class="muted end" wx:if="{{cards.length}}">相同的卡只展示一次。点开球员卡，可以翻看同名或同号记录。</view>
+</view>

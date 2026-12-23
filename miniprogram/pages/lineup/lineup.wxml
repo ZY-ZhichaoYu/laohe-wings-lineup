@@ -1,3 +1,25 @@
+<template name="lineupPitch">
+  <view class="field-board">
+    <view class="outline"></view><view class="half"></view><view class="centre"></view>
+    <view class="goal"></view>
+    <view wx:for="{{rows}}" wx:key="id" wx:for-item="line" class="players {{line.players.length===5?'crowded':''}}">
+      <button class="player {{selected && selected.num===item.num?'picked':''}}" wx:for="{{line.players}}" wx:key="num" data-num="{{item.num}}" bindtap="select" disabled="{{locked}}" aria-label="{{item.num}}号 {{item.name}} {{item.role}} {{trial ? '' : (item.tag || '健康')}}">
+        <view class="shirt num">{{item.num}}</view>
+        <text class="surname">{{item.name}}</text>
+        <text class="{{item.tag?'warning':'position'}}">{{item.tag || item.pos}}</text>
+      </button>
+    </view>
+  </view>
+  <view wx:if="{{bench.length}}" class="bench-section">
+    <view class="split"><view class="strong">替补席</view><text class="small">{{bench.length}} 人</text></view>
+    <view class="reserves">
+      <button wx:for="{{bench}}" wx:key="num" data-num="{{item.num}}" bindtap="select" disabled="{{locked}}" class="reserve {{selected && selected.num===item.num?'picked':''}}" aria-label="替补 {{item.num}}号 {{item.name}} {{trial ? '' : (item.tag || '健康')}}">
+        <text class="num">{{item.num}}</text><text class="surname">{{item.name}}</text>
+        <text wx:if="{{item.tag}}" class="warning">{{item.tag}}</text>
+      </button>
+    </view>
+  </view>
+</template>
 <view class="screen stack editor {{selected?'editing':''}}">
   <view class="split">
     <view class="heading">{{title}}</view>
@@ -16,26 +38,7 @@
       <button wx:for="{{formations}}" wx:key="value" data-formation="{{item.value}}" bindtap="chooseFormation" class="{{formation===item.value?'active':''}}" disabled="{{saving || loading || conflict}}">{{item.label}}</button>
     </view>
     <text class="note tip">点一人改状态，接着点另一人换位。可以直接选替补。</text>
-    <view class="field-board">
-      <view class="outline"></view><view class="half"></view><view class="centre"></view>
-      <view class="goal"></view>
-      <view wx:for="{{rows}}" wx:key="id" wx:for-item="line" class="players {{line.players.length===5?'crowded':''}}">
-        <button class="player {{selected && selected.num===item.num?'picked':''}}" wx:for="{{line.players}}" wx:key="num" data-num="{{item.num}}" bindtap="select" aria-label="{{item.num}}号 {{item.name}} {{item.role}} {{item.tag || '健康'}}">
-          <view class="shirt num">{{item.num}}</view>
-          <text class="surname">{{item.name}}</text>
-          <text class="{{item.tag?'warning':'position'}}">{{item.tag || item.pos}}</text>
-        </button>
-      </view>
-    </view>
-    <view wx:if="{{bench.length}}" class="bench-section">
-      <view class="split"><view class="strong">替补席</view><text class="small">{{bench.length}} 人</text></view>
-      <view class="reserves">
-        <button wx:for="{{bench}}" wx:key="num" data-num="{{item.num}}" bindtap="select" class="reserve {{selected && selected.num===item.num?'picked':''}}" aria-label="替补 {{item.num}}号 {{item.name}} {{item.tag || '健康'}}">
-          <text class="num">{{item.num}}</text><text class="surname">{{item.name}}</text>
-          <text wx:if="{{item.tag}}" class="warning">{{item.tag}}</text>
-        </button>
-      </view>
-    </view>
+    <template is="lineupPitch" data="{{rows:rows,bench:bench,selected:selected,locked:loading||saving||conflict,trial:false}}"/>
     <view class="paper" wx:if="{{notes.length}}">
       <view class="strong">待保存 · {{notes.length}} 项</view>
       <view class="note" wx:for="{{notes}}" wx:key="index">{{item}}</view>
