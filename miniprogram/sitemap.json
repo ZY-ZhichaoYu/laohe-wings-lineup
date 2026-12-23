@@ -13,6 +13,10 @@
       "page": "pages/lineup/lineup"
     },
     {
+      "action": "disallow",
+      "page": "pages/trial/trial"
+    },
+    {
       "action": "allow",
       "page": "*"
     }

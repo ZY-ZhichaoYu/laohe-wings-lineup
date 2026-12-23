@@ -22,7 +22,7 @@
       <text class="small grow">{{person.badge || (pending?'队员身份待核实':systemAdmin || captain?'还未绑定球员':'球迷 · 可在公开区发言')}}</text>
       <button class="mini-link" bindtap="copy">复制短号</button>
     </view>
-    <view wx:if="{{systemAdmin}}" class="note">系统管理员 · 三队审核和阵容管理</view>
+    <view wx:if="{{systemAdmin}}" class="note">系统管理员 · 三队审核和正式阵容管理</view>
     <view wx:if="{{captain}}" class="note">{{teamName}} · 队长</view>
   </view>
   <view wx:if="{{error}}" class="notice">{{error}}</view>
@@ -60,7 +60,10 @@
       <view class="choices">
         <button wx:for="{{teamList}}" wx:key="key" data-team="{{item.key}}" bindtap="chooseTeam" disabled="{{saving || checking}}" class="{{team===item.key?'active':''}}">{{item.title}}</button>
       </view>
-      <button class="primary" wx:if="{{canEditLineup && !paused && !claiming}}" disabled="{{checking || saving}}" bindtap="lineup">调整{{teamName}}阵容和状态</button>
+      <view class="row" wx:if="{{!claiming && (canTrial || (canEditLineup && !paused))}}">
+        <button class="primary grow" wx:if="{{canTrial}}" disabled="{{checking || saving}}" bindtap="trial">球队试排</button>
+        <button class="line grow" wx:if="{{canEditLineup && !paused}}" disabled="{{checking || saving}}" bindtap="lineup">正式阵容和状态</button>
+      </view>
       <view wx:if="{{!claiming && (teamReader || badgeTeam) && (!systemAdmin || teamReader)}}" class="paper stack access">
         <view class="split">
           <view class="heading">{{teamReader?teamName:badgeName}} · 队内区</view>
@@ -75,9 +78,9 @@
           <view class="heading">{{teamName}} · {{systemAdmin?'系统管理':'队长审核'}}</view>
           <button wx:if="{{queue}}" class="minor" bindtap="closeQueue" disabled="{{checking}}">收起</button>
         </view>
-        <view class="note" wx:if="{{systemAdmin && !teamReader}}">可审核这支球队的队员。管理权限不开放这支球队的队内讨论。</view>
+        <view class="note" wx:if="{{systemAdmin && !teamReader}}">你可以审核这支球队的队员。参加本队讨论或编辑球队试排还需要本队认证。</view>
         <block wx:if="{{!queue}}">
-          <view class="note">请私下核对本人和名片短号。通过后，队员可以参加本队讨论、调整本队阵容和状态。</view>
+          <view class="note">请私下核对本人和名片短号。通过后，队员可以参加本队讨论、同步球队试排，也能调整本队正式阵容和状态。</view>
           <button class="line" bindtap="review" loading="{{checking}}" disabled="{{checking || saving}}">{{captain?'查看申请和举报':'查看队员申请'}}</button>
         </block>
         <block wx:else>

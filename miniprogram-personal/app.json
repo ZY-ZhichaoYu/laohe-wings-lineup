@@ -1,0 +1,39 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/album/album",
+    "pages/memory/memory",
+    "pages/card/card",
+    "pages/draft/draft"
+  ],
+  "window": {
+    "navigationBarTitleText": "老和山足球",
+    "navigationBarBackgroundColor": "#102D4C",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F6F6F0",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#475E6E",
+    "selectedColor": "#0B614D",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/home/home",
+        "text": "阵容"
+      },
+      {
+        "pagePath": "pages/album/album",
+        "text": "球员册"
+      },
+      {
+        "pagePath": "pages/memory/memory",
+        "text": "往事"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,25 @@
+.pitch{position:relative;background:repeating-linear-gradient(to bottom,#135a4c 0%,#135a4c 10%,#166552 10%,#166552 20%);border-radius:16rpx;overflow:hidden;padding:18rpx 14rpx;color:#fff;isolation:isolate}
+.markings{position:absolute;inset:18rpx;border:2rpx solid rgba(250,255,232,.54);pointer-events:none}
+.halfway,.circle,.box{position:absolute;border:2rpx solid rgba(250,255,232,.5)}
+.halfway{top:50%;left:0;right:0;border-width:2rpx 0 0}
+.circle{left:50%;top:50%;height:144rpx;width:144rpx;transform:translate(-50%,-50%);border-radius:50%}
+.box{left:28%;width:44%;height:16%}
+.box.top{top:0;border-top:0}
+.box.bottom{bottom:0;border-bottom:0}
+.pitch-row{position:relative;display:flex;justify-content:space-around;align-items:center;height:140rpx}
+.pitch.tall .pitch-row{height:122rpx}
+.pitch .slot{background:transparent;color:white;flex-direction:column;font-weight:600;min-height:116rpx;flex:1;max-width:30%;padding:0}
+.slot-name{display:block;background:#0a4238;color:#fff;line-height:1.22;font-size:25rpx;padding:3rpx 11rpx;border-radius:6rpx;white-space:nowrap}
+.wide .slot-name{font-size:24rpx;padding-left:5rpx;padding-right:5rpx}
+.jersey{position:relative;isolation:isolate;background:#fffdf4;color:#102d4c;display:flex;align-items:center;justify-content:center;font-size:35rpx;font-weight:800;letter-spacing:-1rpx;width:64rpx;height:60rpx;margin-bottom:5rpx;border-radius:9rpx 9rpx 4rpx 4rpx;box-shadow:0 4rpx 0 rgba(1,26,26,.17)}
+.jersey::before,.jersey::after{content:"";position:absolute;top:3rpx;width:18rpx;height:30rpx;border-radius:5rpx;background:inherit;z-index:-1}
+.jersey::before{left:-12rpx;transform:rotate(18deg)}
+.jersey::after{right:-12rpx;transform:rotate(-18deg)}
+.jersey.keeper{background:#ffcf63}
+.highlight .jersey{box-shadow:0 0 0 6rpx #ffcf63}
+.highlight .slot-name,.reserves .highlight{background:#ffcf63;color:#102d4c}
+.reserve-heading{margin:28rpx 0 16rpx}
+.reserves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10rpx}
+.reserve{background:#fff;border:2rpx solid #dbe3df;border-radius:12rpx;font-size:27rpx;justify-content:flex-start;padding:12rpx 10rpx;min-height:86rpx}
+.reserve .no{font-size:30rpx;width:50rpx;text-align:center;margin-right:6rpx}
+@media(max-width:359px){.slot-name{font-size:26rpx}.reserve{min-height:94rpx}}

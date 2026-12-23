@@ -1,0 +1,68 @@
+<import src="../lineup/lineup.wxml"/>
+<view class="screen stack editor trial {{editing?'writing':'reading'}}">
+  <view class="split">
+    <view class="heading">{{title}} · 试排</view>
+    <button wx:if="{{editing}}" class="minor" bindtap="discard" disabled="{{saving || loading}}">退出编辑</button>
+    <button wx:else class="minor" bindtap="back">回到正式阵容</button>
+  </view>
+  <view wx:if="{{!ready}}" class="paper stack">
+    <text class="strong">{{loading?'正在核对最新试排':'试排暂时不可用'}}</text>
+    <text wx:if="{{error}}" class="note">{{error}}</text>
+    <button wx:if="{{!loading}}" class="line" bindtap="refresh">重新读取</button>
+  </view>
+  <block wx:else>
+    <view class="hero trial-header">
+      <view class="split">
+        <text class="kicker">{{editing?'本机草稿 · 尚未同步':'球队试排 · 所有人可见'}}</text>
+        <text class="num layout" wx:if="{{label}}">{{label}}</text>
+      </view>
+      <view class="note">{{editing?'同步后所有人可见，正式阵容和状态保持不变。':'网站和小程序共用一份试排，正式阵容单独管理。'}}</view>
+      <view wx:if="{{hasTrial}}" class="split synced">
+        <text class="note">上次同步 {{updated}}</text>
+        <button wx:if="{{!editing}}" class="mini-link" open-type="share">分享试排 ↗</button>
+      </view>
+    </view>
+    <block wx:if="{{!editing}}">
+      <view wx:if="{{message}}" class="saved">{{message}}</view>
+      <view wx:if="{{error}}" class="notice">{{error}}</view>
+      <view wx:if="{{!hasTrial}}" class="paper stack">
+        <view class="strong">还没有同步的试排</view>
+        <text class="note">{{canTrial?'从正式阵容开始，调整好再同步给大家。':'本队认证队员同步后，大家就能在这里看到首发和替补。'}}</text>
+      </view>
+      <view class="row links">
+        <button wx:if="{{canTrial}}" class="grow primary" bindtap="edit" loading="{{loading}}" disabled="{{loading}}">{{hasTrial?'编辑试排':'开始试排'}}</button>
+        <button class="grow line" data-scope="public" bindtap="board" disabled="{{loading}}">公开评论</button>
+        <button wx:if="{{teamReader}}" class="grow line" data-scope="team" bindtap="board" disabled="{{loading}}">队内讨论</button>
+        <button wx:elif="{{!canTrial}}" class="grow line" bindtap="mine" disabled="{{loading}}">队员认证</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="choices">
+        <button wx:for="{{formations}}" wx:key="value" data-formation="{{item.value}}" bindtap="chooseFormation" class="{{formation===item.value?'active':''}}" disabled="{{saving || conflict}}">{{item.label}}</button>
+      </view>
+      <view class="note tip">点两人互换位置，也可以直接选替补。下拉核对云端版本。</view>
+    </block>
+    <template wx:if="{{editing || hasTrial}}" is="lineupPitch" data="{{rows:rows,bench:bench,selected:selected,locked:!editing||loading||saving||conflict,trial:true}}"/>
+    <view class="paper" wx:if="{{dirty}}">
+      <view class="strong">待同步 · {{notes.length}} 项</view>
+      <view class="note" wx:for="{{notes}}" wx:key="index">{{item}}</view>
+    </view>
+    <view wx:if="{{!editing}}" class="note center">每 30 秒自动更新，也可下拉刷新。</view>
+    <view wx:else class="dock">
+      <view wx:if="{{message}}" class="notice">{{message}}</view>
+      <view wx:if="{{error}}" class="notice">{{error}}</view>
+      <view class="row" wx:if="{{conflict}}">
+        <button class="line grow" bindtap="refresh">再核对一次</button>
+        <button class="primary grow" bindtap="discard">查看云端版本</button>
+      </view>
+      <view class="split" wx:elif="{{selected}}">
+        <text class="strong grow chosen">{{selected.num}} 号 {{selected.name}} · 再点一人换位</text>
+        <button class="minor" bindtap="cancel">取消选择</button>
+      </view>
+      <view class="row" wx:else>
+        <button class="line undo" disabled="{{!undoable || saving}}" bindtap="undo">撤销</button>
+        <button class="primary grow" disabled="{{(!dirty && hasTrial) || saving}}" loading="{{saving}}" bindtap="save">{{saving?'正在同步':'保存并同步'}}</button>
+      </view>
+    </view>
+  </block>
+</view>

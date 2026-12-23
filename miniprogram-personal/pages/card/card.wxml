@@ -1,0 +1,38 @@
+<page-meta page-style="{{large?'overflow:hidden':''}}"/>
+<view class="page">
+  <block wx:if="{{player}}">
+    <view class="pair meta">
+      <view><view class="muted">{{player.caption}}<text wx:if="{{player.role && player.role!==player.caption}}"> · {{player.role}}</text></view>
+        <view class="headline"><text class="number" wx:if="{{player.num!==''}}">{{player.num}}</text>{{player.name}}</view></view>
+      <button class="soft" wx:if="{{hasPrevious}}" bindtap="previous">返回上一张</button>
+      <button class="soft" wx:else bindtap="album">球员册</button>
+    </view>
+    <swiper class="viewer" current="{{slide}}" duration="220" bindchange="flip">
+      <swiper-item wx:for="{{player.sides}}" wx:key="src">
+        <view class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image webp mode="aspectFit" src="{{item.src}}"/></view>
+      </swiper-item>
+    </swiper>
+    <view class="tabs switch" wx:if="{{player.sides.length>1}}">
+      <button wx:for="{{player.sides}}" wx:key="src" data-index="{{index}}" bindtap="flip" class="{{index===slide?'current':''}}">{{item.title}}</button>
+    </view>
+    <view class="pair foot">
+      <text class="muted">{{player.jersey?'背号卡':'点照片放大'}} · {{slide+1}} / {{player.sides.length}}</text>
+      <button open-type="share" class="link">转发这份资料　›</button>
+    </view>
+    <view wx:if="{{player.note}}" class="note">{{player.note}}</view>
+    <block wx:if="{{player.related.length}}">
+      <view class="section-name">同名或同号记录</view>
+      <button class="entry" wx:for="{{player.related}}" wx:key="id" bindtap="jump" data-id="{{item.id}}">
+        <text><text class="no">{{item.num}}</text>{{item.name}}</text><text class="muted">{{item.caption}}　›</text>
+      </button>
+    </block>
+    <view class="muted end">球员卡包含绘制的纪念图，不能作为本人身份凭证。</view>
+  </block>
+  <view class="empty" wx:else><view class="title">暂时找不到这张球员卡</view><button class="soft" bindtap="album">去球员册查找</button></view>
+  <view wx:if="{{large}}" class="overlay">
+    <movable-area class="full" scale-area>
+      <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" webp src="{{large}}" mode="aspectFit" class="full"/></movable-view>
+    </movable-area>
+    <button bindtap="close" class="close">关闭大图</button>
+  </view>
+</view>

@@ -1,0 +1,21 @@
+<import src="../../pitch.wxml"/>
+<view class="page draft">
+  <view class="pair"><text class="headline">{{name}}</text><text class="stamp">仅本机</text></view>
+  <view class="tabs">
+    <button wx:for="{{options}}" wx:key="value" bindtap="formation" data-value="{{item.value}}" class="{{item.value===field.formation?'current':''}}">{{item.label}}</button>
+  </view>
+  <view class="muted instructions">先点一人，再点另一人换位。首发、替补都能选。</view>
+  <template is="pitch" data="{{field,selected}}"/>
+  <template is="bench" data="{{field,selected}}"/>
+  <view class="muted end">试排不改变原始名单。每支球队可在这台设备保存一份。</view>
+  <view class="dock">
+    <view wx:if="{{selected}}" class="pair">
+      <text class="label">已选 {{selectedName}}，请点另一人</text><button class="soft" bindtap="cancel">取消</button>
+    </view>
+    <view class="dock-buttons" wx:else>
+      <button class="soft" bindtap="undo" disabled="{{!undoable}}">撤销</button>
+      <button class="soft" bindtap="reset" disabled="{{!changed}}">恢复原阵</button>
+      <button class="primary" bindtap="save" disabled="{{!dirty}}">{{dirty?(changed?'保存到本机':'确认恢复'):changed?'已保存':'暂无改动'}}</button>
+    </view>
+  </view>
+</view>

@@ -42,7 +42,7 @@ window.LaoheClub = (() => {
   const problem = code => Object.assign(new Error('club'),{clubCode:code});
   let team, ready = false, auth = null, sessionId = '', state = null, scope = 'public';
   let items = [], cursor = '', reading = 0, sending = false, accountChanged = false;
-  let accountSignal, historyReady = false, visitorId = '';
+  let accountSignal, historyReady = false, visitorId = '', trial;
   const avatars = new Map();
   // A private draft never follows the author into the public tab.
   const drafts = new Map();
@@ -93,6 +93,7 @@ window.LaoheClub = (() => {
   function markButtons() {
     byId('club-account-btn').textContent = !official ? '球队账号' : state?.me ? '我的账号' : state?.signedIn ? '设置昵称' : '球队登录';
     byId('club-who').textContent = state?.me ? state.me.nickname+' · 我的账号' : byId('club-account-btn').textContent;
+    trial?.identityChanged();
   }
   function forget() {
     ++reading;
@@ -135,6 +136,16 @@ window.LaoheClub = (() => {
     if (!response.ok) throw problem('GUEST_EXPIRED');
     return normalizePublishResult(await response.json());
   }
+  // Public reads can work while the account SDK is starting or unavailable.
+  // Never forward an invitation, browser session or page query string.
+  async function publicRead(op, id, before='') {
+    if (!official || !teamName(id) || !['getTrial','feed'].includes(op)) throw problem('FORBIDDEN');
+    const data = {action:'clubPublic',op,team:id};
+    if (op==='feed') Object.assign(data,{scope:'public',before});
+    const result = await callPublishHttp(data);
+    if (!result?.ok) throw problem(result?.code||'UNAVAILABLE');
+    return result;
+  }
   async function request(op, payload = {}) {
     const data = { team, op, ...payload };
     let result;
@@ -142,6 +153,7 @@ window.LaoheClub = (() => {
     const expectedVisitor = visitorId;
     const session = await currentSession();
     const actor = identities(session);
+    if (expected !== sessionId || expectedVisitor !== visitorId) throw problem('SESSION');
     if (actor.member !== expected || actor.guest !== expectedVisitor) { forget(); throw problem('SESSION'); }
     if (expected) {
       const r = await cloudSyncState.app.callFunction({
@@ -159,6 +171,10 @@ window.LaoheClub = (() => {
     } else {
       if (!['hello','profile','feed'].includes(op)) throw problem('LOGIN_REQUIRED');
       result = await callPublishHttp({ action:'clubPublic', ...data });
+    }
+    if (op==='trialForEdit' || op==='saveTrial') {
+      const current = identities(await currentSession());
+      if (current.member !== expected || !expected) throw problem('SESSION');
     }
     if (expected !== sessionId || expectedVisitor !== visitorId) throw problem('SESSION');
     if (!result?.ok) throw problem(result?.code || 'UNAVAILABLE');
@@ -288,9 +304,9 @@ window.LaoheClub = (() => {
             <small>需要换队或更正身份，请联系管理员或本队队长。</small>`
         : pending ? `<div><h3>等待核实 · ${escape(teamName(pending.team))}</h3>
             <p>${escape(label(pending))}</p>
-            <p>请把上方短号私发给管理员或本队队长。通过后就能进入本队讨论。</p></div>
+            <p>请把上方短号私发给管理员或本队队长。通过后就能调整本队试排、进入队内讨论。</p></div>
             <div class="club-actions">${primary('check-claim','刷新申请进度')}${action('cancel-claim','撤回认领')}</div>`
-          : `<p>公开区可以直接发言。申请加入队内讨论后，由管理员或本队队长核实身份。</p>${action('claim','认领队员身份')}`;
+          : `<p>公开区可以直接发言。管理员或本队队长核实身份后，你可以调整本队试排并参与队内讨论。</p>${action('claim','认领队员身份')}`;
       show('我的球队账号',`
         <div class="club-stack">
           <div class="club-pass">${author(me,false)}
@@ -435,7 +451,7 @@ window.LaoheClub = (() => {
     </form>`;
   }
   function controls(item,thread,reply) {
-    if (!state.me || state.paused) return '';
+    if (!state?.me || state.paused) return '';
     const attrs = `data-id="${escape(thread.id)}" data-reply="${reply?escape(item.id):''}"`;
     return `<div class="club-tools">
       ${!reply?action('reply','回复',attrs):''}
@@ -445,7 +461,7 @@ window.LaoheClub = (() => {
   }
   function entry(item,thread=item,reply=false) {
     return `<article class="${reply?'club-response':'club-entry'}">
-      <div class="club-topline">${author(item.author)}<time>${escape(time(item.created))}${item.edited?' · 已修改':''}</time></div>
+      <div class="club-topline">${author(item.author,!!state)}<time>${escape(time(item.created))}${item.edited?' · 已修改':''}</time></div>
       ${item.target ? `<h3 class="club-player">${escape(label(item.target))}<em>${item.rating} 分</em></h3>`:''}
       ${item.text?`<p class="club-content">${escape(item.text)}</p>`:''}
       ${attachments(item.photos)}
@@ -462,8 +478,8 @@ window.LaoheClub = (() => {
   }
   async function refresh(more = false, redraw = true) {
     const serial = ++reading;
-    if (!state) return;
-    if (redraw) paintComposer();
+    if (!state && (!official || scope!=='public')) return;
+    if (redraw && state) paintComposer();
     if (!more) {
       feed.replaceChildren();
       items = [];
@@ -472,7 +488,7 @@ window.LaoheClub = (() => {
     if (scope === 'team' && !state.teamReader) { tell('',false,false); return; }
     tell('正在读发言…',false,false);
     try {
-      const next = await request('feed',{scope,before:cursor});
+      const next = state ? await request('feed',{scope,before:cursor}) : await publicRead('feed',team,cursor);
       if (serial !== reading) return;
       if (!more) avatars.clear();
       for (const [code,uri] of Object.entries(next.avatars || {})) avatars.set(code,uri);
@@ -726,6 +742,7 @@ window.LaoheClub = (() => {
       case 'dismiss': await confirmed(data); break;
       case 'yes': await confirmed(button.clubAction); break;
       case 'more': await refresh(true,false); break;
+      case 'read-public': await refresh(false,false); break;
       case 'reply':
       case 'edit': respond(data); break;
       case 'public':
@@ -768,8 +785,9 @@ window.LaoheClub = (() => {
   function fallback() {
     toolbar.hidden = true;
     composer.innerHTML = official
-      ? `<div class="club-welcome"><p>暂时连接不上球队看台，阵容和游戏仍可使用。</p>${action('retry','重新连接')}</div>`
+      ? `<div class="club-welcome"><p>账号暂时未连接，仍可查看公开区。</p><div class="club-actions">${action('read-public','刷新留言')}${action('retry','重新连接')}</div></div>`
       : `<div class="club-welcome"><p>到腾讯云正式站查看最新留言、登录和评价球员。</p>${link('1','前往球队看台')}</div>`;
+    if (official && !state) refresh(false,false);
   }
   async function recheck() {
     if (sending) { accountChanged = true; return; }
@@ -787,6 +805,8 @@ window.LaoheClub = (() => {
         keepDraft();
         await loadAccount();
         await refresh();
+      } else if (trial?.isOpen()) {
+        await loadAccount();
       }
     } catch {
       forget();
@@ -823,6 +843,39 @@ window.LaoheClub = (() => {
   function setup() {
     team = ACTIVE_PROFILE.id;
     alignBoard = prepareBoardLink();
+    trial = window.LaoheTrial?.install({
+      active:team, official, origin, formations:FORMATIONS, time, escape,
+      access:()=>({
+        signedIn:!!sessionId && state?.signedIn===true && !state.visitor,
+        code:state?.me?.code, badge:state?.me?.badge?.team,
+        canTrial:state?.canTrial, teamReader:state?.teamReader, pending:!!state?.pending, paused:state?.paused
+      }),
+      read:id=>publicRead('getTrial',id),
+      request:(op,payload)=>{
+        if (!sessionId || !state?.canTrial || state.me?.badge?.team!==team ||
+            !['trialForEdit','saveTrial'].includes(op)) throw problem('MEMBERS_ONLY');
+        return request(op,op==='saveTrial'?{trialData:payload.trialData}:{});
+      },
+      denied:()=>{
+        if (state) state.canTrial = false;
+        markButtons();
+        recheck();
+      },
+      claim:()=>{
+        if (state?.signedIn && state.me && !state.me.badge && !state.pending) claimForm();
+        else if (state?.visitor) loginForm();
+        else account();
+      },
+      board:target=>{
+        goBoard();
+        if (scope!==target) perform(async()=>{
+          keepDraft();
+          if (target==='team') await loadAccount();
+          scope = target;
+          await refresh();
+        },false);
+      }
+    });
     if (official) composer.innerHTML = '<p role="status">正在连接球队看台…</p>';
     historyReady = true;
     byId('club-season').textContent = teamName(team);

@@ -1,0 +1,12 @@
+.heading{background:#102d4c;color:white;padding:34rpx;border-radius:16rpx;margin-bottom:6rpx}
+.heading .headline{margin:12rpx 0;font-size:48rpx}
+.blurb{font-size:26rpx;color:#dce7ed}
+.page .story{width:100%;text-align:left;justify-content:flex-start;gap:26rpx;padding:28rpx 0;border-bottom:2rpx solid #d6dfda}
+.old{background:#eee5d8;width:184rpx;height:236rpx;border-radius:9rpx;overflow:hidden;flex-shrink:0}
+.old image{display:block;width:100%;height:100%}
+.copy{flex:1;min-width:0}
+.note{margin:12rpx 0 16rpx}
+.more{color:#0b5a46;font-size:24rpx}
+.special{display:grid;grid-template-columns:1fr 1fr;gap:22rpx}
+.old-card{flex-direction:column;gap:12rpx;font-size:27rpx}
+.old-card image{background:#e2e9f0;width:100%;height:392rpx;border-radius:12rpx}

@@ -12,7 +12,8 @@
 - [创建我的球队](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/teams.html)可以改队名、配色和照片，一次粘贴整队名单。点「快速分队」选到场的人、排主客两队、交换队员，再复制分组发群。支持 5、7、8 和 11 人制，导出可独立打开的 HTML 球场、PNG 海报和 JSON 名单。资料存在本机，详见[工作台用法](docs/teams.md)。
 - 全队海报收录航空版画、银泉冬阳、雨夜球场、西湖冬韵四款 36 人图，网站提供 1440 × 2560 WebP。阵容导出仍是 PNG，正式站和 Pages 的八人制单名工作人员版面附本队图鉴二维码。
 - [球队看台](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&club=1)支持公开留言、回复和球员评分。可以用访客身份，也可以 [登录网站账号](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&club=login)。选择常用头像和昵称后，云端自动附上固定短号。队员申请由系统管理员或本队已获授权的队长核实。
-- 报名、MVP 和线上讨论请用腾讯云正式站。GitHub Pages 提供静态浏览和本机游戏，并链接到正式站看台。微信小程序另有[构建与上线说明](miniprogram/README.md)。
+- **球队试排** · [之翼](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=wings-8&trial=1) · [只因](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=zhiyin-8&trial=1) · [十一人制](https://laohe-wings-lineup-d3cz65831519b-1429692601.tcloudbaseapp.com/?team=legacy-11&trial=1)。每队一份，打开链接就能看。认证队员可调阵型、点两位球员换位，确认「保存并同步」后，其他手机刷新即可看到。正式阵容不变。[怎样成为队员](docs/CLUB.md#网站队员怎样加入讨论)
+- 报名、MVP、球队试排和讨论请用腾讯云站。GitHub Pages 提供静态浏览和本机游戏，试排和看台链接会打开腾讯云对应球队。微信端有两个独立项目。[球队资料册](miniprogram-personal/README.md)的试排只保存在本机。[完整开发项目](miniprogram/README.md)另含名片、看台、球队试排同步和游戏。构建完成不代表已公开发布。
 
 本地检查和线上部署分别验收。腾讯云静态托管应核对网站根目录的 `release.json`、实际页面和云函数行为。GitHub Pages 也可能从主分支根目录直接发布，此时没有发布清单。要点开新球员卡和决赛海报，检查实际图片和保存功能。
 

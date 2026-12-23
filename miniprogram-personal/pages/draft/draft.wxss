@@ -1,0 +1,8 @@
+@import "../../pitch.wxss";
+.draft{padding-bottom:calc(165rpx + env(safe-area-inset-bottom))}
+.draft .tabs{margin-top:18rpx}
+.instructions{padding:14rpx 0}
+.dock{position:fixed;bottom:0;left:0;right:0;z-index:4;margin:auto;max-width:600px;padding:16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));background:#fff;border-top:2rpx solid #d9e3df;box-shadow:0 -10rpx 22rpx rgba(5,37,37,.06)}
+.dock-buttons{display:flex;gap:12rpx}
+.dock-buttons .primary{flex:1}
+.label{font-weight:600;font-size:27rpx}

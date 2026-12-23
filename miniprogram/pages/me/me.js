@@ -1,7 +1,7 @@
 const ui=require('../../utils/cloud')
 const club=require('../../utils/club')
 
-const noRole=()=>({captain:false,systemAdmin:false,canReviewMembers:false,canEditLineup:false,teamReader:false})
+const noRole=()=>({captain:false,systemAdmin:false,canReviewMembers:false,canEditLineup:false,canTrial:false,teamReader:false})
 const emptyLookup=()=>({lookupOpen:false,lookupCode:'',candidate:null,lookupError:''})
 const emptyReview=()=>({queue:null,checking:false,...emptyLookup()})
 const emptyClaim=()=>({memberIndex:-1,search:'',matches:[],claiming:false})
@@ -62,6 +62,7 @@ Page({
         pending:pending ? club.name(pending.team)+' · '+club.label(pending) : '',
         captain:!!result.captain,systemAdmin:!!result.systemAdmin,canReviewMembers:!!(result.canReviewMembers || result.captain),
         canEditLineup:!!result.canEditLineup,teamReader:!!(person && result.teamReader),paused:!!result.paused,
+        canTrial:!!(person && result.canTrial===true && result.me.badge && result.me.badge.team===team),
         badgeTeam:person && person.badge ? result.me.badge.team : '',
         badgeName:person && person.badge ? club.name(result.me.badge.team) : '',
         members:this.people.map(club.label),matches:claiming?findMembers(this.people,''):[],
@@ -191,6 +192,12 @@ Page({
     const {connected,team,teamReader,badgeTeam}=this.data
     if(connected && (teamReader || badgeTeam))this.openBoard(teamReader?team:badgeTeam,true)
   },
+  trial(){
+    const {team,connected,canTrial,saving,checking}=this.data
+    if(connected && canTrial && !saving && !checking && team===ui.appTeam()){
+      wx.navigateTo({url:'/pages/trial/trial?team='+team})
+    }
+  },
   lineup(){
     const {team,connected,canEditLineup,saving,checking,paused}=this.data
     if(connected && canEditLineup && !saving && !checking && !paused && team===ui.appTeam()){
@@ -231,7 +238,7 @@ Page({
     const claim=op==='approve'||op==='reject'
     const item=(claim?queue.claims:queue.reports)[Number(index)]
     if(!item || claim && item.code===person.code || !claim && !this.data.captain)return
-    const question={approve:'已和本人核对短号，允许参加本队讨论、调整阵容和球员状态？',reject:'拒绝这次认领？',
+    const question={approve:'已和本人核对短号，允许参加本队讨论、同步球队试排、调整正式阵容和球员状态？',reject:'拒绝这次认领？',
       remove:'隐藏被举报的发言？隐藏主帖也会隐藏回复。',dismiss:'保留发言并结束本次举报？'}
     let who=claim?item.player+'\n'+item.nickname+' · '+item.code+'\n':''
     if(op==='approve'){
@@ -294,7 +301,7 @@ Page({
     const serial=this.serial
     if(!this.canReview() || !queue || !candidate || candidate.code!==lookupCode || candidate.code===person.code)return
     const ok=await ui.confirm('撤销队员认证',candidate.badge+'\n'+candidate.nickname+' · '+candidate.code+
-      '\n撤销后不再凭此认证参加队内讨论和调整阵容。管理权限独立保留。','撤销认证')
+      '\n撤销后不再凭此认证参加队内讨论、同步试排或调整正式阵容。管理权限独立保留。','撤销认证')
     if(!ok || !this.current(serial) || !this.canReview() || candidate!==this.data.candidate || queue!==this.data.queue)return
     this.setData({checking:true,lookupError:''})
     try{
