@@ -64,6 +64,8 @@ test('all WeChat routes, event handlers, short paths and tab targets exist',()=>
   }
   const project=require('../miniprogram/project.config.json');
   assert.equal(project.appid,'touristappid');
+  // Without an explicit project type, Nightly may restart the compiler during upload.
+  assert.equal(project.compileType,'miniprogram');
   assert.ok(source('pages/me/me.wxml').includes('open-type="chooseAvatar"'));
   assert.ok(source('pages/me/me.wxml').includes('type="nickname"'));
   assert.doesNotMatch(source('pages/me/me.js'),/storage/i);
