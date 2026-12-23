@@ -147,7 +147,7 @@ test('quiz and matching covers show scope, scores and no guessed names or questi
   }
   const {render,log}=device();
   for(const patch of [{total:7},{score:9},{score:-1},{score:0,longest:1},{mode:'memory',total:6,score:5},
-    {covers:['cloud://x',covers[0]]},{covers:[covers[0],'/generated/cards/../../abc.webp']}]){
+    {covers:['cloud://x',covers[0]]},{covers:[covers[0],'/generated/cards/../../abc.jpg']}]){
     await assert.rejects(render({mode:'faces',score:3,total:8,longest:1,covers,...patch},'cover'));
   }
   assert.equal(log.dimensions.length,0);

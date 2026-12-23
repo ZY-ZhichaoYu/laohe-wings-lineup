@@ -9,7 +9,7 @@
       <text class="num">{{card.num==='★' || card.num==='∞'?card.num:'№ '+card.num}}</text>
     </view>
     <view class="player-photo picture" bindtap="flip">
-      <image wx:if="{{red?card.home:card.cover}}" webp src="{{red?card.home:card.cover}}" mode="aspectFit"></image>
+      <image wx:if="{{red?card.home:card.cover}}" src="{{red?card.home:card.cover}}" mode="aspectFit"></image>
       <text wx:else class="num">{{card.num}}</text>
     </view>
     <view class="split"><view class="heading">{{card.name}}</view><text class="note">{{card.role || card.pos}}</text></view>

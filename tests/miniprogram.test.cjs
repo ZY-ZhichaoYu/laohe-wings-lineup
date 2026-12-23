@@ -66,6 +66,7 @@ test('all WeChat routes, event handlers, short paths and tab targets exist',()=>
   assert.equal(project.appid,'touristappid');
   // Without an explicit project type, Nightly may restart the compiler during upload.
   assert.equal(project.compileType,'miniprogram');
+  assert.deepEqual(project.packOptions.include,[{type:'folder',value:'generated/cards'}]);
   assert.ok(source('pages/me/me.wxml').includes('open-type="chooseAvatar"'));
   assert.ok(source('pages/me/me.wxml').includes('type="nickname"'));
   assert.doesNotMatch(source('pages/me/me.js'),/storage/i);
@@ -83,12 +84,17 @@ test('the mini build reuses the site assets, both editions and exactly the appro
   assert.equal(mini.archive.filter(p=>p.status==='已毕业').length,5);
   assert.equal(current.find(p=>p.num===14).name,'范小睿');
   assert.ok(mini.teams[OLD].starters.concat(mini.teams[OLD].bench).some(p=>p.num===14&&p.name==='钱诚浩'));
-  const images=new Set(mini.archive.flatMap(p=>p.pictures).concat(players.concat(mini.legends).map(p=>p.cover)).filter(Boolean));
+  const everyone=players.concat(...Object.values(mini.teams).map(t=>t.staff),mini.archive,mini.legends);
+  const images=new Set(everyone.flatMap(p=>[p.cover,p.home,...p.pictures||[]]).filter(Boolean));
+  assert.ok(images.size>=101);
+  assert.deepEqual(new Set(fs.readdirSync(path.join(dir,'generated/cards')).map(n=>'/generated/cards/'+n)),images);
   let bytes=0;
   for(const src of images){
-    assert.match(src,/^\/generated\/cards\/[0-9a-f]{16}\.webp$/);
+    assert.match(src,/^\/generated\/cards\/[0-9a-f]{16}\.jpg$/);
     const data=fs.readFileSync(path.join(dir,src));
-    assert.equal(data.toString('ascii',8,12),'WEBP');
+    assert.equal(data.subarray(0,3).toString('hex'),'ffd8ff');
+    assert.equal(data.subarray(-2).toString('hex'),'ffd9');
+    assert.equal(path.basename(src,'.jpg'),require('node:crypto').createHash('sha256').update(data).digest('hex').slice(0,16));
     bytes+=data.length;
   }
   assert.ok(bytes<1800000);
@@ -196,6 +202,41 @@ test('a late cloud photo error cannot clear a different kit or restore an intent
   home.imageError(event({side:'cover',src:awaySrc}));
   assert.equal(home.data.picked.cover,'');
   assert.match(source('pages/home/home.wxml'),/data-src=.+data-side=.+binderror="imageError"/);
+});
+
+test('the wings 20 modal retries a failed kit and never revives a removed photo',()=>{
+  const {page}=device();
+  const home=page('home');
+  const squad=structuredClone(ui.lineupView(ui.teams[WINGS],false));
+  home.setData({team:WINGS,squad});
+  home.player(event({num:20,name:'张子冲'}));
+  const {cover,home:red}=home.data.picked;
+  for(const src of [cover,red]){
+    assert.match(src,/^\/generated\/cards\/[0-9a-f]{16}\.jpg$/);
+    assert.ok(fs.existsSync(path.join(dir,src)));
+  }
+  assert.notEqual(red,cover);
+  home.imageError(event({side:'cover',src:cover}));
+  assert.equal(home.data.red,true);
+  home.retryPhoto();
+  assert.equal(home.data.red,false);
+  assert.equal(home.data.picked.cover,cover);
+  home.imageError(event({side:'cover',src:cover}));
+  home.imageError(event({side:'home',src:red}));
+  assert.equal(home.data.picked.failed,'home');
+  home.preview();
+  assert.equal(home.data.picked.home,red);
+  assert.equal(home.data.red,true);
+  home.imageError(event({side:'home',src:red}));
+  const selected=squad.starters.concat(squad.bench).find(p=>p.num===20);
+  selected.home='';
+  home.retryPhoto();
+  assert.equal(home.data.picked.home,'');
+  assert.equal(home.data.red,false);
+  assert.equal(home.data.picked.cover,cover);
+  home.dismiss();
+  home.retryPhoto();
+  assert.equal(home.data.picked,null);
 });
 
 test('WeChat lineup uses fresh live data, falls back offline and does not carry old interactions or foreign photos',async()=>{

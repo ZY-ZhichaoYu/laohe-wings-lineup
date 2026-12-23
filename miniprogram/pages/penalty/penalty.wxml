@@ -2,11 +2,11 @@
   <block wx:if="{{phase==='select'}}">
     <view class="row more-games">
       <button class="grow other-game" data-game="memory" bindtap="arcade">
-        <view class="card-stack"><image webp mode="aspectFill" src="{{pair[1].cover}}"></image><image webp mode="aspectFill" src="{{pair[0].cover}}"></image></view>
+        <view class="card-stack"><image mode="aspectFill" src="{{pair[1].cover}}"></image><image mode="aspectFill" src="{{pair[0].cover}}"></image></view>
         <view>阵容翻牌<view>6 对卡片　›</view></view>
       </button>
       <button class="grow other-game" data-game="faces" bindtap="arcade">
-        <view class="mystery"><image webp mode="aspectFill" src="{{pair[1].cover}}"></image><text>?</text></view>
+        <view class="mystery"><image mode="aspectFill" src="{{pair[1].cover}}"></image><text>?</text></view>
         <view>看脸猜队友<view>8 题接力　›</view></view>
       </button>
     </view>
@@ -19,7 +19,7 @@
     <view class="pair">
       <button class="select select-card {{side===1?'away':''}}" wx:for="{{pair}}" wx:key="playerKey" wx:for-index="side" data-seat="{{side}}" bindtap="picker" aria-label="更换球员 {{item.identity}} {{item.name}}">
         <view class="split"><text class="small">{{mode===2?(side?'射手':'你守门'):mode===1?(side?'玩家二':'玩家一'):(side?'电脑':'你')}} · {{item.club}}</text><text class="num">{{item.num==='领'?'领队':item.num}}</text></view>
-        <image class="photo" webp mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
+        <image class="photo" mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{1+item.light*0.075}})"></image>
         <view class="player">{{item.name}}　⌄</view>
         <view class="moniker">{{item.historyCode?(item.jersey?'球衣卡':red?'主场红卡':'客场蓝卡'):item.badge}}</view>
         <view class="small">{{mode===2?'最佳 '+item.best+' / 8':item.stats}}</view>
@@ -47,7 +47,7 @@
     <view class="choices"><button wx:for="{{filters}}" wx:key="*this" data-filter="{{index}}" class="{{index===filter?'active':''}}" bindtap="filter">{{item}}</button></view>
     <view class="options">
       <button wx:for="{{results}}" wx:key="playerKey" data-player-key="{{item.playerKey}}" disabled="{{item.opponent}}" bindtap="select" class="option {{item.selected?'chosen':''}}">
-        <image webp lazy-load mode="aspectFit" src="{{item.cover}}"></image>
+        <image lazy-load mode="aspectFit" src="{{item.cover}}"></image>
         <text wx:if="{{item.opponent||item.selected||item.jersey}}" class="option-tag">{{item.opponent?'已是对手':item.selected?'已选中':'球衣卡'}}</text>
         <view>{{item.name}}</view><text class="small">{{item.identity}}</text>
       </button>
@@ -65,7 +65,7 @@
     </view>
     <view class="paper">
       <view class="row line-stat" wx:for="{{ledger}}" wx:key="playerKey">
-        <image webp src="{{item.cover}}" mode="aspectFit"></image>
+        <image src="{{item.cover}}" mode="aspectFit"></image>
         <view class="grow"><view class="strong">{{item.name}}　<text class="gold-text small">{{item.historyCode?item.identity:item.badge}}</text></view>
           <view class="note">{{item.games}} 场 · {{item.wins}} 胜 · {{item.goals}} 球 · {{item.saves}} 扑救</view>
           <view wx:if="{{item.runs}}" class="note">闪电扑救最佳　{{item.best}} / 8</view>
@@ -78,7 +78,7 @@
     <view class="split"><view class="heading">{{phase==='build'?'给朋友出 5 球':'好友挑战'}}</view><button class="minor" bindtap="restart">自由选人</button></view>
     <view class="hero stack center">
       <view class="kicker">{{phase==='build'?'射手出题':'门将接招'}}</view>
-      <image class="challenge-card" webp mode="aspectFit" src="{{phase==='build'?pair[0].cover:pair[1-kicker].cover}}"></image>
+      <image class="challenge-card" mode="aspectFit" src="{{phase==='build'?pair[0].cover:pair[1-kicker].cover}}"></image>
       <view class="heading">{{phase==='build'?pair[0].name:pair[1-kicker].name}}</view>
       <view class="small" wx:if="{{pair[0].historyCode||pair[1].historyCode}}">{{phase==='build'?pair[0].identity:pair[1-kicker].identity}}</view>
       <view class="note">{{phase==='build'?(draft.length===5?'方向已藏好，可以交给朋友了。':'连选 5 次射门方向，朋友扑出 3 球就过关。'):tip}}</view>
@@ -105,7 +105,7 @@
       </view>
       <view class="tally">
         <view class="face" wx:for="{{pair}}" wx:key="playerKey">
-          <image webp class="small-photo" mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{compared?1:1+item.light*0.075}})"></image>
+          <image class="small-photo" mode="aspectFit" src="{{item.cover}}" style="filter:brightness({{compared?1:1+item.light*0.075}})"></image>
           <view class="strong">{{item.name}}</view>
           <view class="small moniker">{{item.badge}}</view>
           <view class="pips">{{mode===2||drill?(index===kicker?'射进':'扑出'):pips[index]}}</view>

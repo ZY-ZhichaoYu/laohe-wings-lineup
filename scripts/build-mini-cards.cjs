@@ -1,6 +1,6 @@
 'use strict';
-// Maintenance command only. Clean checkouts consume the checked-in small portraits
-// without external tools. The source digest catches an accidentally stale card.
+// Maintenance command only. Normal builds use these checked-in previews and
+// Pillow, without requiring FFmpeg. The digest detects stale cards.
 require('./prepare-cup.cjs');
 const fs = require('node:fs');
 const crypto = require('node:crypto');

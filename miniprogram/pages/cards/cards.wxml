@@ -17,9 +17,9 @@
     <view wx:if="{{cards.length}}" class="tiles">
       <button wx:for="{{cards}}" wx:key="key" class="tile" bindtap="open" data-key="{{item.key}}">
         <view class="player-photo {{kit}}">
-          <image wx:if="{{item.src}}" webp lazy-load src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="error"/>
+          <image wx:if="{{item.src}}" lazy-load src="{{item.src}}" mode="aspectFit" data-src="{{item.src}}" binderror="error"/>
           <text wx:else class="num">{{item.num}}</text>
-          <text class="tag" wx:if="{{item.original || item.jersey || !item.src}}">{{item.original ? '原照' : '背号卡'}}</text>
+          <text class="tag" wx:if="{{item.original || item.jersey || !item.src}}">{{item.failed ? '点开重试' : item.original ? '原照' : '背号卡'}}</text>
         </view>
         <view class="who"><text class="num">{{item.num}}</text> {{item.name}}</view>
         <text wx:if="{{group === 'all'}}" class="small pale">{{item.group}}</text>
@@ -39,7 +39,8 @@
     <swiper class="large" current="{{slide}}" bindchange="flip">
       <swiper-item wx:for="{{player.pages}}" wx:key="key">
         <view class="player-photo {{item.key}}">
-          <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFit" bindtap="zoom" data-src="{{item.src}}" binderror="error"/>
+          <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" bindtap="zoom" data-src="{{item.src}}" binderror="error"/>
+          <button wx:elif="{{item.failed}}" class="line" bindtap="retryPhoto">图片未载入，点此重试</button>
           <view wx:else class="center"><view class="num">{{player.num}}</view>背号卡</view>
         </view>
       </swiper-item>
@@ -55,7 +56,7 @@
     <view wx:if="{{large}}" class="viewer">
       <movable-area scale-area class="frame">
         <movable-view class="frame" direction="all" scale scale-min="1" scale-max="4">
-          <image class="frame" webp src="{{large}}" mode="aspectFit" data-src="{{large}}" binderror="error"/>
+          <image class="frame" src="{{large}}" mode="aspectFit" data-src="{{large}}" binderror="error"/>
         </movable-view>
       </movable-area>
       <view class="split"><text>双指缩放 · 拖动查看</text><button class="gold" bindtap="zoom">收起大图</button></view>

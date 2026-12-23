@@ -25,7 +25,7 @@
       <view class="ar-art">
         <block wx:for="{{v.sample}}" wx:key="num">
           <view wx:if="{{index < 2}}" class="ar-tiny ar-tiny-{{index}}">
-            <image wx:if="{{item.src}}" webp mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
+            <image wx:if="{{item.src}}" mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
             <text wx:else class="num">{{item.num}}</text>
           </view>
         </block>
@@ -39,7 +39,7 @@
     <button class="ar-ticket ar-green" data-act="faces" bindtap="act">
       <view class="ar-art">
         <view class="ar-portrait">
-          <image wx:if="{{v.sample[2].src}}" webp mode="aspectFill" src="{{v.sample[2].src}}" data-src="{{v.sample[2].src}}" binderror="broken"/>
+          <image wx:if="{{v.sample[2].src}}" mode="aspectFill" src="{{v.sample[2].src}}" data-src="{{v.sample[2].src}}" binderror="broken"/>
           <text wx:else class="num">{{v.sample[2].num}}</text>
         </view>
       </view>
@@ -73,7 +73,7 @@
           <button wx:for="{{v.cards}}" wx:key="index" class="ar-card {{item.up ? item.kit : 'ar-down'}} {{item.hit ? 'ar-hit' : ''}} {{item.turning ? 'ar-turning' : ''}}"
             bindtap="act" data-act="pick" data-i="{{index}}" aria-label="第 {{index+1}} 张，{{item.up ? item.name : '翻牌'}}">
             <block wx:if="{{item.up}}">
-              <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
+              <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
               <text wx:else class="num">{{item.num}}</text>
               <view class="ar-name">{{item.name}}</view>
               <text wx:if="{{item.hit}}" class="ar-check">✓</text>
@@ -91,7 +91,7 @@
             data-step="{{v.step}}" data-i="{{item.index}}" class="ar-spot {{item.state}}" disabled="{{v.phase!=='play'}}"
             aria-label="{{item.num ? item.num+' 号 ' : item.role+' '}}{{item.name}}" style="left:{{item.x}}%;top:{{item.y}}%">
             <view class="ar-runner">
-              <image wx:if="{{item.src}}" webp mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
+              <image wx:if="{{item.src}}" mode="aspectFill" src="{{item.src}}" data-src="{{item.src}}" binderror="broken"/>
               <text wx:else class="num">{{item.num||item.role}}</text>
               <text wx:if="{{item.src}}" class="ar-number num">{{item.num||item.role}}</text>
               <view wx:if="{{item.state}}" class="ar-cue">{{item.state==='lit'?'⬟':item.state==='hit'?'✓':'×'}}</view>
@@ -112,7 +112,7 @@
       <block wx:else>
         <view class="ar-finder">
           <view class="ar-portrait {{v.high ? 'ar-high' : ''}}">
-            <image wx:if="{{v.src}}" webp src="{{v.src}}" data-src="{{v.src}}" mode="aspectFill" binderror="broken"/>
+            <image wx:if="{{v.src}}" src="{{v.src}}" data-src="{{v.src}}" mode="aspectFill" binderror="broken"/>
             <text wx:else class="num">{{v.number}}</text>
           </view>
         </view>
@@ -149,7 +149,7 @@
       </view>
       <button wx:if="{{v.wrong.length}}" class="ar-main ar-practice" bindtap="act" data-act="practice">重练 {{v.wrong.length}} 道错题</button>
       <view wx:for="{{v.wrong}}" wx:key="name" class="row ar-wrong">
-        <image wx:if="{{item.src}}" webp src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
+        <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" data-src="{{item.src}}" binderror="broken"/>
         <view class="grow strong">{{item.num ? item.num+' 号' : item.role}} {{item.name}}</view>
         <view class="ar-no note">选了 {{item.guess}}</view>
       </view>

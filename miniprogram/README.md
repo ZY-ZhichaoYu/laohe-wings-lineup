@@ -11,6 +11,7 @@
 在仓库根目录用 PowerShell 运行。AppID 在微信公众平台的开发管理中查找，只传 AppID，不需要 AppSecret。启动微信开发者工具后把对应的构建目录作为项目根目录。测试项目和正式项目互相独立。
 
 ```powershell
+python -m pip install -r scripts/requirements-build.txt
 npm.cmd run check
 npm.cmd test
 $env:LAOHE_TEST_APPID = Read-Host '小程序测试号 AppID'
@@ -61,7 +62,11 @@ npm.cmd run build:mini
 
 阵容详情、图鉴、抽卡和球队记忆都能带人去罚点球。入口只匹配已公开的身份。对同一号码的不同队员，点入后优先安排两代同号对阵。仅存在于本机或云端的新名字不会套用原球员的身份。
 
-一般构建直接读取仓库里的缩略图。维护球员卡时，先更新网站原图及预览，再用安装了 FFmpeg 的电脑执行 `npm.cmd run build:mini-cards`。提交 `media/mini-kits.json` 后重新构建，校验原图指纹和包体积。独立球队工作台及离线导出位于网页端。
+小程序构建会校验公开缩略图，并用网站已有的 Pillow 依赖转为 JPEG。微信开发工具可读取本地 WebP，但[上传文件白名单](https://developers.weixin.qq.com/miniprogram/dev/framework/structure.html)没有 WebP。`packOptions.include` 将 `generated/cards` 明确列入包中。请勿将手动修改的图片放进这个生成目录。
+
+上传前在微信开发者工具打开「详情 → 代码依赖分析」，刷新后对照构建输出检查总文件数及 `packOptions` 包含的图片数量。当前完整版应为 166 个文件，其中 101 张 JPEG 约 1.55 MiB。预览或上传的主包应大于图片合计体积。如仅有约 300 KiB，请停止分发并复查。真机分别核对「只因 → 红蓝图鉴」和「之翼 → 20 号」的红蓝切换。
+
+维护球员卡时，先更新网站原图及预览，再用安装了 FFmpeg 的电脑执行 `npm.cmd run build:mini-cards`。提交 `media/mini-kits.json` 后重新构建，校验原图指纹和包体积。独立球队工作台及离线导出位于网页端。
 
 ## 每日传球接力
 

@@ -11,7 +11,9 @@ const generated=path.join(root,'miniprogram','generated');
 const hash=data=>crypto.createHash('sha256').update(data).digest('hex');
 const assert=(ok,reason)=>{if(!ok)throw Error(reason);};
 const js=data=>Buffer.from("'use strict'\nmodule.exports = "+JSON.stringify(data)+'\n');
-const cardPattern=/^\/generated\/cards\/[a-f0-9]{16}\.webp$/;
+const {checkPortrait,staleCards} = require('./mini-photos.cjs');
+const {packOptions} = require('../miniprogram/project.config.json');
+const cardPattern=/^\/generated\/cards\/[a-f0-9]{16}\.jpg$/;
 const pages=['home','album','memory','card','draft'].map(p=>'pages/'+p+'/'+p);
 
 function buildFiles(){
@@ -62,7 +64,7 @@ function buildFiles(){
   put('generated/slots.js',js(slots));
   for(const file of pictures){
     const data=fs.readFileSync(path.join(generated,path.basename(path.dirname(file)),path.basename(file)));
-    assert(hash(data).startsWith(path.basename(file,'.webp')),'Portrait checksum mismatch');
+    checkPortrait(file.slice(1),data);
     put(file.slice(1),data);
   }
   put('generated/crest.jpg',fs.readFileSync(path.join(root,'assets','team','logo-home.jpg')));
@@ -75,7 +77,7 @@ function buildFiles(){
   let bytes=0;
   for(const [name,data] of files){
     bytes+=data.length;
-    if(/\.(jpg|webp)$/.test(name))continue;
+    if(name.endsWith('.jpg'))continue;
     const s=data.toString('utf8');
     if(name.endsWith('.json'))JSON.parse(s);
     if(name.endsWith('.js'))new vm.Script(s,{filename:name});
@@ -97,7 +99,7 @@ function buildProject(){
   const appid=process.env.LAOHE_MINI_APPID || 'touristappid';
   assert(appid==='touristappid'||(/^wx[a-f0-9]{16}$/.test(appid)&&appid!==process.env.LAOHE_TEST_APPID),'Check registered AppID');
   const config={projectname:'laohe-football-album',description:'老和山足球 · 球队资料册',
-    appid,compileType:'miniprogram',miniprogramRoot:'miniprogram/',
+    appid,compileType:'miniprogram',miniprogramRoot:'miniprogram/',packOptions,
     setting:{urlCheck:true,es6:true,enhance:true,postcss:true,minified:true,compileHotReLoad:true}};
   const project=path.join(base,'project.config.json');
   function guard(file){
@@ -110,6 +112,7 @@ function buildProject(){
     const old=JSON.parse(fs.readFileSync(project,'utf8'));
     assert(old.projectname===config.projectname&&(old.appid===appid||old.appid==='touristappid'),'Refusing to change existing app');
   }
+  const outdated=new Set(staleCards(dir,files));
   function checkTree(parent){
     guard(parent);
     if(!fs.existsSync(parent))return;
@@ -117,7 +120,7 @@ function buildProject(){
       const file=path.join(parent,entry.name);
       guard(file);
       if(entry.isDirectory())checkTree(file);
-      else assert(entry.isFile()&&files.has(path.relative(dir,file).split(path.sep).join('/')),'Unexpected project file '+file);
+      else assert(entry.isFile()&&(outdated.has(file)||files.has(path.relative(dir,file).split(path.sep).join('/'))),'Unexpected project file '+file);
     }
   }
   checkTree(dir);
@@ -126,6 +129,7 @@ function buildProject(){
     fs.mkdirSync(path.dirname(file),{recursive:true});
     if(!fs.existsSync(file)||!fs.readFileSync(file).equals(data))fs.writeFileSync(file,data);
   }
+  for(const old of outdated)fs.unlinkSync(old);
   fs.writeFileSync(project,JSON.stringify(config,null,2)+'\n');
   console.log('wx-personal · '+pages.length+' pages, '+portraits+' portraits, '+files.size+' files, '+bytes+' bytes');
 }

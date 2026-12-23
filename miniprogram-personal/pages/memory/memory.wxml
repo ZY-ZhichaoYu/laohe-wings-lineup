@@ -5,7 +5,7 @@
     <text class="blurb">从旧球衣、旧照片，找到当年的队友。</text>
   </view>
   <button wx:for="{{entries}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="story">
-    <view class="old"><image src="{{item.src}}" mode="aspectFit" webp lazy-load/></view>
+    <view class="old"><image src="{{item.src}}" mode="aspectFit" lazy-load/></view>
     <view class="copy">
       <view class="pair"><view class="title"><text class="no">{{item.num}}</text>{{item.name}}</view>
         <text class="stamp">{{item.role}}</text></view>
@@ -16,7 +16,7 @@
   <view class="section-name">往年纪念卡</view>
   <view class="special">
     <button wx:for="{{special}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-side="away" class="old-card">
-      <image src="{{item.src}}" mode="aspectFit" webp lazy-load/>
+      <image src="{{item.src}}" mode="aspectFit" lazy-load/>
       <text>{{item.num}}　{{item.name}}</text>
     </button>
   </view>

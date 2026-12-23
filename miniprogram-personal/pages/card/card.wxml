@@ -9,7 +9,7 @@
     </view>
     <swiper class="viewer" current="{{slide}}" duration="220" bindchange="flip">
       <swiper-item wx:for="{{player.sides}}" wx:key="src">
-        <view class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image webp mode="aspectFit" src="{{item.src}}"/></view>
+        <view class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image mode="aspectFit" src="{{item.src}}"/></view>
       </swiper-item>
     </swiper>
     <view class="tabs switch" wx:if="{{player.sides.length>1}}">
@@ -31,7 +31,7 @@
   <view class="empty" wx:else><view class="title">暂时找不到这张球员卡</view><button class="soft" bindtap="album">去球员册查找</button></view>
   <view wx:if="{{large}}" class="overlay">
     <movable-area class="full" scale-area>
-      <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" webp src="{{large}}" mode="aspectFit" class="full"/></movable-view>
+      <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" src="{{large}}" mode="aspectFit" class="full"/></movable-view>
     </movable-area>
     <button bindtap="close" class="close">关闭大图</button>
   </view>
