@@ -11,7 +11,7 @@
   const modal=$('studio-modal');
   const first=seed.data ? T.unpack(seed.data) : T.demo();
   let app={teams:[first],active:first.id}, undo=null, selected=null, incoming=null;
-  let formAction=null, onPhoto=null, draft=null, toastTimer, ready=false;
+  let formAction=null, onPhoto=null, draft=null, toastTimer, ready=false, modalOpener=null, exporting=false;
   window.TeamStudio=Object.freeze({
     current() {
       const t=current();
@@ -34,8 +34,10 @@
   }
   function error(err) {
     if (!modal.open) return notice(err.message);
-    $('ts-error').textContent=err.message;
-    $('ts-error').hidden=false;
+    const el=$('ts-error');
+    el.textContent=err.message;
+    el.hidden=false;
+    el.scrollIntoView({block:'nearest'});
   }
 
   // Serialize local commits. A stale tab cannot silently replace fresher data.
@@ -195,6 +197,9 @@
     drawList();
   }
   function drawPitch() {
+    const activeEl=document.activeElement;
+    const focusKey=activeEl && (activeEl.closest('#ts-pitch,#ts-bench,#ts-guide')) ?
+      {ts:activeEl.dataset.ts,key:activeEl.dataset.key} : null;
     const t=current(), color=t[t.kit+'Color'];
     const layout=T.formation(t.shape);
     let k=0;
@@ -204,7 +209,7 @@
         const slot=k++, p=byId(t.slots[slot]);
         const label=p?p.num+' 号 '+p.name:'空位';
         const img=p?.[t.kit];
-        const face=img?'<span class="ts-face"><img src="'+img+'" alt=""><b>'+p.num+'</b></span>':shirt(p?.num||'',color);
+        const face=img?'<span class="ts-face"><img src="'+img+'" alt="" decoding="async"><b>'+p.num+'</b></span>':shirt(p?.num||'',color);
         tokens.push('<button class="ts-slot" type="button" data-ts="slot" data-key="'+slot+'" aria-pressed="'+(slot===selected)+'" aria-label="'+esc(r.role+' '+label)+'" title="'+esc(label)+'">'+
           (p?face:'<span class="ts-open">'+icon('plus')+'</span>')+'<span class="ts-name">'+esc(p?.name||r.role)+'</span></button>');
       }
@@ -228,6 +233,13 @@
     $('ts-guide').innerHTML=hint;
     $('ts-bench').innerHTML=bench.length?'<strong>替补</strong>'+bench.map(p=>
       button('place','<b>'+p.num+'</b>'+esc(p.name),'ts-sub'+(incoming===p.id?' ts-picked':''),p.id)).join(''):'';
+    if (focusKey && activeEl && !activeEl.isConnected && !modal.open) {
+      const sel=focusKey.ts==='slot'||focusKey.ts==='place'
+        ? `[data-ts="${focusKey.ts}"][data-key="${CSS.escape(focusKey.key||'')}"]`
+        : focusKey.ts ? `#ts-guide [data-ts="${CSS.escape(focusKey.ts)}"]` : '';
+      const target=sel ? $('studio').querySelector(sel) : null;
+      if (target) target.focus({preventScroll:true});
+    }
   }
   // Keep decoded photos and keyboard focus while changing slots or searching.
   // Replacing all 99 cards each time can cost tens of MB per tap.
@@ -253,6 +265,7 @@
       if (p[kit]) {
         const img=new Image();
         img.loading='lazy';
+        img.decoding='async';
         img.alt='';
         img.src=p[kit];
         card.thumb.replaceChildren(img);
@@ -320,6 +333,7 @@
     if (matchMedia('(max-width: 800px)').matches) board.scrollIntoView({block:'nearest'});
   }
   function dialog(title,html,action,submit,extra='') {
+    if (!modal.open) modalOpener=document.activeElement;
     $('ts-modal-heading').textContent=title;
     $('ts-content').innerHTML=html;
     $('ts-actions').innerHTML=extra+button('close',submit?'取消':'完成')+
@@ -328,7 +342,8 @@
     $('ts-error').hidden=true;
     if (!modal.open) modal.showModal();
     modal.scrollTop=0;
-    $('ts-content').querySelector('input:not([type="file"]),textarea,button')?.focus({preventScroll:true});
+    const first=$('ts-content').querySelector('input:not([type="file"]),textarea,button');
+    (first||$('ts-modal-heading')).focus({preventScroll:true});
   }
   function confirmRemove(title,html,action) {
     dialog(title,'<p>'+html+'</p><p class="ts-subtle">确认后可以撤销上一步。</p>',action,'确认移除');
@@ -427,15 +442,31 @@
       img.src=src;
     });
   }
+  async function allowedPhoto(file) {
+    if (['image/jpeg','image/png','image/webp'].includes(file.type)) return true;
+    if (file.type && file.type!=='application/octet-stream') return false;
+    try {
+      const head=new Uint8Array(await file.slice(0,12).arrayBuffer());
+      if (head.length>=3 && head[0]===0xff && head[1]===0xd8 && head[2]===0xff) return true;
+      if (head.length>=8 && head[0]===0x89 && head[1]===0x50 && head[2]===0x4e && head[3]===0x47) return true;
+      if (head.length>=12 && head[0]===0x52 && head[1]===0x49 && head[2]===0x46 && head[3]===0x46 &&
+          head[8]===0x57 && head[9]===0x45 && head[10]===0x42 && head[11]===0x50) return true;
+    } catch {}
+    return /\.(?:jpe?g|png|webp)$/i.test(file.name||'');
+  }
   async function resizePhoto(file) {
-    if (!file||file.size>12*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    if (!file||file.size>12*1024*1024||!(await allowedPhoto(file))) {
       throw Error('请选择 12 MB 以内的 JPG、PNG 或 WebP 照片。');
     }
     const url=URL.createObjectURL(file);
+    let canvas;
     try {
       const img=await loadImage(url);
+      if (!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>48000000) {
+        throw Error('照片尺寸过大，请换一张普通照片。');
+      }
       const ratio=Math.min(1,600/img.naturalWidth,800/img.naturalHeight);
-      const canvas=document.createElement('canvas');
+      canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
       canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
       const ctx=canvas.getContext('2d');
@@ -447,7 +478,10 @@
         if (src.length<T.MAX_IMAGE) return src;
       }
       throw Error('照片太大，请选更小的图片。');
-    } finally { URL.revokeObjectURL(url); }
+    } finally {
+      if (canvas) { canvas.width=0; canvas.height=0; }
+      URL.revokeObjectURL(url);
+    }
   }
   function choosePhoto(done) {
     onPhoto=done;
@@ -760,9 +794,12 @@
     }
   }
   async function exportFile(kind,b) {
+    if (exporting) return;
+    exporting=true;
     const t=current();
     const original=b.innerHTML;
-    b.disabled=true;
+    const siblings=[...modal.querySelectorAll('.ts-share button')];
+    siblings.forEach(el=>{el.disabled=true;});
     b.textContent='准备中…';
     try {
       let blob,name;
@@ -782,8 +819,9 @@
     } catch (e) {
       error(e instanceof TypeError?Error('导出失败，请检查网络后重试。'):e);
     } finally {
-      b.disabled=false;
-      b.innerHTML=original;
+      exporting=false;
+      siblings.forEach(el=>{if (el.isConnected) el.disabled=false;});
+      if (b.isConnected) b.innerHTML=original;
     }
   }
 
@@ -886,6 +924,15 @@
     if (!row) return;
     e.preventDefault();
     replacePhoto(e.dataTransfer.files[0],savePhoto(row.dataset.player));
+  });
+  modal.addEventListener('close',()=>{
+    if (modal.open) return;
+    formAction=null;
+    draft=null;
+    onPhoto=null;
+    const prev=modalOpener;
+    modalOpener=null;
+    if (prev && prev.isConnected && typeof prev.focus==='function') prev.focus({preventScroll:true});
   });
   document.addEventListener('keydown',event=>{
     if (event.key==='Escape'&&!document.querySelector('dialog[open]')&&(selected!==null||incoming)) {

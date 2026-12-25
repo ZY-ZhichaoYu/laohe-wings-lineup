@@ -39,11 +39,15 @@ function cupMembers() {
   })).sort((a, b) => Number(a.num) - Number(b.num));
 }
 
+const cupJerseyCache = new WeakMap();
 function cupJerseySources(master) {
   // A custom photo replacing a shirt card is still a photo. Some historical
   // snapshots lack the flag, so compare against the marked source files.
-  return new Set([...master.starters, ...master.bench, ...master.legends]
+  if (master && typeof master === 'object' && cupJerseyCache.has(master)) return cupJerseyCache.get(master);
+  const set = new Set([...master.starters, ...master.bench, ...master.legends]
     .filter(p => p.jerseyCard).flatMap(p => [p.avatarHome, p.avatarAway]).filter(Boolean));
+  if (master && typeof master === 'object') cupJerseyCache.set(master, set);
+  return set;
 }
 
 function cupCatalogue(competition, master, activeTeam, active, includeActiveStaff = false) {
@@ -195,10 +199,11 @@ function setupCup() {
     const backup = getDefaultPlayerAvatar(p, kit);
     return backup === p[kit] ? '' : backup;
   };
-  let swipe;
+  let swipe, opener = null;
 
   function show(view, heading, markup) {
     step = null;
+    if (!dialog.open) opener = document.activeElement;
     dialog.dataset.view = view;
     title.textContent = heading;
     body.innerHTML = markup;
@@ -254,11 +259,13 @@ function setupCup() {
         a.removeAttribute('href');
         try {
           const photo = await source.load(src);
+          if (!a.isConnected) return;
           image.src = photo.url;
           a.href = photo.url;
           a.textContent = '保存图片';
           a.onclick = null;
         } catch {
+          if (!a.isConnected) return;
           a.textContent = '重试加载原图';
           a.href = '#';
           a.onclick = e => { e.preventDefault(); prepare(); };
@@ -678,6 +685,9 @@ function setupCup() {
       url.searchParams.delete('photo');
       history.replaceState(history.state, '', url.href);
     }
+    const prev = opener;
+    opener = null;
+    if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
   });
   dialog.addEventListener('keydown', event => {
     if (step && ['ArrowLeft', 'ArrowRight'].includes(event.key) && event.target.tagName !== 'INPUT') {

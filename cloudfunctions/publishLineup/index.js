@@ -1,6 +1,6 @@
 const cloudbase = require('@cloudbase/node-sdk');
-const http = require('http');
 const https = require('https');
+const net = require('net');
 const crypto = require('crypto');
 const { handlePhotoAction } = require('./member-photos');
 const dns = require('dns');
@@ -8,7 +8,8 @@ const { resolveWorkspace, validateSnapshot, isPrivateIpv4, imageHostAllowlist, v
 
 const COLLECTION = 'lineups';
 const DEFAULT_DOC_ID = 'current';
-const MAX_PROXY_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_PROXY_IMAGE_BYTES = 4 * 1024 * 1024;
+const MAX_GEO_JSON_BYTES = 32 * 1024;
 const MAX_REVIEWS = 800;
 const MAX_REVIEWER_NAME_LENGTH = 18;
 const MAX_REVIEW_REPLIES = 80;
@@ -203,14 +204,14 @@ function extractHeaders(rawEvent = {}) {
 function extractClientIp(rawEvent = {}) {
   const headers = extractHeaders(rawEvent);
   const candidates = [
-    getHeaderValue(headers, 'x-forwarded-for'),
-    getHeaderValue(headers, 'x-real-ip'),
-    getHeaderValue(headers, 'x-client-ip'),
-    getHeaderValue(headers, 'x-original-forwarded-for'),
-    getHeaderValue(headers, 'cf-connecting-ip'),
     rawEvent.requestContext?.sourceIp,
     rawEvent.httpContext?.sourceIp,
-    rawEvent.ip
+    rawEvent.ip,
+    getHeaderValue(headers, 'x-real-ip'),
+    getHeaderValue(headers, 'x-forwarded-for'),
+    getHeaderValue(headers, 'x-client-ip'),
+    getHeaderValue(headers, 'x-original-forwarded-for'),
+    getHeaderValue(headers, 'cf-connecting-ip')
   ];
   const value = candidates.find(item => String(item || '').trim());
   return String(value || '').split(',')[0].trim();
@@ -404,8 +405,11 @@ function fetchJson(url, timeoutMs = 1600) {
       reject(new Error('invalid json url'));
       return;
     }
-    const client = parsed.protocol === 'https:' ? https : http;
-    const request = client.get(parsed, {
+    if (parsed.protocol !== 'https:') {
+      reject(new Error('only https json lookups are allowed'));
+      return;
+    }
+    const request = https.get(parsed, {
       timeout: timeoutMs,
       headers: {
         'User-Agent': 'laohe-wings-lineup-review/1.0',
@@ -413,7 +417,15 @@ function fetchJson(url, timeoutMs = 1600) {
       }
     }, response => {
       const chunks = [];
-      response.on('data', chunk => chunks.push(chunk));
+      let total = 0;
+      response.on('data', chunk => {
+        total += chunk.length;
+        if (total > MAX_GEO_JSON_BYTES) {
+          request.destroy(new Error('json response too large'));
+          return;
+        }
+        chunks.push(chunk);
+      });
       response.on('end', () => {
         if ((response.statusCode || 0) < 200 || (response.statusCode || 0) >= 300) {
           reject(new Error(`HTTP ${response.statusCode}`));
@@ -434,7 +446,8 @@ function fetchJson(url, timeoutMs = 1600) {
 
 async function resolveIpRegion(ip) {
   const value = String(ip || '').trim();
-  if (!value || value.startsWith('127.') || value === '::1') return '';
+  const family = net.isIP(value);
+  if (!family || (family === 4 && isPrivateIpv4(value)) || value === '::1') return '';
   const lookupUrls = [
     `https://api.ipbot.com/${encodeURIComponent(value)}`,
     `https://freeipapi.com/api/json/${encodeURIComponent(value)}`,
@@ -450,15 +463,10 @@ async function resolveIpRegion(ip) {
       lastError = error;
     }
   }
-  try {
-    const data = await fetchJson(`http://ip-api.com/json/${encodeURIComponent(value)}?fields=status,country,regionName,city`);
-    return formatIpRegion(data);
-  } catch (error) {
-    console.warn('resolveIpRegion failed', {
-      message: (lastError && lastError.message) || (error && error.message)
-    });
-    return '';
+  if (lastError) {
+    console.warn('resolveIpRegion failed', { message: lastError.message });
   }
+  return '';
 }
 
 function detectDeviceLabel(userAgent = '', clientInfo = {}) {
@@ -633,7 +641,7 @@ async function mutateWithTransaction(db, docId, mutate, meta, attempt = 0) {
       updatedAt: now,
       updatedAtText: now.toISOString(),
       updatedBy: meta.updatedBy || 'web',
-      clientUpdatedAt: meta.clientUpdatedAt || ''
+      clientUpdatedAt: normalizeText(meta.clientUpdatedAt, 64)
     });
     await transaction.commit();
     committed = true;
@@ -696,7 +704,7 @@ async function submitAttendance(db, input, context, rawEvent = {}) {
       const existingRecords = Array.isArray(snapshot.attendanceData) ? snapshot.attendanceData : [];
       snapshot.attendanceData = [
         attendance,
-        ...existingRecords.filter(item => !item || (item.id !== attendance.id && item.deviceId !== attendance.deviceId))
+        ...existingRecords.filter(item => Boolean(item) && item.id !== attendance.id && item.deviceId !== attendance.deviceId)
       ].slice(0, MAX_ATTENDANCE_RECORDS);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
     if (!outcome.ok) return outcome;
@@ -764,7 +772,7 @@ async function submitMvpVote(db, input, context, rawEvent = {}) {
       const existingVotes = Array.isArray(snapshot.mvpVotesData) ? snapshot.mvpVotesData : [];
       snapshot.mvpVotesData = [
         vote,
-        ...existingVotes.filter(item => !item || (item.id !== vote.id && item.deviceId !== vote.deviceId))
+        ...existingVotes.filter(item => Boolean(item) && item.id !== vote.id && item.deviceId !== vote.deviceId)
       ].slice(0, MAX_MVP_VOTES);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
     if (!outcome.ok) return outcome;
@@ -824,7 +832,7 @@ async function deleteReview(db, input, context) {
       if (!review) {
         throw createError('REVIEW_NOT_FOUND', 'review was not found');
       }
-      snapshot.reviewsData = reviews.filter(item => !item || item.id !== reviewId).slice(0, MAX_REVIEWS);
+      snapshot.reviewsData = reviews.filter(item => Boolean(item) && item.id !== reviewId).slice(0, MAX_REVIEWS);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
     if (!outcome.ok) return outcome;
     console.log('deleteReview saved', {
@@ -887,7 +895,7 @@ async function deleteReply(db, input, context) {
       }
       reviews[reviewIndex] = {
         ...review,
-        replies: replies.filter(item => !item || item.id !== replyId).slice(-MAX_REVIEW_REPLIES)
+        replies: replies.filter(item => Boolean(item) && item.id !== replyId).slice(-MAX_REVIEW_REPLIES)
       };
       snapshot.reviewsData = reviews.slice(0, MAX_REVIEWS);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
@@ -929,10 +937,10 @@ function parseBody(body) {
     try {
       return JSON.parse(body);
     } catch (error) {
-      return {};
+      return null;
     }
   }
-  return {};
+  return null;
 }
 
 function normalizeEvent(event = {}) {
@@ -1033,7 +1041,9 @@ async function proxyImage(input, app) {
   const allowedHosts = imageHostAllowlist(process.env.IMAGE_PROXY_ALLOWED_HOSTS);
   try {
     if (fileID) {
-      if (!isOwnCloudFileId(fileID)) throw new Error('cloud file does not belong to this environment');
+      if (!isOwnCloudFileId(fileID) || !/^cloud:\/\/[^/]+\/(?:uploads|portraits|photos)\/[^?#]+$/i.test(fileID) || fileID.includes('..')) {
+        throw new Error('cloud file does not belong to an allowed public folder in this environment');
+      }
       url = await getCloudTempFileURL(app, fileID);
       if (!url) throw new Error('cloud file URL is unavailable');
       // Trust only the exact origin returned by this environment's SDK, never an

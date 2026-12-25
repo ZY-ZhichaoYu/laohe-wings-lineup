@@ -1,6 +1,7 @@
 .album{gap:18rpx;padding-top:16rpx}
 .album .choices button{font-size:25rpx}
-.album .choices:not(.sides) button{font-size:23rpx;white-space:nowrap}
+.album .choices:not(.sides){flex-wrap:wrap}
+.album .choices:not(.sides) button{font-size:23rpx;min-width:0;white-space:nowrap}
 .sides{min-width:306rpx}
 .sides .blue,.player-photo.blue{background:#144577;color:white}
 .sides .red,.player-photo.red{background:#ad3036;color:white}
@@ -14,6 +15,6 @@
 .large .player-photo{width:100%;height:100%;border-radius:22rpx;font-size:30rpx}
 .large .num{font-size:160rpx;line-height:1.2}
 .album .row button{padding-left:8rpx;padding-right:8rpx}
-.viewer{position:fixed;z-index:10;inset:0;background:#071e36;color:white}
+.viewer{position:fixed;z-index:10;top:0;right:0;bottom:0;left:0;inset:0;background:#071e36;color:white}
 .viewer .frame{width:100%;height:100%}
 .viewer .split{position:absolute;bottom:0;left:0;right:0;padding:14rpx 26rpx calc(18rpx + env(safe-area-inset-bottom));background:#102d4ce6}

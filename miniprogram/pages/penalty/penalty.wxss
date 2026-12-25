@@ -52,12 +52,12 @@
 .card-stack image,.mystery image{width:53rpx;height:72rpx;border-radius:6rpx;position:absolute;top:4rpx;left:3rpx;transform:rotate(-10deg)}
 .card-stack image+image{left:20rpx;transform:rotate(9deg);border:1rpx solid white}
 .mystery image{width:70rpx;height:78rpx;transform:none;top:0;left:0;filter:brightness(.57)}
-.mystery text{position:absolute;inset:0;color:#ffdd91;text-align:center;line-height:75rpx;font:bold 54rpx/74rpx sans-serif}
+.mystery text{position:absolute;top:0;right:0;bottom:0;left:0;inset:0;color:#ffdd91;text-align:center;line-height:75rpx;font:bold 54rpx/74rpx sans-serif}
 .pk .select-card{display:block;line-height:1.45;padding:14rpx 16rpx 18rpx;border-radius:20rpx}
 .select-card .photo{display:block;margin:10rpx auto 0;width:100%;height:clamp(244rpx,23vh,342rpx)}
 .select-card .moniker{line-height:1.55}
 .pk .tools{display:grid;grid-template-columns:1fr 1fr 1.15fr 1.12fr 1.4fr;gap:6rpx}
-.pk .tools .minor{min-height:68rpx;padding:10rpx 0;white-space:nowrap}
+.pk .tools .minor{min-height:80rpx;min-width:0;padding:10rpx 2rpx;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk .tools .generations{background:#102d4c;color:#f6cf82;border-radius:14rpx}
 .pk .kick-off{min-height:96rpx;font-size:32rpx;background:#126653}
 .pk .options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16rpx}

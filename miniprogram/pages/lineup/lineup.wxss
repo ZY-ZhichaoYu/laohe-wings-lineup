@@ -4,7 +4,7 @@
 .tip{font-size:25rpx}
 .field-board{position:relative;overflow:hidden;border:6rpx solid #13483d;border-radius:20rpx;padding:20rpx 12rpx;background:repeating-linear-gradient(0deg,#175b4c,#175b4c 72rpx,#1c6555 72rpx,#1c6555 144rpx)}
 .outline,.centre,.half,.goal{position:absolute;border:2rpx solid rgba(221,255,238,.5);pointer-events:none}
-.outline{inset:18rpx}
+.outline{top:18rpx;right:18rpx;bottom:18rpx;left:18rpx;inset:18rpx}
 .centre{width:132rpx;height:132rpx;top:50%;left:50%;border-radius:50%;transform:translate(-50%,-50%)}
 .half{top:50%;left:18rpx;right:18rpx;border-width:2rpx 0 0}
 .goal{left:27%;width:46%;height:16%;bottom:18rpx;border-bottom:0}
@@ -32,6 +32,6 @@
 .dock .notice,.saved{margin-bottom:12rpx;font-size:24rpx;padding:12rpx 16rpx}
 .saved{background:#e4f5ed;color:#07553b;border-radius:12rpx}
 .states{display:flex;gap:8rpx;margin:4rpx 0 12rpx}
-.states button{flex:1;padding:6rpx;min-height:78rpx;font-size:26rpx}
+.states button{flex:1;padding:6rpx;min-height:80rpx;font-size:26rpx}
 .states .current{background:#112f4a;color:#fff}
 .undo{flex:0 1 172rpx}

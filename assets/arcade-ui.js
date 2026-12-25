@@ -5,7 +5,7 @@
   dialog.setAttribute('aria-labelledby','ac-title');
   dialog.innerHTML = `<header class="ac-bar">
     <button type="button" data-ac="hub" aria-label="返回游戏选择">‹ 选游戏</button>
-    <h2 id="ac-title"></h2>
+    <h2 id="ac-title" tabindex="-1"></h2>
     <button type="button" data-ac="close" aria-label="关闭游戏">×</button>
   </header><div class="ac-body"></div>`;
   document.body.appendChild(dialog);
@@ -20,7 +20,7 @@
     (typeof memberPhotoRequested !== 'undefined' && memberPhotoRequested);
   const store = { get:key => localStorage.getItem(key), set:(key,score) => localStorage.setItem(key,String(score)) };
   const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-  let session, teamName, timer, returnHref, challengeHref;
+  let session, teamName, timer, returnHref, challengeHref, opener = null;
   const control = (action,text,style='',attrs='') =>
     `<button type="button" class="${style}" data-ac="${action}" ${attrs}>${text}</button>`;
   const icon = `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
@@ -165,6 +165,7 @@
     const v = session.view();
     syncAddress();
     const active = document.activeElement;
+    const wasInBody = !!(active && body.contains(active));
     const keyboard = active && active.matches(':focus-visible');
     const focus = active && active.dataset;
     const previous = body.scrollTop;
@@ -178,13 +179,14 @@
         ${!v.practice && shareable() ? control('share',typeof navigator.share === 'function' ? '邀好友同题' : '复制挑战') : ''}
         </div>${messageBox}` : '');
     body.scrollTop = reset ? 0 : previous;
-    if (keyboard) {
+    if (keyboard || wasInBody) {
       const selector = v.screen === 'passes' && v.phase === 'play' ?
         (focus && focus.ac === 'pass' ? `[data-ac="pass"][data-i="${Number(focus.i)}"]` : '[data-ac="pass"]') :
         v.answered || v.phase === 'review' ? '[data-ac="next"]' : !reset && focus && focus.ac === 'pick' ?
         `[data-ac="pick"][data-i="${Number(focus.i)}"]` : 'button:not(:disabled)';
       const target = body.querySelector(selector);
-      if (target) target.focus({preventScroll:true});
+      if (target && typeof target.focus === 'function') target.focus({preventScroll:true});
+      else if (wasInBody && typeof title.focus === 'function') title.focus({preventScroll:true});
     }
   }
   function open(game='hub', seed, target, pool) {
@@ -215,8 +217,9 @@
     }
     session = new window.LaoheArcade.Session(players,{ game,seed,target,pool },store,localId);
     dialog.classList.toggle('ac-local',session.local);
+    if (!dialog.open) opener = document.activeElement;
     render(true);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) { dialog.showModal(); if (typeof title.focus === 'function') title.focus({preventScroll:true}); }
   }
   async function share() {
     const packet = invitation();
@@ -326,6 +329,9 @@
       try { history.replaceState(history.state,'',returnHref); } catch (e) {}
     }
     returnHref = challengeHref = '';
+    const prev = opener;
+    opener = null;
+    if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({preventScroll:true});
   });
   document.addEventListener('click',event => {
     const trigger = event.target.closest('[data-arcade]');

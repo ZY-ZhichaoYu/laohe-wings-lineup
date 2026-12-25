@@ -320,8 +320,10 @@
         input.select();
       }
     }
+    let trialOpener = null;
     function open() {
       if (modal.open) return;
+      trialOpener = document.activeElement;
       model.open();
       modal.showModal();
       byId('trial-title').focus({preventScroll:true});
@@ -357,6 +359,9 @@
       sheet.replaceChildren();
       actions.replaceChildren();
       status.textContent = '';
+      const prev = trialOpener;
+      trialOpener = null;
+      if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({preventScroll:true});
     });
     modal.addEventListener('change',e=>{
       if (e.target.id==='trial-formation') model.adjust(e.target.value);

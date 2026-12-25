@@ -93,7 +93,8 @@ function normalize(team,snapshot) {
       const original=base.staff.find(s=>s.name===p.name)
       return {name:String(p.name).slice(0,24),role:String(p.role||p.posLabel||'').slice(0,24),
         cover:imageRef(p.avatarAway)||p.useDefaultPhotos!==false && original && original.cover||'',
-        home:imageRef(p.avatarHome || (p.avatarHome == null ? p.avatar : ''))||p.useDefaultPhotos!==false && original && original.home||''}
+        home:imageRef(p.avatarHome || (p.avatarHome == null ? p.avatar : ''))||p.useDefaultPhotos!==false && original && original.home||'',
+        allowOriginal:!!original && p.useDefaultPhotos!==false}
     })
   const formation=(team==='legacy-11'?['433','442','352','4231']:['8-322','8-331','8-232']).includes(snapshot.formation)
     ? snapshot.formation:base.formation

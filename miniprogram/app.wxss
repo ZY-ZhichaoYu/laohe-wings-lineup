@@ -32,13 +32,13 @@ button.button-hover{opacity:.78}
 .primary{color:white;background:#15599c}
 .gold{background:#f7ce78;color:#102d4c}
 .line{background:transparent;border:1rpx solid #bdccd8}
-.minor{color:#19598d;background:transparent;padding:10rpx 4rpx;min-height:68rpx;font-size:25rpx;font-weight:600}
+.minor{color:#19598d;background:transparent;padding:10rpx 4rpx;min-height:80rpx;font-size:25rpx;font-weight:600}
 .danger{color:#9d4131}
 .pale{color:#5d7286}
 .pill{padding:6rpx 14rpx;border-radius:8rpx;background:#edf1f5;color:#3e5f79;font-size:22rpx}
 .notice{padding:18rpx 22rpx;border-radius:14rpx;color:#774310;font-size:25rpx;background:#fff0d4}
 .choices{display:flex;padding:6rpx;border:1rpx solid #dfe5e9;border-radius:18rpx;background:#e6ebef;gap:4rpx}
-.choices button{flex:1;font-size:26rpx;padding:10rpx 0;min-height:74rpx;line-height:1.2;color:#466079;background:transparent;border-radius:13rpx}
+.choices button{flex:1;font-size:26rpx;padding:10rpx 0;min-height:80rpx;line-height:1.2;color:#466079;background:transparent;border-radius:13rpx}
 .choices .active{background:white;color:#15466e;font-weight:750;box-shadow:0 2rpx 6rpx rgba(22,48,72,.09)}
 .field{min-width:0;width:100%;border:1rpx solid #cbd7df;background:#fbfcfe;padding:21rpx 22rpx;border-radius:14rpx;line-height:1.45;height:auto;color:#113455;font-size:29rpx}
 .field.multiline{height:180rpx}
@@ -47,11 +47,11 @@ button.button-hover{opacity:.78}
 .player-photo image{width:100%;height:100%}
 .sep{border-bottom:1rpx solid #e4ebee}
 .link{color:#185286}
-.mini-link{background:transparent;color:#ffdc91;min-height:68rpx;padding:8rpx 6rpx;font-size:24rpx}
+.mini-link{background:transparent;color:#ffdc91;min-height:80rpx;padding:8rpx 6rpx;font-size:24rpx}
 .space{margin-top:18rpx}
 .ink{color:#153959}
 .break{word-break:break-all;white-space:pre-wrap}
 .empty{padding:58rpx 28rpx;color:#536979;text-align:center;font-size:27rpx}
-.sheet-mask{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;background:rgba(9,32,54,.56);display:flex;align-items:center;padding:36rpx 36rpx 136rpx;z-index:30}
+.sheet-mask{position:fixed;inset:0;left:0;right:0;top:0;bottom:0;background:rgba(9,32,54,.56);display:flex;align-items:center;padding:36rpx 36rpx calc(136rpx + env(safe-area-inset-bottom));z-index:30}
 .sheet{width:100%;background:white;padding:30rpx;border-radius:22rpx;max-height:73vh;overflow:auto}
 .footer{color:#627489;text-align:center;padding:30rpx 0 10rpx;font-size:22rpx}

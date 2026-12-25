@@ -259,14 +259,19 @@
   function imageAction(label){
     return canShare && window.LaoheChallengePoster?.open?button('drill-poster',label,'pk-text'):'';
   }
-  function drillPoster(){
+  async function drillPoster(btn){
     const root=find('.pk-poster-root');
     if(!root || !canShare || !window.LaoheChallengePoster?.open)return;
     const c=game.parseChallenge(shareCode,'solo');
     if(!c)return;
     const score=phase==='result'?summary.count:null;
     note('');
-    window.LaoheChallengePoster.open({root,mode:'drill',url:publicLink(),score,total:c.shots.length});
+    if(btn)btn.disabled=true;
+    try{
+      await window.LaoheChallengePoster.open({root,mode:'drill',url:publicLink(),score,total:c.shots.length});
+    }finally{
+      if(btn && btn.isConnected)btn.disabled=false;
+    }
   }
   function receive(){
     const c=challenge;
@@ -641,8 +646,10 @@
     for(const child of main.children)child.inert=false;
     title.focus({preventScroll:true});
   }
+  let opener=null;
   function showGame(fromCard=false){
     if(dlg.open || studio && !loadTeam())return;
+    opener=document.activeElement;
     rememberAddress(fromCard);
     dlg.showModal();
     if(challenge && !studio)receive();else goHome();
@@ -704,7 +711,7 @@
       case 'undo': draft.pop();setupChallenge();break;
       case 'accept': challenge=game.parseChallenge(shareCode,'solo');if(challenge)receive();break;
       case 'send': share(true);break;
-      case 'drill-poster': drillPoster();break;
+      case 'drill-poster': drillPoster(btn);break;
       case 'repeat-flash':
         if(mode!=='flash'||phase!=='result')break;
         start();break;
@@ -749,6 +756,8 @@
     if(audio && sounds){audio.suspend();sounds=false;sound.textContent='音效关';sound.setAttribute('aria-pressed','false');}
     syncAddress(true);
     gameAddress=returnAddress='';
+    const prev=opener;opener=null;
+    if(prev && prev.isConnected && typeof prev.focus==='function')prev.focus({preventScroll:true});
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden && dlg.open)pauseFlash();});
   document.getElementById('pk-close').addEventListener('click',()=>requestExit(true));

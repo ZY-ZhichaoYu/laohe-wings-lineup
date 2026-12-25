@@ -189,7 +189,7 @@ async function exportImage(canvas,width,height) {
       if (dest===file) throw failed()
       return dest
     } finally {
-      fs.unlinkSync(file)
+      try { fs.unlinkSync(file) } catch (e) {}
     }
   }
 }

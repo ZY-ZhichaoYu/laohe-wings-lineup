@@ -1,4 +1,4 @@
-.switch button{color:#546c80;background:transparent;border-radius:0;padding:0 12rpx;min-height:78rpx;font-size:31rpx;border-bottom:5rpx solid transparent}
+.switch button{color:#546c80;background:transparent;border-radius:0;padding:0 12rpx;min-height:80rpx;font-size:31rpx;border-bottom:5rpx solid transparent}
 .switch .active{border-color:#174f86;color:#143e66}
 .byline{background:transparent;padding:0;gap:14rpx;justify-content:flex-start;text-align:left;min-height:83rpx}
 .byline .avatar{width:70rpx;height:70rpx;line-height:70rpx;font-size:28rpx}
@@ -8,11 +8,12 @@
 .rating{color:#81540a;background:#fff2d6;margin-top:14rpx;padding:10rpx 14rpx;border-radius:12rpx;font-size:26rpx}
 .response{border-left:5rpx solid #ccdce9;background:#f3f6f8;padding:16rpx 18rpx 6rpx;margin-top:16rpx}
 .response .avatar{width:56rpx;height:56rpx;line-height:56rpx}
-.response .stamp{max-width:80rpx}
+.response .stamp{max-width:160rpx;flex-shrink:0;text-align:right}
 .buttons{gap:28rpx;flex-wrap:wrap}
 .badge{color:#236346;font-weight:600;font-size:23rpx;margin-top:10rpx}
 .photos{display:flex;gap:12rpx;flex-wrap:wrap;margin-top:16rpx}
-.photos image{width:29%;height:142rpx;border-radius:10rpx;background:#e4ebee}
+.photos image,.photos .photo-miss{width:29%;height:142rpx;border-radius:10rpx;background:#e4ebee}
+.photos .photo-miss{display:flex;align-items:center;justify-content:center;color:#556a7c;font-size:22rpx}
 .thread{padding-bottom:14rpx}
 .compose{gap:16rpx}
 .compose .pill,.gate .pill{flex-shrink:0}

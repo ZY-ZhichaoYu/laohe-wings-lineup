@@ -1,7 +1,7 @@
 const ui=require('../../utils/cloud')
 const duel=require('../../utils/duel-entry')
 Page({
-  data:{ people:ui.archive,selected:0,person:ui.archive[0] },
+  data:{ people:ui.archive,selected:0,person:ui.archive[0],broken:{} },
   onLoad(query={}) {
     const num=Number(query.num)
     const index=ui.archive.findIndex(p=>p.num===num)
@@ -9,7 +9,13 @@ Page({
   },
   onShareAppMessage(){
     const p=this.data.person
-    return ui.share('球队记忆 · '+p.num+' 号 '+p.name,'memory','&num='+p.num+(this.data.photo?'&photo='+this.data.photo:''))
+    return {...ui.share('球队记忆 · '+p.num+' 号 '+p.name,'memory','&num='+p.num+(this.data.photo?'&photo='+this.data.photo:'')),
+      imageUrl:p.pictures[this.data.photo] || '/generated/board-cover.jpg'}
+  },
+  onShareTimeline(){
+    const p=this.data.person
+    return {title:'球队记忆 · '+p.num+' 号 '+p.name,query:'team='+ui.appTeam()+'&num='+p.num+(this.data.photo?'&photo='+this.data.photo:''),
+      imageUrl:p.pictures[this.data.photo] || '/generated/board-cover.jpg'}
   },
   select(e){ this.showPerson(Number(e.currentTarget.dataset.index)) },
   showPerson(selected,photo=0){
@@ -17,6 +23,10 @@ Page({
     if (!person)return
     if (!Number.isInteger(photo) || !person.pictures[photo])photo=0
     this.setData({selected,person,photo,match:duel.entry('archive',person)})
+  },
+  imageError(e){
+    const src=e.currentTarget.dataset.src
+    if(src && !this.data.broken[src])this.setData({broken:{...this.data.broken,[src]:true}})
   },
   toDuel(){
     const {person,photo,match}=this.data

@@ -85,7 +85,7 @@ function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
     // Direct branch hosting needs portable artwork. The built site already has
     // native WebPs and its own content-hashed preview map.
     html = html.replace(/^<script src="\.\/media\/[^"]+" data-source-only><\/script>\r?\n/gm, '')
-      .replace(/(\.\/assets\/[^"']+\.(?:js|css))\?source=\d+(")/g, '$1$2');
+      .replace(/(\.\/assets\/[^"']+\.(?:js|css))\?source=\d+(["'])/g, '$1$2');
     html = html.replace(/((?:src|href)=["'])(\.\/(?:assets\/[^"']+\.(?:js|css)|cloudbase-config\.js))(["'])/g,
       (match, before, url, after) => `${before}${url}?v=${digest(files.get(url.slice(2))).slice(0, 12)}${after}`);
     files.set(filename, Buffer.from(html));
@@ -99,15 +99,32 @@ function buildSite(root = path.resolve(__dirname, '..'), options = {}) {
     schemaVersion: 1, sourceCommit, builtAt: new Date().toISOString(),
     files: [...files.entries()].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([file, content]) => ({ path: file, bytes: content.length, sha256: digest(content) }))
   };
-  // Both validation and reads complete before replacing this generated folder.
-  fs.rmSync(out, { recursive: true, force: true });
-  fs.mkdirSync(out, { recursive: true });
-  for (const [relative, content] of files) {
-    const target = path.join(out, relative);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, content);
+  // Stage into a sibling temporary folder before swapping dist/ so an interruption never leaves a partial build.
+  const stage = path.resolve(root, 'dist.tmp-' + process.pid);
+  const backup = path.resolve(root, 'dist.old-' + process.pid);
+  fs.rmSync(stage, { recursive: true, force: true });
+  fs.rmSync(backup, { recursive: true, force: true });
+  fs.mkdirSync(stage, { recursive: true });
+  try {
+    for (const [relative, content] of files) {
+      const target = path.join(stage, relative);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content);
+    }
+    fs.writeFileSync(path.join(stage, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
+    const hadOut = fs.existsSync(out);
+    if (hadOut) fs.renameSync(out, backup);
+    try {
+      fs.renameSync(stage, out);
+    } catch (swapErr) {
+      if (hadOut && !fs.existsSync(out) && fs.existsSync(backup)) fs.renameSync(backup, out);
+      throw swapErr;
+    }
+    fs.rmSync(backup, { recursive: true, force: true });
+  } catch (err) {
+    fs.rmSync(stage, { recursive: true, force: true });
+    throw err;
   }
-  fs.writeFileSync(path.join(out, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
   return manifest;
 }
 if (require.main === module) {

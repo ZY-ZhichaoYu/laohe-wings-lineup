@@ -40,7 +40,8 @@ function clubStore(db, collection = 'laohe_club_v1') {
       const result = await db.collection(collection)
         .where({ _id:db.command.in(codes.map(code=>'v_'+code)) })
         .limit(codes.length).get();
-      return Object.fromEntries(result.data.filter(r => r.uri && codes.includes(r.code)).map(r=>[r.code,r.uri]));
+      if (!Array.isArray(result && result.data)) return {};
+      return Object.fromEntries(result.data.filter(r => r && r.uri && codes.includes(r.code)).map(r=>[r.code,r.uri]));
     },
     async list(feed, before, count) {
       const filter = { feed };
@@ -52,13 +53,16 @@ function clubStore(db, collection = 'laohe_club_v1') {
     },
     async atomic(task) {
       for (let attempt=0; attempt<3; attempt++) {
-        const tx = await db.startTransaction();
+        let tx = null;
         try {
+          tx = await db.startTransaction();
           const result = await task(access(tx));
           await tx.commit();
           return result;
         } catch (error) {
-          try { await tx.rollback(); } catch { /* already finished */ }
+          if (tx) {
+            try { await tx.rollback(); } catch { /* already finished */ }
+          }
           if (error.clubCode || attempt === 2) throw error;
         }
       }

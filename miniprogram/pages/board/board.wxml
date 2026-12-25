@@ -99,7 +99,10 @@
       <view class="rating" wx:if="{{item.target}}">{{item.target}}　{{item.rating}} 分</view>
       <view class="message break" wx:if="{{item.text}}">{{item.text}}</view>
       <view wx:if="{{item.photos.length}}" class="photos">
-        <image wx:for="{{item.photos}}" wx:key="*this" wx:for-item="file" mode="aspectFill" src="{{file}}" data-file="{{file}}" bindtap="preview" lazy-load></image>
+        <block wx:for="{{item.photos}}" wx:key="*this" wx:for-item="file">
+          <image wx:if="{{!brokenPhotos[file]}}" mode="aspectFill" src="{{file}}" data-file="{{file}}" data-id="{{item.id}}" bindtap="preview" binderror="photoError" lazy-load></image>
+          <view wx:else class="photo-miss">图片暂不可见</view>
+        </block>
       </view>
       <view class="row buttons" wx:if="{{!paused}}">
         <button class="minor" data-op="reply" data-id="{{item.id}}" bindtap="startResponse">回复</button>
@@ -122,7 +125,10 @@
       <view wx:if="{{reply.author.badge}}" class="badge">认证队员 · {{reply.author.badge}}</view>
       <view class="message break" wx:if="{{reply.text}}">{{reply.text}}</view>
       <view wx:if="{{reply.photos.length}}" class="photos">
-        <image wx:for="{{reply.photos}}" wx:key="*this" wx:for-item="file" mode="aspectFill" src="{{file}}" data-file="{{file}}" bindtap="preview" lazy-load></image>
+        <block wx:for="{{reply.photos}}" wx:key="*this" wx:for-item="file">
+          <image wx:if="{{!brokenPhotos[file]}}" mode="aspectFill" src="{{file}}" data-file="{{file}}" data-id="{{item.id}}" data-reply="{{reply.id}}" bindtap="preview" binderror="photoError" lazy-load></image>
+          <view wx:else class="photo-miss">图片暂不可见</view>
+        </block>
       </view>
       <view class="row buttons" wx:if="{{me && !paused}}">
         <button wx:if="{{reply.mine}}" class="minor" data-op="edit" data-id="{{item.id}}" data-reply="{{reply.id}}" bindtap="startResponse">修改</button>

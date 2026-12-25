@@ -79,8 +79,10 @@ async function avatar(page,path) {
   canvas.height=96
   const image=canvas.createImage()
   await new Promise((resolve,reject)=>{
-    image.onload=resolve
-    image.onerror=()=>reject(problem('AVATAR'))
+    let settled=false
+    const timer=setTimeout(()=>{if(!settled){settled=true;reject(problem('AVATAR'))}},5000)
+    image.onload=()=>{if(!settled){settled=true;clearTimeout(timer);resolve()}}
+    image.onerror=()=>{if(!settled){settled=true;clearTimeout(timer);reject(problem('AVATAR'))}}
     image.src=path
   })
   const ctx=canvas.getContext('2d')
