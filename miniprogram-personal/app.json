@@ -21,15 +21,21 @@
     "list": [
       {
         "pagePath": "pages/home/home",
-        "text": "阵容"
+        "text": "阵容",
+        "iconPath": "icons/pitch.png",
+        "selectedIconPath": "icons/pitch-on.png"
       },
       {
         "pagePath": "pages/album/album",
-        "text": "球员册"
+        "text": "球员册",
+        "iconPath": "icons/album.png",
+        "selectedIconPath": "icons/album-on.png"
       },
       {
         "pagePath": "pages/memory/memory",
-        "text": "往事"
+        "text": "往事",
+        "iconPath": "icons/memory.png",
+        "selectedIconPath": "icons/memory-on.png"
       }
     ]
   },

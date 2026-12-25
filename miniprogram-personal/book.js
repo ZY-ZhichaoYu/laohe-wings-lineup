@@ -9,7 +9,7 @@ const groups=teams.map(t=>({id:t.id,label:t.title}))
 const categories=[{id:'all',label:'全部'}].concat(groups,[{id:'past',label:'往事'}])
 const numText=p=>p.num===''?p.role:p.num+' 号'
 const caption=p=>p.group==='memory'?'球队往事':p.group==='special'?'纪念卡':team(p.group).title
-const tag=p=>({id:p.id,group:p.group,name:p.name,num:p.num,badge:numText(p),caption:caption(p),role:p.role,jersey:p.jersey})
+const tag=p=>({id:p.id,group:p.group,name:p.name,num:p.num,badge:numText(p),caption:caption(p),role:p.role,jersey:p.jersey,captain:!!p.captain})
 const cover=(p,side)=>Object.assign(tag(p),p.sides.find(s=>s.side===side)||p.sides[0])
 const shortGroup={'wings-8':'之翼','zhiyin-8':'只因','legacy-11':'十一人制',memory:'往事',special:'纪念卡'}
 // Fold repeated artwork in the album, without merging people, seasons, or
@@ -78,17 +78,28 @@ function saved(t){
   try{return restore(t,wx.getStorageSync(storage(t.id)))}catch(e){return initial(t)}
 }
 const cardPath=(p,side)=>'/pages/card/card?id='+p.id+'&side='+(p.sides.some(s=>s.side===side)?side:p.sides[0].side)
-function open(id,side){
+function open(id,side,list){
   const p=find(id)
-  if(p)wx.navigateTo({url:cardPath(p,side)})
+  if(!p)return
+  if(typeof getApp==='function'){
+    const app=getApp()
+    if(app && app.globalData)app.globalData.browseList=Array.isArray(list)?list.slice():[]
+  }
+  wx.navigateTo({url:cardPath(p,side)})
 }
 function shareCard(id,side){
   const p=find(id)
-  if(!p)return {title:'老和山足球 · 球员册',path:'/pages/album/album'}
-  return {title:caption(p)+' · '+numText(p)+' '+p.name,path:cardPath(p,side)}
+  if(!p)return {title:'老和山足球 · 球员册',path:'/pages/album/album',imageUrl:'/generated/crest.jpg'}
+  const chosen=p.sides.find(s=>s.side===side)||p.sides[0]
+  return {title:caption(p)+' · '+numText(p)+' '+p.name,path:cardPath(p,chosen.side),imageUrl:chosen.src||'/generated/crest.jpg'}
+}
+function timelineCard(id,side){
+  const s=shareCard(id,side)
+  const i=s.path.indexOf('?')
+  return {title:s.title,query:i>=0?s.path.slice(i+1):'',imageUrl:s.imageUrl}
 }
 const data=e=>e.currentTarget.dataset
 const toast=title=>wx.showToast({title,icon:'none'})
 const top=()=>wx.pageScrollTo({scrollTop:0,duration:0})
 module.exports={team,groups,categories,players,memory,special,find,caption,tag,cover,picture,browse,albumCards,formationText,options,
-  initial,equal,restore,swap,pitch,storage,saved,open,shareCard,data,toast,top}
+  initial,equal,restore,swap,pitch,storage,saved,open,shareCard,timelineCard,data,toast,top}

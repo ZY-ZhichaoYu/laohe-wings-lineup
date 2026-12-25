@@ -2,22 +2,32 @@
 <view class="page">
   <block wx:if="{{player}}">
     <view class="pair meta">
-      <view><view class="muted">{{player.caption}}<text wx:if="{{player.role && player.role!==player.caption}}"> · {{player.role}}</text></view>
+      <view><view class="muted">{{player.caption}}<text wx:if="{{player.role && player.role!==player.caption}}"> · {{player.role}}</text><text wx:if="{{player.captain}}" class="cap-badge">队长</text></view>
         <view class="headline"><text class="number" wx:if="{{player.num!==''}}">{{player.num}}</text>{{player.name}}</view></view>
       <button class="soft" wx:if="{{hasPrevious}}" bindtap="previous">返回上一张</button>
       <button class="soft" wx:else bindtap="album">球员册</button>
     </view>
     <swiper class="viewer" current="{{slide}}" duration="220" bindchange="flip">
       <swiper-item wx:for="{{player.sides}}" wx:key="src">
-        <view class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image mode="aspectFit" src="{{item.src}}"/></view>
+        <view wx:if="{{!item.failed}}" class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image mode="aspectFit" src="{{item.src}}" binderror="imgError" data-src="{{item.src}}"/></view>
+        <view wx:else class="photo {{item.side}} card-fallback">
+          <text class="fb-no">{{player.num!==''?player.num:'·'}}</text>
+          <text class="fb-title">{{player.name}} · {{item.title}}</text>
+          <button class="soft" bindtap="retryImg">图片加载失败，点此重试</button>
+        </view>
       </swiper-item>
     </swiper>
     <view class="tabs switch" wx:if="{{player.sides.length>1}}">
       <button wx:for="{{player.sides}}" wx:key="src" data-index="{{index}}" bindtap="flip" class="{{index===slide?'current':''}}">{{item.title}}</button>
     </view>
     <view class="pair foot">
-      <text class="muted">{{player.jersey?'背号卡':'点照片放大'}} · {{slide+1}} / {{player.sides.length}}</text>
+      <text class="muted">{{failed?'图片暂未显示':player.jersey?'背号卡':'点照片放大'}} · {{slide+1}} / {{player.sides.length}}</text>
       <button open-type="share" class="link">转发这份资料　›</button>
+    </view>
+    <view class="pair pager" wx:if="{{hasBrowse}}">
+      <button class="soft" bindtap="step" data-dir="prev">‹ 上一位</button>
+      <text class="muted">{{posText}}</text>
+      <button class="soft" bindtap="step" data-dir="next">下一位 ›</button>
     </view>
     <view wx:if="{{player.note}}" class="note">{{player.note}}</view>
     <block wx:if="{{player.related.length}}">
@@ -30,9 +40,18 @@
   </block>
   <view class="empty" wx:else><view class="title">暂时找不到这张球员卡</view><button class="soft" bindtap="album">去球员册查找</button></view>
   <view wx:if="{{large}}" class="overlay">
+    <view class="overlay-top">
+      <text class="overlay-title">{{player.num!==''?player.num+' 号 ':''}}{{player.name}} · {{player.sides[slide].title}}</text>
+      <text class="overlay-hint">双指缩放 · 点图关闭</text>
+    </view>
     <movable-area class="full" scale-area>
       <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" src="{{large}}" mode="aspectFit" class="full"/></movable-view>
     </movable-area>
-    <button bindtap="close" class="close">关闭大图</button>
+    <view class="overlay-bar">
+      <view class="overlay-sides" wx:if="{{player.sides.length>1}}">
+        <button wx:for="{{player.sides}}" wx:key="src" data-index="{{index}}" bindtap="flip" class="overlay-pill {{index===slide?'on':''}}">{{item.title}}</button>
+      </view>
+      <button bindtap="close" class="close">关闭大图</button>
+    </view>
   </view>
 </view>

@@ -16,10 +16,13 @@
 .jersey::before{left:-12rpx;transform:rotate(18deg)}
 .jersey::after{right:-12rpx;transform:rotate(-18deg)}
 .jersey.keeper{background:#ffcf63}
+.armband{position:absolute;top:-10rpx;right:-14rpx;width:30rpx;height:30rpx;line-height:30rpx;text-align:center;border-radius:50%;background:#ffd267;color:#102d4c;font-size:19rpx;font-weight:900;box-shadow:0 2rpx 4rpx rgba(1,26,26,.28);letter-spacing:0}
 .highlight .jersey{box-shadow:0 0 0 6rpx #ffcf63}
 .highlight .slot-name,.reserves .highlight{background:#ffcf63;color:#102d4c}
 .reserve-heading{margin:28rpx 0 16rpx}
 .reserves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10rpx}
 .reserve{background:#fff;border:2rpx solid #dbe3df;border-radius:12rpx;font-size:27rpx;justify-content:flex-start;padding:12rpx 10rpx;min-height:86rpx}
-.reserve .no{font-size:30rpx;width:50rpx;text-align:center;margin-right:6rpx}
+.reserve .no{font-size:30rpx;width:50rpx;text-align:center;margin-right:6rpx;flex-shrink:0}
+.reserve-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cap-tag{margin-left:auto;padding:2rpx 8rpx;border-radius:6rpx;background:#ffd267;color:#102d4c;font-size:19rpx;font-weight:800;flex-shrink:0}
 @media(max-width:359px){.slot-name{font-size:26rpx}.reserve{min-height:94rpx}}

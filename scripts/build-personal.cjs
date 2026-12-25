@@ -42,6 +42,7 @@ function buildFiles(){
     for(const [i,src] of (raw.pictures||[]).entries())add(src,raw.labels[i]||'旧照','photo'+i);
     assert(sides.length>0,'Missing published portrait');
     const person={id,group,name,num:num===undefined?'':num,sides,jersey:!!raw.jersey};
+    if(raw.captain)person.captain=true;
     if(group==='memory'){
       person.note=raw.num===36?'这两张红蓝旧卡，留下了田治华当年身披 36 号的模样。':raw.caption;
       person.role=raw.status;
@@ -70,6 +71,17 @@ function buildFiles(){
   put('generated/crest.jpg',fs.readFileSync(path.join(root,'assets','team','logo-home.jpg')));
   const config=JSON.parse(fs.readFileSync(path.join(source,'app.json'),'utf8'));
   assert(JSON.stringify(config.pages)===JSON.stringify(pages),'Unexpected page in offline app');
+  const icons=[];
+  for(const tab of (config.tabBar && config.tabBar.list)||[]){
+    for(const key of ['iconPath','selectedIconPath']){
+      if(!tab[key])continue;
+      assert(/^icons\/[a-z-]+\.png$/.test(tab[key]),'Unexpected tab icon '+tab[key]);
+      const data=fs.readFileSync(path.join(source,tab[key]));
+      assert(data.length>8 && data.readUInt32BE(0)===0x89504e47,'Invalid PNG icon '+tab[key]);
+      put(tab[key],data);
+      icons.push(tab[key]);
+    }
+  }
   const list=['app.json','app.js','app.wxss','sitemap.json','book.js','pitch.wxml','pitch.wxss'];
   for(const page of pages)for(const ext of ['.json','.js','.wxml','.wxss'])list.push(page+ext);
   // Keep the inspected package byte-identical after a Windows checkout.
@@ -77,7 +89,7 @@ function buildFiles(){
   let bytes=0;
   for(const [name,data] of files){
     bytes+=data.length;
-    if(name.endsWith('.jpg'))continue;
+    if(name.endsWith('.jpg')||name.endsWith('.png'))continue;
     const s=data.toString('utf8');
     if(name.endsWith('.json'))JSON.parse(s);
     if(name.endsWith('.js'))new vm.Script(s,{filename:name});

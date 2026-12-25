@@ -42,6 +42,11 @@ test('personal project is an independent public album with no social, gaming or 
   const cfg=JSON.parse(read('app.json'));
   assert.equal(cfg.pages.length,5);
   assert.deepEqual(cfg.tabBar.list.map(t=>t.text),['阵容','球员册','往事']);
+  for(const tab of cfg.tabBar.list){
+    assert.ok(files.has(tab.iconPath) && files.has(tab.selectedIconPath));
+    assert.equal(files.get(tab.iconPath).readUInt32BE(0),0x89504e47);
+    assert.equal(files.get(tab.selectedIconPath).readUInt32BE(0),0x89504e47);
+  }
   assert.ok(bytes<2097152 && portraits>=101);
   const paths=Array.from(files.keys());
   for(const member of paths){
@@ -276,4 +281,81 @@ test('an offline draft hides the WeChat share menu each time and no other page i
   assert.equal(hidden,book.groups.length);
   const unexpected=show('home',{team:'missing&draft=1'});
   assert.equal(unexpected.onShareAppMessage().path,'/pages/home/home?team=wings-8');
+});
+
+test('captains, browse stepping, zoom side switching, image fallback retry and timeline shares stay offline and private',()=>{
+  const {book,show,saved}=device();
+  const wings=book.team('wings-8'),zhiyin=book.team('zhiyin-8');
+  assert.equal(wings.starters.filter(p=>p.captain).map(p=>p.name).join(','),'张子冲');
+  assert.equal(zhiyin.starters.filter(p=>p.captain).map(p=>p.name).join(','),'程志伟');
+
+  const album=show('album');
+  const firstCount=album.data.cards.length;
+  let updates=0;
+  const origSetData=album.setData;
+  album.setData=o=>{updates++;origSetData(o);};
+  album.onShow();
+  assert.equal(updates,0);
+  album.setData=origSetData;
+  assert.equal(album.data.cards.length,firstCount);
+
+  album.open(press({id:album.data.cards[0].id}));
+  const card=show('card',{id:album.data.cards[0].id,side:'home'});
+  assert.equal(card.data.hasBrowse,true);
+  assert.equal(card.data.posText,'1 / '+firstCount);
+  const firstId=card.data.player.id;
+  card.step(press({dir:'next'}));
+  assert.notEqual(card.data.player.id,firstId);
+  assert.equal(card.data.posText,'2 / '+firstCount);
+  card.step(press({dir:'prev'}));
+  assert.equal(card.data.player.id,firstId);
+
+  const share=card.onShareAppMessage();
+  const timeline=card.onShareTimeline();
+  assert.match(share.imageUrl,/^\/generated\/cards\/[a-f0-9]{16}\.jpg$/);
+  assert.equal(timeline.imageUrl,share.imageUrl);
+  assert.equal(timeline.query,share.path.split('?')[1]);
+  assert.doesNotMatch(timeline.query,/browseList|draft/);
+
+  // Zoom overlay switches sides cleanly when flipping while zoomed
+  if(card.data.player.sides.length>1){
+    card.zoom();
+    assert.equal(card.data.large,card.data.player.sides[0].src);
+    card.flip(press({index:1}));
+    assert.equal(card.data.slide,1);
+    assert.equal(card.data.large,card.data.player.sides[1].src);
+    card.close();
+    assert.equal(card.data.large,'');
+  }
+
+  // Image error triggers fallback and retry restores the card image
+  const brokenSrc=card.data.player.sides[card.data.slide].src;
+  card.imgError(press({src:brokenSrc}));
+  assert.equal(card.data.failed,true);
+  assert.equal(card.data.player.sides[card.data.slide].failed,true);
+  card.zoom();
+  assert.equal(card.data.large,'');
+  card.retryImg();
+  assert.equal(card.data.failed,false);
+  assert.equal(card.data.player.sides[card.data.slide].failed,false);
+
+  // Album and memory image errors mark only the failed card without writing storage
+  const tileSrc=album.data.cards[0].src;
+  album.imgError(press({src:tileSrc}));
+  assert.equal(album.data.cards[0].failed,true);
+
+  const mem=show('memory');
+  assert.ok(mem.data.entries.every(e=>e.photoCount>=2));
+  assert.equal(mem.onShareTimeline().imageUrl,'/generated/crest.jpg');
+  mem.imgError(press({src:mem.data.entries[0].src}));
+  assert.equal(mem.data.entries[0].failed,true);
+
+  // Home timeline share and draft selection description stay strictly isolated
+  const home=show('home',{team:'zhiyin-8'});
+  assert.equal(home.onShareTimeline().query,'team=zhiyin-8');
+  assert.equal(home.onShareTimeline().imageUrl,'/generated/crest.jpg');
+  const draft=show('draft',{team:'wings-8'});
+  draft.open(press({id:draft.current.ids[0]}));
+  assert.match(draft.data.selectedDesc,/号/);
+  assert.equal(saved.size,0);
 });
