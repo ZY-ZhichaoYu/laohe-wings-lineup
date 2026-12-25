@@ -10,9 +10,10 @@ Page({
     ui.selectTab(this,0)
     this.load()
   },
-  onHide(){ this.setData({picked:null}) },
+  onHide(){ this.serial = (this.serial || 0)+1; this.setData({picked:null}) },
   onPullDownRefresh(){ this.load().finally(()=>wx.stopPullDownRefresh()) },
-  onShareAppMessage(){ return ui.share(ui.teams[this.data.team].title+' · 来看看今天的首发','home') },
+  onShareAppMessage(){ return {...ui.share(ui.teams[this.data.team].title+' · 来看看今天的首发','home'),imageUrl:'/generated/board-cover.jpg'} },
+  onShareTimeline(){ return {title:ui.teams[this.data.team].title+' · 来看看今天的首发',query:'team='+this.data.team,imageUrl:'/generated/board-cover.jpg'} },
   chooseTeam(e){
     const key = e.currentTarget.dataset.team
     if (!ui.valid(key) || key===this.data.team) return
@@ -28,14 +29,15 @@ Page({
     if (this.serial!==serial || ui.appTeam()!==team) return
     // A starter may have been replaced while the offline card was open.
     const picked=this.data.picked
+    const patch={squad,loading:false}
     if(picked && !inSquad(squad,picked)){
-      this.dismiss()
+      patch.picked=null
       ui.toast('阵容已更新，请重新选人')
     }else if(picked && !picked.staff){
       const refreshed=squad.starters.concat(squad.bench).find(p=>p.num===picked.num)
-      this.setData({picked:{...picked,role:refreshed.role,pos:refreshed.pos,stateLabel:refreshed.stateLabel || ''}})
+      patch.picked={...picked,role:refreshed.role,pos:refreshed.pos,stateLabel:refreshed.stateLabel || ''}
     }
-    this.setData({squad,loading:false})
+    this.setData(patch)
   },
   player(e){
     const squad=this.data.squad
@@ -97,8 +99,8 @@ Page({
     // An old load can fail after flipping the card or picking another player.
     if(!picked || side!==(red?'home':'cover') || !src || picked[side]!==src)return
     const base=ui.teams[team]
-    const original=picked.allowOriginal && ui.imageRef(src) && base.starters.concat(base.bench)
-      .find(p=>p.num===picked.num && p.name===picked.name)
+    const original=picked.allowOriginal && ui.imageRef(src) && (picked.staff ? base.staff.find(p=>p.name===picked.name) :
+      base.starters.concat(base.bench).find(p=>p.num===picked.num && p.name===picked.name))
     const replacement=original && original[side] || ''
     const other=picked[red?'cover':'home']
     this.setData({['picked.'+side]:replacement,['picked.'+side+'Original']:!!replacement,

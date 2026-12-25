@@ -33,6 +33,15 @@
     g.font=bold+' '+size+'px "Segoe UI","Microsoft YaHei",sans-serif';
     g.textAlign='center';g.fillStyle=color;g.fillText(label,x,y);
   }
+  const backdropCache=new Map();
+  function cachedBackdrop(club) {
+    const key=club || '';
+    if(backdropCache.has(key))return backdropCache.get(key);
+    const canvas=stadium(null,club);
+    if(backdropCache.size>=6)backdropCache.delete(backdropCache.keys().next().value);
+    backdropCache.set(key,canvas);
+    return canvas;
+  }
   function stadium(layer,club) {
     if(!layer)layer=document.createElement('canvas');
     layer.width=W;layer.height=H;
@@ -106,8 +115,8 @@
     stroke(g,[[170,294],[790,294]],'#ffffff77',3);
     // Small ledges and rails at the centre of the stand.
     poly(g,[[329,11],[631,11],[606,64],[354,64]],'#06192de0');
-    type(g,'银   泉   足   球   场',480,35,17,'#ecf9ff');
-    type(g,'Z J U    •    S T A R   C U P',480,53,10,'#81c8ef');
+    type(g,club?Array.from(club).slice(0,10).join(' '):'银   泉   足   球   场',480,35,17,'#ecf9ff');
+    type(g,club?'M A T C H D A Y   •   P E N A L T Y':'Z J U    •    S T A R   C U P',480,53,10,'#81c8ef');
     return layer;
   }
   function net(g,impact,ripple) {
@@ -219,12 +228,12 @@
     }
   }
   class Pitch {
-    static backdrop(club,layer) { return stadium(layer,club); }
+    static backdrop(club,layer) { return layer ? stadium(layer,club) : cachedBackdrop(club); }
     constructor(canvas,options={}) {
       this.canvas=canvas;
       canvas.width=W;canvas.height=H;
       this.ctx=canvas.getContext('2d');
-      this.layer=options.layer || stadium(null,options.club);
+      this.layer=options.layer || cachedBackdrop(options.club);
       this.platform=options.platform || window;
       this.clock=options.clock || (()=>performance.now());
       this.reduced=options.reduced || !!(this.platform.matchMedia && this.platform.matchMedia('(prefers-reduced-motion: reduce)').matches);

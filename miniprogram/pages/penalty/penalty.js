@@ -44,7 +44,7 @@ const blank={
 }
 const data={
   ...blank,phase:'select',pair:[],mode:0,red:false,modes,rules,options:players.map(p=>identity(p)+' '+p.name),
-  dirs:game.directions,arrows:['↖','↑','↗'],stages:game.titles,haptic:false,showLevels:false,
+  dirs:game.directions,arrows:['↖','↑','↗'],stages:game.titles,haptic:false,
   slots:[0,1,2,3,4],filters:['全部','之翼','只因','队史']
 }
 
@@ -91,7 +91,7 @@ Page({
     if(this.field)this.field.close()
     if(this.data.flight && this.visible)this.setData({flight:false})
   },
-  configure(pair,mode,challenge=null,red=this.data.red,sharedSaves=null){
+  configure(pair,mode,challenge=null,red=this.data.red,sharedSaves=null,initialPhase=null){
     this.cancelFlight()
     this.pair=pair
     this.before=pair.map(read)
@@ -104,7 +104,7 @@ Page({
     this.locked=null
     this.draft=[]
     this.shareCode=challenge?challenge.code:''
-    this.setData({...blank,phase:challenge?'invite':'select',pair:cards(pair,this.before,red),mode,red,
+    this.setData({...blank,phase:initialPhase || (challenge?'invite':'select'),pair:cards(pair,this.before,red),mode,red,
       draft:[],results:[],ledger:[],filter:0,search:'',wanRank:read(players.find(p=>game.playerKey(p)==='77')).rank,
       tip:challenge?challengeTitle(pair,challenge,sharedSaves,true):'',kicker:challenge?challenge.shooter:0,
       drill:!!(challenge&&!challenge.flash),need:challenge?challenge.need:0,count:challenge?challenge.shots.length:0})
@@ -187,17 +187,18 @@ Page({
   picker(e){
     const seat=Number(event(e).seat)
     if(![0,1].includes(seat))return
-    this.setData({phase:'pick',seat,filter:0,search:''})
-    this.search()
+    this.search(null,{phase:'pick',seat,filter:0,search:''})
     scroll()
   },
   filter(e){
-    this.setData({filter:Number(event(e).filter)})
-    this.search()
+    this.search(null,{filter:Number(event(e).filter)})
   },
-  search(e){
-    const term=e?e.detail.value:this.data.search
-    const {filter,seat,red}=this.data
+  search(e,extra){
+    const next=extra || {}
+    const term=e?e.detail.value:(next.search!==undefined?next.search:this.data.search)
+    const filter=next.filter!==undefined?next.filter:this.data.filter
+    const seat=next.seat!==undefined?next.seat:this.data.seat
+    const red=this.data.red
     const results=[]
     players.forEach((p,i)=>{
       if(filter && p.team!==filters[filter-1])return
@@ -205,7 +206,7 @@ Page({
       if(!game.matches(p,term,game.badge(p,r)))return
       results.push({...card(p,r,red),i,opponent:p===this.pair[1-seat],selected:p===this.pair[seat]})
     })
-    this.setData({results,search:term})
+    this.setData({...next,results,search:term})
   },
   select(e){
     const {playerKey,index}=event(e)
@@ -224,8 +225,7 @@ Page({
   },
   build(){
     if(this.data.phase==='result' && this.data.drill && this.challenge.keeper===1)this.pair=this.pair.slice().reverse()
-    this.configure(this.pair,0)
-    this.setData({phase:'build'})
+    this.configure(this.pair,0,null,this.data.red,null,'build')
   },
   setShot(e){
     if(this.data.phase!=='build')return

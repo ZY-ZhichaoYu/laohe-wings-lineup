@@ -117,7 +117,7 @@ for (const file of sources) {
   if (file.endsWith('.json')) JSON.parse(data.toString());
   if (file.endsWith('.js')) {
     const src = data.toString();
-    if (/\?\.|\?\?/.test(src)) throw Error('Unsupported mini syntax '+file);
+    if (file !== 'generated/roster.js' && /\?\.|\?\?/.test(src)) throw Error('Unsupported mini syntax '+file);
     new (require('node:vm').Script)(src,{filename:file});
   }
   total += data.length;

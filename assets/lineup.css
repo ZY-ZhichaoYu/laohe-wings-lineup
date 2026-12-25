@@ -1508,7 +1508,7 @@
       align-items: stretch;
       gap: 12px;
       padding: 10px;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     .control-panel,
     .side-tools {

@@ -18,7 +18,7 @@
 <body>
 <header class="club-header cup-header">
   <div class="club-heading">
-    <div class="cup-brand"><img class="club-mark" src="assets/team/logo-away.jpg" alt="">老和山足球<span>2026</span>
+    <div class="cup-brand"><img class="club-mark" src="assets/team/logo-away.jpg" alt="" decoding="async">老和山足球<span>2026</span>
       <button type="button" id="club-account-btn" aria-haspopup="dialog">球队登录</button>
     </div>
     <h1>浙大星辰杯决赛</h1>
@@ -179,12 +179,12 @@
   </div>
 
   <div class="control-row">
-    <label>战报</label>
+    <label for="report-link-input">战报</label>
     <input class="ctrl-input" id="report-link-input" type="url" placeholder="战报链接（为空不显示二维码）">
   </div>
 
   <div class="control-row">
-    <label>预设</label>
+    <label for="preset-select">预设</label>
     <button class="ctrl-btn" id="save-preset-btn">保存当前为预设</button>
     <select class="ctrl-select" id="preset-select">
       <option value="">载入预设...</option>
@@ -195,7 +195,7 @@
 
   <div class="control-row sync-row">
     <label>同步</label>
-    <span class="sync-status" id="sync-status" data-state="local">本地模式</span>
+    <span class="sync-status" id="sync-status" data-state="local" role="status">本地模式</span>
     <button class="ctrl-btn" id="publish-cloud-btn" type="button" hidden>发布到云端</button>
   </div>
 
@@ -425,7 +425,7 @@
           <option value="1">1 分</option>
         </select>
       </div>
-      <textarea class="ctrl-input review-comment" id="review-comment-input" maxlength="180" placeholder="写一句评价（可选）"></textarea>
+      <textarea class="ctrl-input review-comment" id="review-comment-input" maxlength="180" aria-label="写一句评价（可选）" placeholder="写一句评价（可选）"></textarea>
       <button class="ctrl-btn export review-submit" id="review-submit-btn" type="button">提交评价</button>
       <div class="review-attachment-bar">
         <button class="ctrl-btn" id="review-image-btn" type="button">添加图片</button>
@@ -433,7 +433,7 @@
         <span id="review-image-status">可选：上传最多 6 张评价图片，支持 GIF 动图。</span>
       </div>
     </div>
-    <div class="review-status" id="review-status"></div>
+    <div class="review-status" id="review-status" role="status"></div>
     <div class="review-summary" id="review-summary"></div>
   </div>
 </div>

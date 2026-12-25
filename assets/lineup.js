@@ -888,11 +888,20 @@ function isCloudImageUrlFresh(ref) {
   return Boolean(ref?.url && refreshedAt && Math.abs(Date.now() - refreshedAt) < CLOUD_IMAGE_REFERENCE_TTL_MS);
 }
 
+let cloudRenderTimer = null;
+function scheduleCloudImageRender() {
+  if (cloudRenderTimer) return;
+  cloudRenderTimer = window.setTimeout(() => {
+    cloudRenderTimer = null;
+    renderAll();
+  }, 80);
+}
+
 function refreshCloudImageUrl(fileID) {
   if (!fileID || pendingCloudImageRefreshes.has(fileID)) return;
   if (!cloudSyncState.initialized) return;
   const refresh = getFreshCloudImageUrl(fileID)
-    .then(url => { if (url) renderAll(); })
+    .then(url => { if (url) scheduleCloudImageRender(); })
     .catch(error => {
       console.warn('refresh cloud image URL failed:', fileID, error);
     })
@@ -1066,18 +1075,23 @@ async function preparePortraitFile(file) {
   try { image = await loadImageElementFromFile(photo); }
   catch { throw new Error('无法读取这张照片，请检查文件是否完整'); }
   const canvas = document.createElement('canvas');
-  for (const maxSide of [1280, 960, 720]) {
-    const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const jpeg = await canvasToJpegFile(canvas, file, 0.86);
-    if (jpeg.type === 'image/jpeg' && jpeg.size > 0 && jpeg.size <= 720 * 1024) return jpeg;
+  try {
+    for (const maxSide of [1280, 960, 720]) {
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const jpeg = await canvasToJpegFile(canvas, file, 0.86);
+      if (jpeg.type === 'image/jpeg' && jpeg.size > 0 && jpeg.size <= 720 * 1024) return jpeg;
+    }
+    throw new Error('图片过大，请裁剪后再上传');
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
   }
-  throw new Error('图片过大，请裁剪后再上传');
 }
 
 async function prepareMemberPortrait(file) {
@@ -1086,6 +1100,7 @@ async function prepareMemberPortrait(file) {
 
 async function prepareReviewImageFileForUpload(file) {
   if (!file || isGifImageFile(file)) return file;
+  let canvas = null;
   try {
     const image = await loadImageElementFromFile(file);
     const naturalWidth = image.naturalWidth || image.width || 1;
@@ -1094,7 +1109,7 @@ async function prepareReviewImageFileForUpload(file) {
     const scale = Math.min(1, maxSide / Math.max(naturalWidth, naturalHeight));
     const width = Math.max(1, Math.round(naturalWidth * scale));
     const height = Math.max(1, Math.round(naturalHeight * scale));
-    const canvas = document.createElement('canvas');
+    canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
@@ -1105,6 +1120,8 @@ async function prepareReviewImageFileForUpload(file) {
   } catch (error) {
     console.warn('review image compatibility encode skipped:', error);
     return file;
+  } finally {
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
   }
 }
 
@@ -1827,7 +1844,7 @@ function renderImageTag(className, source, fallback = '', alt = '') {
   const fullSizeAttr = preview ? ` data-portrait-original="${escapeAttr(original)}"` : '';
   const classAttr = className ? ` class="${escapeAttr(className)}"` : '';
   const fallbackAttr = fallback && fallback !== source ? ` data-fallback-src="${escapeAttr(fallback)}"` : '';
-  const loading = className === 'player-avatar-img' ? 'eager' : 'lazy';
+  const loading = className === 'player-avatar-img' || className === 'cup-face' ? 'eager' : 'lazy';
   return `<img${classAttr} src="${escapeAttr(preview || original)}"${fullSizeAttr}${fallbackAttr} alt="${escapeAttr(alt)}" loading="${loading}" decoding="async">`;
 }
 
@@ -2346,7 +2363,9 @@ function updateControls() {
   formationDisplay.textContent = FORMATIONS[currentFormation].label;
   syncFormationMetaText();
   document.querySelectorAll('.stats-toggle-btn').forEach(btn => {
-    btn.classList.toggle('active', String(currentShowStats) === btn.dataset.statsVisible);
+    const active = String(currentShowStats) === btn.dataset.statsVisible;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
   reportLinkInput.value = reportLink;
   coachShowInput.checked = COACH_DATA.show;
@@ -2392,17 +2411,29 @@ function getCurrentTeamLogo() {
   return resolveImageSource(kitLogo || TEAM_DATA.logo);
 }
 
+let posterScaleRaf = 0;
+function schedulePosterPreviewScale() {
+  if (posterScaleRaf) return;
+  posterScaleRaf = window.requestAnimationFrame(() => {
+    posterScaleRaf = 0;
+    updatePosterPreviewScale();
+  });
+}
+
 function renderTeamLogo() {
   const logo = getCurrentTeamLogo();
   teamLogo.classList.toggle('has-image', Boolean(logo));
   teamLogo.innerHTML = logo
-    ? `<img class="head-logo-img" src="${escapeAttr(logo)}" alt="">`
+    ? `<img class="head-logo-img" src="${escapeAttr(logo)}" alt="" decoding="async">`
     : '🦅';
 }
 
+let lastRenderedReportLink = null;
 function renderReportQr() {
   const value = reportLink.trim();
   reportQr.hidden = !value;
+  if (value === lastRenderedReportLink && (!value || qrBox.childNodes.length)) return;
+  lastRenderedReportLink = value;
   qrBox.innerHTML = '';
   if (!value) return;
 
@@ -2567,12 +2598,14 @@ function renderLegends() {
         const file = input.files && input.files[0];
         if (!file) return;
         try {
-          LEGENDS_DATA[index].avatar = await getUploadImageSource(file, {
+          const uploaded = await getUploadImageSource(file, {
             kind: 'legends',
             num: normalized.num,
             name: normalized.name,
             field: 'avatar'
           });
+          if (!canEdit()) return;
+          LEGENDS_DATA[index].avatar = uploaded;
           renderLegends();
           saveLastState();
         } catch (error) {
@@ -3079,7 +3112,9 @@ function renderTeamPlayTool() {
   renderMvpSummary();
 }
 
+let submittingAttendance = false;
 async function submitAttendance() {
+  if (submittingAttendance) return;
   const player = findAttendancePlayer(attendancePlayerSelect?.value || '');
   if (!player) {
     setTeamPlayStatus(attendanceStatus, '请选择要报名的球员。', true);
@@ -3104,6 +3139,8 @@ async function submitAttendance() {
   }
   saveTeamPlayIdentity({ attendancePlayerNum: record.playerNum, attendanceNickname: nickname });
   if (isCloudBaseSyncHost() && cloudSyncState.initialized && CLOUDBASE_CONFIG.publishFunction) {
+    submittingAttendance = true;
+    if (attendanceSubmitBtn) attendanceSubmitBtn.disabled = true;
     try {
       setTeamPlayStatus(attendanceStatus, '正在提交报名...');
       const { response } = await callPublishFunction({
@@ -3129,6 +3166,9 @@ async function submitAttendance() {
       renderTeamPlayTool();
       setTeamPlayStatus(attendanceStatus, `云端报名失败，已暂存在本机：${getCloudErrorMessage(error)}`, true);
       return;
+    } finally {
+      submittingAttendance = false;
+      if (attendanceSubmitBtn) attendanceSubmitBtn.disabled = false;
     }
   }
   const savedRecord = upsertAttendanceRecord(record);
@@ -3137,7 +3177,9 @@ async function submitAttendance() {
   saveLastState();
 }
 
+let submittingMvpVote = false;
 async function submitMvpVote() {
+  if (submittingMvpVote) return;
   const target = findReviewablePlayer(mvpTargetSelect?.value || '');
   if (!target) {
     setTeamPlayStatus(mvpStatus, '请选择 MVP 球员。', true);
@@ -3182,6 +3224,8 @@ async function submitMvpVote() {
   }
   saveTeamPlayIdentity({ familiarPlayerNum: reviewerNum, nickname: reviewerName });
   if (isCloudBaseSyncHost() && cloudSyncState.initialized && CLOUDBASE_CONFIG.publishFunction) {
+    submittingMvpVote = true;
+    if (mvpSubmitBtn) mvpSubmitBtn.disabled = true;
     try {
       setTeamPlayStatus(mvpStatus, '正在提交 MVP 投票...');
       const { response } = await callPublishFunction({
@@ -3207,6 +3251,9 @@ async function submitMvpVote() {
       renderTeamPlayTool();
       setTeamPlayStatus(mvpStatus, `云端投票失败，已暂存在本机：${getCloudErrorMessage(error)}`, true);
       return;
+    } finally {
+      submittingMvpVote = false;
+      if (mvpSubmitBtn) mvpSubmitBtn.disabled = false;
     }
   }
   const savedVote = upsertMvpVote(vote);
@@ -4445,6 +4492,7 @@ function uploadTeamLogo() {
         name: currentKit,
         field: 'logo'
       });
+      if (!canEdit()) return;
       TEAM_DATA.logo = value;
       TEAM_DATA.logoHome = value;
       TEAM_DATA.logoAway = value;
@@ -4476,12 +4524,14 @@ function uploadCoachPhoto(field) {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      COACH_DATA[field] = await getUploadImageSource(file, {
+      const uploaded = await getUploadImageSource(file, {
         kind: 'staff',
         num: COACH_DATA.num || 'coach',
         name: COACH_DATA.name || 'coach',
         field
       });
+      if (!canEdit()) return;
+      COACH_DATA[field] = uploaded;
       renderAll();
       saveLastState();
     } catch (error) {
@@ -4538,12 +4588,14 @@ function uploadManagerPhoto(field) {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      MANAGER_DATA[field] = await getUploadImageSource(file, {
+      const uploaded = await getUploadImageSource(file, {
         kind: 'staff',
         num: MANAGER_DATA.num || 'manager',
         name: MANAGER_DATA.name || 'manager',
         field
       });
+      if (!canEdit()) return;
+      MANAGER_DATA[field] = uploaded;
       renderAll();
       saveLastState();
     } catch (error) {
@@ -4789,8 +4841,10 @@ function exportCurrentPresetJson() {
   const link = document.createElement('a');
   link.download = `${safeFileName(defaultName)}.json`;
   link.href = url;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 function bindControls() {
@@ -4899,8 +4953,10 @@ function bindControls() {
   window.addEventListener('orientationchange', () => setTimeout(updatePosterPreviewScale, 250));
   window.addEventListener('load', updatePosterPreviewScale);
   document.addEventListener('error', handleImageError, true);
-  poster.addEventListener('load', updatePosterPreviewScale, true);
-  window.addEventListener('beforeunload', saveLastState);
+  poster.addEventListener('load', schedulePosterPreviewScale, true);
+  window.addEventListener('beforeunload', () => {
+    if (canEdit() || cloudSyncState.localDirty || saveTimer) saveLastState();
+  });
 }
 
 function canvasToBlob(canvas) {
@@ -4924,12 +4980,22 @@ function canvasToBlob(canvas) {
   });
 }
 
+let exportPreviewOpener = null;
+function handleExportPreviewKeydown(event) {
+  if (event.key === 'Escape') closeExportPreview();
+}
+
 function closeExportPreview() {
-  document.getElementById('export-preview-overlay')?.remove();
+  const existing = document.getElementById('export-preview-overlay');
+  if (existing) existing.remove();
+  document.removeEventListener('keydown', handleExportPreviewKeydown);
   if (currentExportObjectUrl) {
     URL.revokeObjectURL(currentExportObjectUrl);
     currentExportObjectUrl = '';
   }
+  const prev = exportPreviewOpener;
+  exportPreviewOpener = null;
+  if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({ preventScroll: true });
 }
 
 async function canvasToPreviewUrl(canvas) {
@@ -4938,7 +5004,9 @@ async function canvasToPreviewUrl(canvas) {
 }
 
 function showExportPreview(imageUrl = '') {
+  const priorOpener = exportPreviewOpener || document.activeElement;
   closeExportPreview();
+  exportPreviewOpener = priorOpener;
   if (imageUrl && imageUrl.startsWith('blob:')) currentExportObjectUrl = imageUrl;
   const overlay = document.createElement('div');
   overlay.className = 'export-preview-overlay';
@@ -4963,6 +5031,8 @@ function showExportPreview(imageUrl = '') {
     if (event.target === overlay) closeExportPreview();
   });
   document.body.appendChild(overlay);
+  document.addEventListener('keydown', handleExportPreviewKeydown);
+  overlay.querySelector('.export-preview-close')?.focus({ preventScroll: true });
 }
 
 function blobToDataUrl(blob) {

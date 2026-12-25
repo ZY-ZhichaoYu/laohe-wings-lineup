@@ -7,7 +7,7 @@ Page({
   data:{
     sandbox:require('../../generated/channel').sandbox,
     teamList:ui.teamList,team:'wings-8',scope:'public',allowed:false,loading:false,saving:false,
-    connected:false,me:null,paused:false,items:[],avatars:{},before:'',ratings,
+    connected:false,me:null,paused:false,items:[],avatars:{},brokenPhotos:{},before:'',ratings,
     choices:['给球队留言'],draft:blank(),error:'',captain:false,selected:null,
     pending:'',badgeTeam:'',teamName:'',...newIdentity()
   },
@@ -30,7 +30,7 @@ Page({
   clearDiscussion(scope){
     this.serial=(this.serial||0)+1
     this.members=[]
-    const clear={scope,items:[],avatars:{},selected:null,before:'',connected:false,allowed:false,me:null,
+    const clear={scope,items:[],avatars:{},brokenPhotos:{},selected:null,before:'',connected:false,allowed:false,me:null,
       saving:false,loading:false,captain:false,badgeTeam:'',pending:'',error:'',...newIdentity()}
     if(this.data.scope==='team')clear.draft=blank()
     this.setData(clear)
@@ -61,11 +61,11 @@ Page({
     const team=ui.appTeam(), keep=more===true && this.data.team===team
     const scope=this.data.team===team?this.data.scope:'public'
     const serial=this.serial=(this.serial||0)+1
-    if(this.data.team!==team)this.setData({draft:blank()})
     const start=keep?this.data.before:''
     this.setData({team,scope,teamName:club.name(team),loading:true,error:'',selected:null,
+      ...(this.data.team!==team?{draft:blank()}:{}),
       ...(this.data.team!==team || scope==='team'?newIdentity():{}),
-      ...(!keep?{items:[],avatars:{},before:'',connected:false,allowed:false}: {})})
+      ...(!keep?{items:[],avatars:{},brokenPhotos:{},before:'',connected:false,allowed:false}: {})})
     const fresh=()=>serial===this.serial && ui.appTeam()===team
     try{
       const info=await club.request('hello',team)
@@ -74,13 +74,15 @@ Page({
       const allowed=scope==='public' || !!(me && info.teamReader)
       this.members=info.members
       const prior=this.data.draft.owner
-      if(!allowed || prior && (!me || prior!==me.code) || scope==='team' && info.paused)this.setData({draft:blank()})
-      this.setData({me,connected:true,allowed,paused:!!info.paused,captain:!!info.captain,
+      const resetDraft=!allowed || prior && (!me || prior!==me.code) || scope==='team' && info.paused
+      const metaPatch={me,connected:true,allowed,paused:!!info.paused,captain:!!info.captain,
+        ...(resetDraft?{draft:blank()}:{}),
         ...(me?newIdentity():{}),
         pending:info.pending?club.name(info.pending.team)+' · '+club.label(info.pending):'',
         badgeTeam:info.me && info.me.badge?info.me.badge.team:'',
-        choices:['给球队留言'].concat(info.members.map(club.label))})
-      if(!allowed){this.setData({loading:false,items:[],avatars:{},before:''});return}
+        choices:['给球队留言'].concat(info.members.map(club.label))}
+      if(!allowed){this.setData({...metaPatch,loading:false,items:[],avatars:{},before:''});return}
+      this.setData(metaPatch)
       const next=await club.request('feed',team,{scope,before:start})
       if(!fresh())return
       const avatars=Object.assign({},keep?this.data.avatars:{},next.avatars||{})
@@ -245,8 +247,20 @@ Page({
   },
   dismiss(){this.setData({selected:null})},
   stop(){},
+  photoError(e){
+    const file=e.currentTarget.dataset.file
+    if(file && !this.data.brokenPhotos[file])this.setData({brokenPhotos:{...this.data.brokenPhotos,[file]:true}})
+  },
   preview(e){
-    const path=ui.imageRef(e.currentTarget.dataset.file)
-    if (path && path.indexOf('/uploads/reviews/club-')>0) wx.previewImage({urls:[path]})
+    const {file,id,reply}=e.currentTarget.dataset
+    const path=ui.imageRef(file)
+    if (!path || path.indexOf('/uploads/reviews/club-')<=0 || this.data.brokenPhotos[file]) return
+    const post=id && this.data.items.find(i=>i.id===id)
+    const owner=post && reply ? (post.replies||[]).find(r=>r.id===reply) : post
+    const list=owner && Array.isArray(owner.photos)
+      ? owner.photos.map(ui.imageRef).filter(p=>p && p.indexOf('/uploads/reviews/club-')>0 && !this.data.brokenPhotos[p])
+      : []
+    const urls=list.includes(path)?list:[path]
+    wx.previewImage({current:path,urls})
   }
 })

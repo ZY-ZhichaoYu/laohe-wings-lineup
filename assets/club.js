@@ -388,15 +388,17 @@ window.LaoheClub = (() => {
       const cached = cloudImageUrlCache.get(id);
       const src = isCloudImageUrlFresh(cached) ? Promise.resolve(cached.url) : getFreshCloudImageUrl(id);
       src.then(url => {
-        if (!button.isConnected || !url) return;
+        if (!button.isConnected) return;
+        if (!url) { button.textContent = '重新加载'; return; }
         const img = new Image();
         img.alt = '公开图片';
         img.referrerPolicy = 'no-referrer';
         img.loading = 'lazy';
+        img.decoding = 'async';
         img.onerror = () => { button.textContent = '重新加载'; };
         img.src = url;
         button.replaceChildren(img);
-      }).catch(() => { button.textContent = '重新加载'; });
+      }).catch(() => { if (button.isConnected) button.textContent = '重新加载'; });
     }
   }
   function fileInput() {
@@ -696,8 +698,9 @@ window.LaoheClub = (() => {
       case 'board': goBoard(); break;
       case 'photo': {
         const url = button.querySelector('img')?.src || await getFreshCloudImageUrl(data.file);
+        if (!url) throw problem('UNAVAILABLE');
         if (dialog.open) window.open(url,'_blank','noopener,noreferrer');
-        else show('公开图片',`<img class="club-photo-full" src="${escape(url)}" alt="公开图片" referrerpolicy="no-referrer">`);
+        else show('公开图片',`<img class="club-photo-full" src="${escape(url)}" alt="公开图片" referrerpolicy="no-referrer" decoding="async">`);
         break;
       }
       case 'rename': nameForm(); break;
@@ -774,7 +777,7 @@ window.LaoheClub = (() => {
       if (['SESSION','LOGIN_REQUIRED'].includes(e.clubCode)) {
         forget();
         show('请重新登录',`<div class="club-stack"><p>${errorMessage(e)}</p>${action('reload','重新连接')}</div>`);
-      } else tell(errorMessage(e),true);
+      } else tell(errorMessage(e),true,modal);
     } finally {
       old.forEach(el=>{el.disabled=false;});
       form.removeAttribute('aria-busy');

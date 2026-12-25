@@ -107,7 +107,10 @@
             <view class="break">{{item.author.nickname}} · {{item.author.code}}　{{item.scope==='team'?'队内区':'球迷区'}}</view>
             <view class="break">{{item.text || '图片或评分'}}</view>
             <view class="row photos" wx:if="{{item.photos.length}}">
-              <image class="avatar" wx:for="{{item.photos}}" wx:key="*this" wx:for-item="src" mode="aspectFill" src="{{src}}" data-src="{{src}}" bindtap="photo"></image>
+              <block wx:for="{{item.photos}}" wx:key="*this" wx:for-item="src">
+                <image wx:if="{{!(brokenPhotos && brokenPhotos[src])}}" class="avatar" mode="aspectFill" src="{{src}}" data-src="{{src}}" data-report="{{index}}" bindtap="photo" binderror="photoError"></image>
+                <view wx:else class="avatar note">图</view>
+              </block>
             </view>
             <view class="row">
               <button class="line grow" data-index="{{index}}" data-op="dismiss" disabled="{{checking}}" bindtap="decide">保留发言</button>

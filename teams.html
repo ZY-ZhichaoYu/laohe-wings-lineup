@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102d4c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6cf82' stroke-width='1.8'%3E%3Crect width='24' height='24' rx='6' fill='%23102d4c' stroke='none'/%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='m12 8 4 3-1.5 4.5h-5L8 11Z' fill='%23f6cf82'/%3E%3C/svg%3E">
   <title>球队工作台</title>
   <link rel="stylesheet" href="./assets/team-studio.css?source=23" data-studio-file="team-studio.css">
   <link rel="stylesheet" href="./assets/penalty.css?source=22" data-studio-file="penalty.css">
@@ -143,7 +144,7 @@
   <dialog id="studio-modal" aria-labelledby="ts-modal-heading">
     <form id="ts-form">
       <div class="ts-bar">
-        <h2 id="ts-modal-heading"></h2>
+        <h2 id="ts-modal-heading" tabindex="-1"></h2>
         <button type="button" data-ts="close" aria-label="关闭"><svg class="ts-icon"><use href="#ts-close"/></svg></button>
       </div>
       <div id="ts-content"></div>

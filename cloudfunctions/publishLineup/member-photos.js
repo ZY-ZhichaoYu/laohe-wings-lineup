@@ -51,7 +51,7 @@ function versions(player) {
   return { home: photoVersion(player, 'home'), away: photoVersion(player, 'away') };
 }
 
-// Browsers submit a resized JPEG. Check actual format and dimensions before storing it.
+// Browsers submit a resized JPEG. Check actual format and dimensions and strip EXIF/APP/COM metadata before storing it.
 function jpegBytes(data) {
   const prefix = 'data:image/jpeg;base64,';
   if (typeof data !== 'string' || !data.startsWith(prefix) || data.length > prefix.length + Math.ceil(MAX_BYTES / 3) * 4) {
@@ -62,6 +62,7 @@ function jpegBytes(data) {
   if (b.length > 10 && b.length <= MAX_BYTES && b.toString('base64') === encoded &&
       b.readUInt16BE(0) === 0xffd8 && b.readUInt16BE(b.length - 2) === 0xffd9) {
     let dimensionsOk = false;
+    const kept = [b.subarray(0, 2)];
     for (let pos = 2; pos + 4 < b.length && b[pos] === 0xff;) {
       const marker = b[pos + 1];
       const len = b.readUInt16BE(pos + 2);
@@ -70,7 +71,23 @@ function jpegBytes(data) {
         const height = b.readUInt16BE(pos + 5), width = b.readUInt16BE(pos + 7);
         dimensionsOk = height > 0 && width > 0 && height <= 1280 && width <= 1280;
       }
-      if (marker === 0xda && dimensionsOk) return b;
+      if (marker === 0xda) {
+        if (!dimensionsOk || len < 8 || pos + 2 + len >= b.length - 2) break;
+        let clean = true;
+        for (let i = pos + 2 + len; i < b.length - 2; i++) {
+          if (b[i] === 0xff) {
+            const next = b[++i];
+            // Allow byte-stuffing (0x00) and restart markers (0xD0..0xD7) inside entropy scan
+            if (next !== 0x00 && (next < 0xd0 || next > 0xd7)) { clean = false; break; }
+          }
+        }
+        if (!clean) break;
+        kept.push(b.subarray(pos));
+        return Buffer.concat(kept);
+      }
+      // Strip EXIF/ICC/XMP/COM metadata segments (APP1..APP15, COM)
+      const isMetadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+      if (!isMetadata) kept.push(b.subarray(pos, pos + 2 + len));
       pos += 2 + len;
     }
   }

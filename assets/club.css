@@ -81,12 +81,12 @@
 .club-ui .club-invite .club-primary { width:100%; }
 .club-ui #club-face { line-height:1; flex-shrink:0; }
 .club-ui .club-code { color:#1b558d; letter-spacing:.03em; font:600 13px/1.4 Consolas,monospace; }
-.club-ui button.club-code { min-height:36px; padding:2px 4px; border:0; border-radius:4px; background:#ebf3fd; }
+.club-ui button.club-code { min-height:40px; padding:4px 8px; border:0; border-radius:4px; background:#ebf3fd; }
 .club-badge { color:#155b43; background:#e1f3eb; font-size:12px; border-radius:4px; padding:4px 8px; }
 .club-fan { color:#536b83; font-size:13px; }
 .club-tools { justify-content:flex-start; gap:8px; }
 .club-tools button, .club-ui .club-quiet {
-  border:0; background:transparent; padding:5px 6px; min-height:38px; font-size:13px; color:#1b558d;
+  border:0; background:transparent; padding:6px 8px; min-height:42px; font-size:13px; color:#1b558d;
 }
 .club-tools [data-do=report], .club-tools [data-do=remove] { color:#53687e; margin-left:auto; }
 .club-ui .club-content { white-space:pre-wrap; line-height:1.75; font-size:16px; margin:6px 0; }
@@ -201,7 +201,7 @@ body:has(#club-trial[open]) { overflow:hidden; }
 @media(max-width:560px) {
   #club-switch { justify-content:space-between; }
   #club-trial header { padding:8px 12px; }
-  #club-trial-open { margin-top:4px; min-height:38px; padding:6px 9px; font-size:13px; }
+  #club-trial-open { margin-top:4px; min-height:42px; padding:6px 10px; font-size:13px; }
   #trial-teams { margin:10px 10px 0; }
   #trial-sheet { padding:8px 10px 12px; }
   #club-trial footer { padding:10px; }
@@ -230,7 +230,7 @@ body:has(#club-trial[open]) { overflow:hidden; }
   .cup-brand { flex-wrap:wrap; }
   .cup-header #cup-deck img { height:min(16vw,64px); }
   .cup-header #cup-deck img:nth-child(2) { height:min(20vw,76px); }
-  #club-account-btn { margin-left:auto; font-size:13px; min-height:38px; padding:6px 9px; }
+  #club-account-btn { margin-left:auto; font-size:13px; min-height:42px; padding:6px 10px; }
   .team-play-heading { flex-wrap:wrap; gap:6px; }
   #club-board { margin:18px -5px 0; }
   .club-banner, #club-dialog > header { padding:12px; }

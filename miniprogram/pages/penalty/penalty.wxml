@@ -1,5 +1,5 @@
 <view class="screen stack pk">
-  <block wx:if="{{phase==='select'}}">
+  <block wx:if="{{phase==='select' && pair.length>=2}}">
     <view class="row more-games">
       <button class="grow other-game" data-game="memory" bindtap="arcade">
         <view class="card-stack"><image mode="aspectFill" src="{{pair[1].cover}}"></image><image mode="aspectFill" src="{{pair[0].cover}}"></image></view>

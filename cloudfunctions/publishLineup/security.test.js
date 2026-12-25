@@ -294,3 +294,94 @@ test('authorized administrator can remove old replies and reviews', async () => 
   assert.equal(fake.records['current-wings-8'].snapshot.reviewsData.length, 0);
   assert.equal(fake.directWrites(), 0);
 });
+
+test('malformed JSON body returns INVALID_INPUT and proxyImage restricts private cloud paths', async () => {
+  const main = backend(fakeDatabase().db);
+  assert.equal((await main({ body: '{not-valid-json' })).code, 'INVALID_INPUT');
+  const blocked = await main({
+    action: 'proxyImage',
+    fileID: 'cloud://laohe-wings-lineup-d3cz65831519b.bucket/private/secret.png'
+  });
+  assert.equal(blocked.ok, false);
+  const traversal = await main({
+    action: 'proxyImage',
+    fileID: 'cloud://laohe-wings-lineup-d3cz65831519b.bucket/portraits/../private/secret.png'
+  });
+  assert.equal(traversal.ok, false);
+});
+
+test('attendance mutation drops null entries and bounds clientUpdatedAt', async () => {
+  const fake = fakeDatabase({
+    'current-wings-8': { snapshot: { ...snapshot(), attendanceData: [null, undefined] } }
+  });
+  const main = backend(fake.db);
+  const res = await main({
+    action: 'submitAttendance',
+    workspaceId: 'wings-8',
+    clientUpdatedAt: 'x'.repeat(200),
+    attendance: { playerNum: '1', status: 'in', deviceId: 'clean-device' }
+  });
+  assert.equal(res.ok, true);
+  assert.equal(fake.records['current-wings-8'].snapshot.attendanceData.length, 1);
+  assert.equal(fake.records['current-wings-8'].clientUpdatedAt.length, 64);
+});
+
+test('member photo upload strips EXIF/COM metadata segments and rejects corrupt scan bytes', async () => {
+  const photo = { id: 'player-test', num: '1', name: 'Player 1', avatarHome: '', avatarAway: '' };
+  const board = snapshot();
+  board.squadData.starters[0] = photo;
+  const fake = fakeDatabase({ 'current-wings-8': { snapshot: board } });
+  const stored = [];
+  const main = backend(fake.db, 'server-test-secret', {
+    uploadFile: async ({ cloudPath, fileContent }) => {
+      stored.push(fileContent);
+      return { fileID: 'cloud://laohe-wings-lineup-d3cz65831519b.bucket/' + cloudPath };
+    }
+  });
+  const call = (action, fields) => main({ action, docId: 'current-wings-8', workspaceId: 'wings-8', ...fields });
+  const { token } = await call('createPhotoInvite', { playerId: photo.id, editToken: 'server-test-secret' });
+  const read = await call('readPhotoInvite', { token });
+  // SOI + APP1(EXIF "Exif..") + SOF0(16x16) + SOS + clean scan + EOI
+  const withExif = Buffer.from(
+    'ffd8ffe10008457869660000ffc0000b080010001001011100ffda0008010100003f001234ffd9',
+    'hex'
+  );
+  const res = await call('updateMemberPhoto', {
+    token, kit: 'away', expectedPhotoVersion: read.photoVersions.away,
+    imageData: 'data:image/jpeg;base64,' + withExif.toString('base64')
+  });
+  assert.equal(res.ok, true);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].includes(Buffer.from('Exif')), false);
+  // Corrupt unstuffed 0xFF 0xAA marker inside entropy scan must be rejected
+  const corrupt = Buffer.from('ffd8ffc0000b080010001001011100ffda0008010100003f0012ffaa34ffd9', 'hex');
+  const bad = await call('updateMemberPhoto', {
+    token, kit: 'home', expectedPhotoVersion: read.photoVersions.home,
+    imageData: 'data:image/jpeg;base64,' + corrupt.toString('base64')
+  });
+  assert.equal(bad.code, 'INVALID_IMAGE');
+});
+
+test('club-store retries transient startTransaction errors and guards non-array avatars', async () => {
+  const { clubStore } = require('./club-store');
+  let starts = 0;
+  const db = {
+    command: { in: v => v, lt: v => v },
+    collection: () => ({
+      where: () => ({ limit: () => ({ get: async () => ({ data: null }) }) })
+    }),
+    async startTransaction() {
+      starts += 1;
+      if (starts === 1) throw new Error('transient');
+      return {
+        collection: () => ({ doc: () => ({ get: async () => ({ data: [] }) }) }),
+        commit: async () => {},
+        rollback: async () => {}
+      };
+    }
+  };
+  const store = clubStore(db, 'laohe_club_v1');
+  assert.deepEqual(await store.avatars(['LH-123456']), {});
+  assert.equal(await store.atomic(async () => 'ok'), 'ok');
+  assert.equal(starts, 2);
+});

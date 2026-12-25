@@ -36,8 +36,17 @@ if (require.main === module) {
       flag = 'w';
     }
     const html = buildTeamKit(scope);
-    fs.writeFileSync(target, html, { encoding:'utf8', flag });
-    console.log('已生成 '+target+'（'+Math.ceil(Buffer.byteLength(html)/1024)+' KB）');
+    try {
+      fs.writeFileSync(target, html, { encoding:'utf8', flag });
+      console.log('已生成 '+target+'（'+Math.ceil(Buffer.byteLength(html)/1024)+' KB）');
+    } catch (err) {
+      if (err && err.code === 'EEXIST') {
+        console.error('文件已存在：'+target+'。如需更新空白离线版请加 --replace，或更换输出文件名。');
+        process.exitCode = 1;
+      } else {
+        throw err;
+      }
+    }
   }
 }
 

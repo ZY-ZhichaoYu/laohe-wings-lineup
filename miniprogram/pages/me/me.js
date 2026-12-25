@@ -320,9 +320,20 @@ Page({
       await this.review()
     }catch(e){this.reviewError(serial,e)}
   },
+  photoError(e){
+    const src=e.currentTarget.dataset.src
+    if(src && !(this.data.brokenPhotos && this.data.brokenPhotos[src]))
+      this.setData({brokenPhotos:{...(this.data.brokenPhotos||{}),[src]:true}})
+  },
   photo(e){
-    const src=ui.imageRef(e.currentTarget.dataset.src)
-    if(src && src.includes('/uploads/reviews/club-'))wx.previewImage({urls:[src]})
+    const {src,report}=e.currentTarget.dataset
+    const valid=ui.imageRef(src)
+    if(!valid || !valid.includes('/uploads/reviews/club-') || (this.data.brokenPhotos && this.data.brokenPhotos[src]))return
+    const entry=this.data.queue && this.data.queue.reports && this.data.queue.reports[Number(report)]
+    const list=entry && Array.isArray(entry.photos)
+      ? entry.photos.map(ui.imageRef).filter(p=>p && p.includes('/uploads/reviews/club-') && !(this.data.brokenPhotos && this.data.brokenPhotos[p]))
+      : []
+    wx.previewImage({current:valid,urls:list.includes(valid)?list:[valid]})
   },
   about(){wx.navigateTo({url:'/pages/about/about'})},
   copy(){if(this.data.person)wx.setClipboardData({data:this.data.person.code})}

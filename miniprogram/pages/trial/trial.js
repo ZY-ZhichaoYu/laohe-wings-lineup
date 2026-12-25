@@ -48,7 +48,7 @@ Page({
   onShow(){
     if(this.target===undefined)this.target=ui.appTeam()
     this.hidden=false
-    this.setData({...empty(),team:this.target,title:ui.valid(this.target)?club.name(this.target):'球队'})
+    this.setData({team:this.target,title:ui.valid(this.target)?club.name(this.target):'球队'})
     return this.refresh()
   },
   onHide(){
@@ -119,9 +119,10 @@ Page({
     this.session=null
     this.guard(false)
   },
-  publishView(message=''){
+  publishView(message='',extra){
     const trial=this.live
-    const {canTrial,teamReader}=this.data
+    const canTrial=extra && extra.canTrial!==undefined?extra.canTrial:this.data.canTrial
+    const teamReader=extra && extra.teamReader!==undefined?extra.teamReader:this.data.teamReader
     this.clear()
     this.setData({...empty(),canTrial,teamReader,ready:true,...publicField(trial),message})
     this.watch()
@@ -141,21 +142,20 @@ Page({
     if(!this.current(id))return
     this.actor=actor(info,team)
     const canTrial=!!this.actor,teamReader=!!(info && info.me && info.teamReader===true)
-    this.setData({canTrial,teamReader})
     if(info && this.session && this.actor!==this.session.owner)this.clear()
     try{
       if(response.error)throw response.error
       this.live=trialOf(response.trial,team)
-      if(this.session && canTrial)return this.readEditor(id,afterConflict===true)
+      if(this.session && canTrial){this.setData({canTrial,teamReader});return this.readEditor(id,afterConflict===true)}
       // Keep a draft in memory on a temporary identity failure, out of the
       // rendered page until its original owner is verified again.
       if(this.session){
-        this.setData({loading:false,error:'暂时无法核对身份。草稿仍在，请下拉重试。'})
+        this.setData({canTrial,teamReader,loading:false,error:'暂时无法核对身份。草稿仍在，请下拉重试。'})
         return
       }
-      this.publishView(!info?'身份暂时无法核对，下拉可重试。':info.paused?'球队暂时只读。':'')
+      this.publishView(!info?'身份暂时无法核对，下拉可重试。':info.paused?'球队暂时只读。':'',{canTrial,teamReader})
     }catch(e){
-      this.setData({loading:false,error:club.explain(e)+(this.session?' 草稿仍在，请下拉重试。':'')})
+      this.setData({canTrial,teamReader,loading:false,error:club.explain(e)+(this.session?' 草稿仍在，请下拉重试。':'')})
     }
   },
   edit(){
