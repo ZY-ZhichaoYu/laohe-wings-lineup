@@ -10,7 +10,7 @@
   <view class="muted end">试排不改变原始名单。每支球队可在这台设备保存一份。</view>
   <view class="dock">
     <view wx:if="{{selected}}" class="pair">
-      <text class="label">已选 {{selectedName}}，请点另一人</text><button class="soft" bindtap="cancel">取消</button>
+      <text class="label">已选 {{selectedDesc||selectedName}}，请点另一人换位</text><button class="soft" bindtap="cancel">取消</button>
     </view>
     <view class="dock-buttons" wx:else>
       <button class="soft" bindtap="undo" disabled="{{!undoable}}">撤销</button>

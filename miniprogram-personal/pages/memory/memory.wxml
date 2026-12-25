@@ -4,19 +4,23 @@
     <view class="headline">一起踢过的球</view>
     <text class="blurb">从旧球衣、旧照片，找到当年的队友。</text>
   </view>
-  <button wx:for="{{entries}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="story">
-    <view class="old"><image src="{{item.src}}" mode="aspectFit" lazy-load/></view>
+  <button wx:for="{{entries}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-group="memory" class="story">
+    <view class="old">
+      <image wx:if="{{!item.failed}}" src="{{item.src}}" mode="aspectFit" lazy-load binderror="imgError" data-src="{{item.src}}"/>
+      <view wx:else class="old-fallback"><text class="fb-no">{{item.num}}</text><text class="fb-name">{{item.name}}</text></view>
+    </view>
     <view class="copy">
       <view class="pair"><view class="title"><text class="no">{{item.num}}</text>{{item.name}}</view>
         <text class="stamp">{{item.role}}</text></view>
       <view class="muted note">{{item.note}}</view>
-      <text class="more">翻看照片　›</text>
+      <text class="more">共 {{item.photoCount}} 张照片　›</text>
     </view>
   </button>
   <view class="section-name">往年纪念卡</view>
   <view class="special">
-    <button wx:for="{{special}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-side="away" class="old-card">
-      <image src="{{item.src}}" mode="aspectFit" lazy-load/>
+    <button wx:for="{{special}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-side="away" data-group="special" class="old-card">
+      <image wx:if="{{!item.failed}}" src="{{item.src}}" mode="aspectFit" lazy-load binderror="imgError" data-src="{{item.src}}"/>
+      <view wx:else class="special-fallback"><text class="fb-no">{{item.num}}</text><text class="fb-name">{{item.name}}</text></view>
       <text>{{item.num}}　{{item.name}}</text>
     </button>
   </view>

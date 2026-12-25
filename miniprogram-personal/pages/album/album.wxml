@@ -18,7 +18,11 @@
   </view>
   <view class="tiles" wx:if="{{cards.length}}">
     <button wx:for="{{cards}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="tile">
-      <view class="photo {{item.side}}"><image src="{{item.src}}" mode="aspectFit" lazy-load/></view>
+      <view class="photo {{item.side}}">
+        <image wx:if="{{!item.failed}}" src="{{item.src}}" mode="aspectFit" lazy-load binderror="imgError" data-src="{{item.src}}"/>
+        <view wx:else class="photo-fallback"><text class="fb-no">{{item.num!==''?item.num:'·'}}</text><text class="fb-name">{{item.name}}</text></view>
+        <text wx:if="{{item.jersey}}" class="card-tag">背号卡</text>
+      </view>
       <view class="who"><text class="no" wx:if="{{item.num!==''}}">{{item.num}}</text>{{item.name}}</view>
       <text class="small">{{item.caption}}<text wx:if="{{item.num===''}}"> · {{item.role}}</text></text>
     </button>

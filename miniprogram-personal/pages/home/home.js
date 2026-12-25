@@ -14,7 +14,11 @@ Page({
       hasDraft:!book.equal(base,draft),draftLabel:book.formationText(draft.formation)})
   },
   choose(e){this.load(book.data(e).id)},
-  open(e){book.open(book.data(e).id)},
+  open(e){
+    const t=book.team(this.data.team)
+    const ids=t.starters.concat(t.bench,t.staff).map(p=>p.id)
+    book.open(book.data(e).id,'home',ids)
+  },
   album(){
     getApp().globalData.albumTeam=this.data.team
     wx.switchTab({url:'/pages/album/album'})
@@ -23,5 +27,9 @@ Page({
   onShareAppMessage(){
     const t=book.team(this.data.team)
     return {title:t.label+' · '+book.formationText(t.formation)+' 阵容',path:'/pages/home/home?team='+t.id,imageUrl:'/generated/crest.jpg'}
+  },
+  onShareTimeline(){
+    const t=book.team(this.data.team)
+    return {title:t.label+' · '+book.formationText(t.formation)+' 阵容',query:'team='+t.id,imageUrl:'/generated/crest.jpg'}
   }
 })

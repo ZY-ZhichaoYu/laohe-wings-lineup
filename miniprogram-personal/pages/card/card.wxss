@@ -1,9 +1,22 @@
 .meta{margin:0 0 20rpx}
 .meta .headline{margin-top:6rpx}
+.cap-badge{display:inline-block;margin-left:10rpx;padding:2rpx 12rpx;border-radius:8rpx;background:#ffd267;color:#102d4c;font-size:21rpx;font-weight:750;vertical-align:middle}
 .viewer{height:50vh;max-height:870rpx;min-height:490rpx;border-radius:18rpx;overflow:hidden}
+.card-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18rpx;padding:32rpx;text-align:center}
+.fb-no{font-size:76rpx;font-weight:800;line-height:1;color:#102d4c}
+.fb-title{font-size:28rpx;font-weight:650;color:#38536a}
 .switch{margin-top:16rpx}
-.note{background:#fff;border-left:7rpx solid #d49b25;padding:18rpx 22rpx;color:#28445b}
+.pager{margin:12rpx 0 8rpx}
+.pager button{min-width:172rpx}
+.note{margin-top:16rpx;background:#fff;border-left:7rpx solid #d49b25;padding:18rpx 22rpx;color:#28445b}
 .page .entry{width:100%;justify-content:space-between;min-height:94rpx;border-bottom:2rpx solid #d6dfda}
 .full{width:100%;height:100%}
 .overlay{position:fixed;inset:0;z-index:10;background:rgba(4,17,28,.97)}
-.close{position:absolute;right:24rpx;bottom:calc(20rpx + env(safe-area-inset-bottom));background:white;padding:14rpx 26rpx;border-radius:16rpx;font-size:26rpx}
+.overlay-top{position:absolute;top:0;left:0;right:0;z-index:2;padding:calc(20rpx + env(safe-area-inset-top)) 28rpx 18rpx;background:linear-gradient(to bottom,rgba(4,17,28,.88),rgba(4,17,28,0));color:#fff;display:flex;flex-direction:column;gap:4rpx;pointer-events:none}
+.overlay-title{font-size:30rpx;font-weight:750}
+.overlay-hint{font-size:22rpx;color:#b8cddb}
+.overlay-bar{position:absolute;left:24rpx;right:24rpx;bottom:calc(20rpx + env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.overlay-sides{display:flex;gap:8rpx;flex-wrap:wrap}
+.overlay-pill{background:rgba(255,255,255,.16);color:#fff;padding:12rpx 20rpx;border-radius:14rpx;font-size:24rpx;min-height:70rpx}
+.overlay-pill.on{background:#ffd267;color:#102d4c;font-weight:750}
+.close{margin-left:auto;background:white;color:#102d4c;padding:14rpx 26rpx;border-radius:16rpx;font-size:26rpx;min-height:70rpx;flex-shrink:0}

@@ -1,7 +1,29 @@
 'use strict'
 const book=require('../../book')
+const buildEntries=bad=>book.memory.map(p=>{
+  const item={...book.cover(p,'home'),note:p.note,photoCount:p.sides.length}
+  return bad && bad.has(item.src)?{...item,failed:true}:item
+})
+const buildSpecial=bad=>book.special.map(p=>{
+  const item=book.cover(p,'away')
+  return bad && bad.has(item.src)?{...item,failed:true}:item
+})
 Page({
-  data:{entries:book.memory.map(p=>({...book.cover(p,'home'),note:p.note})),special:book.special.map(p=>book.cover(p,'away'))},
-  open(e){const {id,side}=book.data(e);book.open(id,side)},
-  onShareAppMessage(){return {title:'老和山足球 · 球队往事',path:'/pages/memory/memory',imageUrl:'/generated/crest.jpg'}}
+  data:{entries:buildEntries(),special:buildSpecial()},
+  onLoad(){this.bad=new Set()},
+  open(e){
+    const {id,side,group}=book.data(e)
+    const list=(group==='special'?this.data.special:this.data.entries).map(p=>p.id)
+    book.open(id,side,list)
+  },
+  imgError(e){
+    const {src}=book.data(e)
+    if(!src)return
+    if(!this.bad)this.bad=new Set()
+    if(this.bad.has(src))return
+    this.bad.add(src)
+    this.setData({entries:buildEntries(this.bad),special:buildSpecial(this.bad)})
+  },
+  onShareAppMessage(){return {title:'老和山足球 · 球队往事',path:'/pages/memory/memory',imageUrl:'/generated/crest.jpg'}},
+  onShareTimeline(){return {title:'老和山足球 · 球队往事',query:'',imageUrl:'/generated/crest.jpg'}}
 })

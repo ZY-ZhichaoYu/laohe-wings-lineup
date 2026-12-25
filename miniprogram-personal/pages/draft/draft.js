@@ -21,7 +21,7 @@ Page({
     const dirty=!book.equal(this.stored,state)
     this.guard(dirty)
     this.setData({field:book.pitch(this.team,state),dirty,changed:!book.equal(this.base,state),
-      undoable:!!this.history.length,selected:'',selectedName:''})
+      undoable:!!this.history.length,selected:'',selectedName:'',selectedDesc:''})
   },
   apply(next){
     if(book.equal(this.current,next))return
@@ -38,9 +38,15 @@ Page({
     if(!this.current.ids.includes(id))return
     if(id===first)return this.cancel()
     if(first)this.apply(book.swap(this.current,first,id))
-    else this.setData({selected:id,selectedName:book.find(id).name})
+    else{
+      const p=book.find(id)
+      const onPitch=this.data.field.rows.reduce((a,r)=>a.concat(r.people),[]).find(x=>x.id===id)
+      const loc=onPitch?onPitch.role:'替补'
+      const desc=(p.num!==''?p.num+' 号 ':'')+p.name+(loc?' · '+loc:'')
+      this.setData({selected:id,selectedName:p.name,selectedDesc:desc})
+    }
   },
-  cancel(){this.setData({selected:'',selectedName:''})},
+  cancel(){this.setData({selected:'',selectedName:'',selectedDesc:''})},
   undo(){if(this.history.length)this.render(this.history.pop())},
   reset(){
     if(!this.data.changed)return
