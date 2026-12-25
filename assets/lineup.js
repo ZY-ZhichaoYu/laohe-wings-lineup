@@ -2589,7 +2589,12 @@ function renderLegends() {
       <div class="legend-role">${escapeHtml(normalized.role || '绝版人物')}</div>
     `;
     const avatarEl = item.querySelector('.legend-avatar');
-    avatarEl.addEventListener('click', () => {
+    if (canEdit()) {
+      avatarEl.setAttribute('role', 'button');
+      avatarEl.tabIndex = 0;
+      avatarEl.setAttribute('aria-label', `更换 ${normalized.name} 照片`);
+    }
+    const triggerLegendUpload = () => {
       if (!canEdit()) return;
       const input = document.createElement('input');
       input.type = 'file';
@@ -2614,6 +2619,13 @@ function renderLegends() {
         }
       });
       input.click();
+    };
+    avatarEl.addEventListener('click', triggerLegendUpload);
+    avatarEl.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        triggerLegendUpload();
+      }
     });
     item.addEventListener('dragstart', handleBenchDragStart);
     item.addEventListener('dragend', handleBenchDragEnd);
@@ -3601,6 +3613,7 @@ function renderReviewTool() {
 }
 
 async function submitPlayerReview() {
+  if (submitPlayerReview._busy) return;
   if (isCloudBaseSyncHost() && (!cloudSyncState.initialized || !CLOUDBASE_CONFIG.publishFunction)) {
     setReviewStatus('云端尚未连接，文字和图片仍保留，请连接后重试。', true);
     return;
@@ -3634,88 +3647,95 @@ async function submitPlayerReview() {
     reviewerNameInput?.focus();
     return;
   }
-  const attachments = [];
-  if (pendingReviewAttachmentFiles.length) {
-    try {
-      const uploaded = await uploadReviewImageAttachments(pendingReviewAttachmentFiles, {
-        num: target.num,
-        name: target.name,
-        field: 'review'
-      }, (current, total) => {
-        setReviewStatus(`正在上传评价图片 ${current}/${total}...`);
-      });
-      attachments.push(...uploaded);
-    } catch (error) {
-      setReviewStatus(`评价图片上传失败：${getCloudErrorMessage(error)}`, true);
-      return;
-    }
-  }
-  const createdAt = new Date().toISOString();
-  const review = normalizeReview({
-    targetNum: String(target.num),
-    targetName: target.name,
-    targetKey: target.reviewKey,
-    targetType: target.reviewType,
-    reviewerNum,
-    reviewerName,
-    familiarPlayerNum: isTeamMode ? '' : reviewerNum,
-    familiarPlayerName: isTeamMode ? '' : familiarPlayer.name,
-    reviewerAuth: isTeamMode ? 'team_edit' : 'friend_number',
-    deviceId: getReviewDeviceId(),
-    rating: reviewRatingSelect?.value || 5,
-    comment: reviewCommentInput?.value || '',
-    attachments,
-    createdAt,
-    deleteUntil: new Date(new Date(createdAt).getTime() + REVIEW_DELETE_WINDOW_MS).toISOString()
-  });
-  if (!review) {
-    setReviewStatus('评价内容不完整。', true);
-    return;
-  }
-  saveReviewIdentityForMode(reviewerNum, reviewerName);
-  if (isCloudBaseSyncHost() && cloudSyncState.initialized && CLOUDBASE_CONFIG.publishFunction) {
-    try {
-      setReviewStatus('正在提交评价...');
-      const fallbackReviews = buildReviewsWithSubmittedReview(review);
-      const { response, mode } = await callPublishFunction({
-        action: 'submitReview',
-        docId: CLOUDBASE_CONFIG.currentDocId,
-        review,
-        editToken,
-        snapshot: createSnapshotWithReviewsData(fallbackReviews),
-        clientInfo: getReviewClientInfo(),
-        clientUpdatedAt: new Date().toISOString()
-      });
-      const result = normalizePublishResult(response);
-      if (!result || result.ok !== true || !result.review) {
-        throw new Error(`${result?.code || 'FUNCTION_ERROR'} · ${result?.message || '云端未确认评价保存成功'}`);
+  submitPlayerReview._busy = true;
+  if (typeof reviewSubmitBtn !== 'undefined' && reviewSubmitBtn) reviewSubmitBtn.disabled = true;
+  try {
+    const attachments = [];
+    if (pendingReviewAttachmentFiles.length) {
+      try {
+        const uploaded = await uploadReviewImageAttachments(pendingReviewAttachmentFiles, {
+          num: target.num,
+          name: target.name,
+          field: 'review'
+        }, (current, total) => {
+          setReviewStatus(`正在上传评价图片 ${current}/${total}...`);
+        });
+        attachments.push(...uploaded);
+      } catch (error) {
+        setReviewStatus(`评价图片上传失败：${getCloudErrorMessage(error)}`, true);
+        return;
       }
-      const responseReview = result?.review || review;
-      const repairMissingAttachments = hasReviewAttachments(review) && !hasReviewAttachments(responseReview);
-      const savedReviewPayload = mergeSubmittedReviewAttachments(responseReview, review);
-      const savedReview = prependReview(savedReviewPayload);
-      const repairMode = repairMissingAttachments ? 'failed' : '';
-      localStorageAdapter.writeLastState(createSnapshot());
-      if (reviewCommentInput) reviewCommentInput.value = '';
-      clearMainReviewImage();
-      renderReviewTool();
-      const repairText = repairMode === 'failed' ? '（图片已本机显示，云端补写失败）' : (repairMode ? '（已补写图片）' : (mode === 'http' ? '' : '（云函数）'));
-      setReviewStatus(`已提交：${getReviewAttribution(savedReview)} 对 #${target.num} ${target.name} 的 ${savedReview.rating} 分评价。${repairText}`);
-      return;
-    } catch (error) {
-      console.warn('CloudBase review submit failed:', error);
-      // Keep the form and selected File objects intact. An unsaved review must
-      // not be mixed into server-backed arrays that the next watch can replace.
-      setReviewStatus(`云端提交未完成，文字和图片仍保留，请确认列表后重试：${getCloudErrorMessage(error)}`, true);
+    }
+    const createdAt = new Date().toISOString();
+    const review = normalizeReview({
+      targetNum: String(target.num),
+      targetName: target.name,
+      targetKey: target.reviewKey,
+      targetType: target.reviewType,
+      reviewerNum,
+      reviewerName,
+      familiarPlayerNum: isTeamMode ? '' : reviewerNum,
+      familiarPlayerName: isTeamMode ? '' : familiarPlayer.name,
+      reviewerAuth: isTeamMode ? 'team_edit' : 'friend_number',
+      deviceId: getReviewDeviceId(),
+      rating: reviewRatingSelect?.value || 5,
+      comment: reviewCommentInput?.value || '',
+      attachments,
+      createdAt,
+      deleteUntil: new Date(new Date(createdAt).getTime() + REVIEW_DELETE_WINDOW_MS).toISOString()
+    });
+    if (!review) {
+      setReviewStatus('评价内容不完整。', true);
       return;
     }
+    saveReviewIdentityForMode(reviewerNum, reviewerName);
+    if (isCloudBaseSyncHost() && cloudSyncState.initialized && CLOUDBASE_CONFIG.publishFunction) {
+      try {
+        setReviewStatus('正在提交评价...');
+        const fallbackReviews = buildReviewsWithSubmittedReview(review);
+        const { response, mode } = await callPublishFunction({
+          action: 'submitReview',
+          docId: CLOUDBASE_CONFIG.currentDocId,
+          review,
+          editToken,
+          snapshot: createSnapshotWithReviewsData(fallbackReviews),
+          clientInfo: getReviewClientInfo(),
+          clientUpdatedAt: new Date().toISOString()
+        });
+        const result = normalizePublishResult(response);
+        if (!result || result.ok !== true || !result.review) {
+          throw new Error(`${result?.code || 'FUNCTION_ERROR'} · ${result?.message || '云端未确认评价保存成功'}`);
+        }
+        const responseReview = result?.review || review;
+        const repairMissingAttachments = hasReviewAttachments(review) && !hasReviewAttachments(responseReview);
+        const savedReviewPayload = mergeSubmittedReviewAttachments(responseReview, review);
+        const savedReview = prependReview(savedReviewPayload);
+        const repairMode = repairMissingAttachments ? 'failed' : '';
+        localStorageAdapter.writeLastState(createSnapshot());
+        if (reviewCommentInput) reviewCommentInput.value = '';
+        clearMainReviewImage();
+        renderReviewTool();
+        const repairText = repairMode === 'failed' ? '（图片已本机显示，云端补写失败）' : (repairMode ? '（已补写图片）' : (mode === 'http' ? '' : '（云函数）'));
+        setReviewStatus(`已提交：${getReviewAttribution(savedReview)} 对 #${target.num} ${target.name} 的 ${savedReview.rating} 分评价。${repairText}`);
+        return;
+      } catch (error) {
+        console.warn('CloudBase review submit failed:', error);
+        // Keep the form and selected File objects intact. An unsaved review must
+        // not be mixed into server-backed arrays that the next watch can replace.
+        setReviewStatus(`云端提交未完成，文字和图片仍保留，请确认列表后重试：${getCloudErrorMessage(error)}`, true);
+        return;
+      }
+    }
+    const savedReview = prependReview(review);
+    if (reviewCommentInput) reviewCommentInput.value = '';
+    clearMainReviewImage();
+    renderReviewTool();
+    setReviewStatus(`已本地提交：${getReviewAttribution(savedReview)} 对 #${target.num} ${target.name} 的 ${savedReview.rating} 分评价。`);
+    saveLastState();
+  } finally {
+    submitPlayerReview._busy = false;
+    if (typeof reviewSubmitBtn !== 'undefined' && reviewSubmitBtn) reviewSubmitBtn.disabled = false;
   }
-  const savedReview = prependReview(review);
-  if (reviewCommentInput) reviewCommentInput.value = '';
-  clearMainReviewImage();
-  renderReviewTool();
-  setReviewStatus(`已本地提交：${getReviewAttribution(savedReview)} 对 #${target.num} ${target.name} 的 ${savedReview.rating} 分评价。`);
-  saveLastState();
 }
 
 function appendReplyToReview(reviewId, reply) {

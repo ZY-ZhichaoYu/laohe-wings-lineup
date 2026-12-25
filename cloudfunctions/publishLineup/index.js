@@ -701,10 +701,22 @@ async function submitAttendance(db, input, context, rawEvent = {}) {
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
+      const livePlayer = findAttendancePerson(snapshot, attendance.playerNum);
+      if (!livePlayer) {
+        throw createError('UNKNOWN_ATTENDANCE_PLAYER', 'attendance player is not in the current roster');
+      }
       const existingRecords = Array.isArray(snapshot.attendanceData) ? snapshot.attendanceData : [];
+      const liveExisting = existingRecords.find(item => item && item.deviceId === attendance.deviceId) || null;
+      const committed = {
+        ...attendance,
+        id: liveExisting && liveExisting.id ? String(liveExisting.id) : attendance.id,
+        playerName: livePlayer.name,
+        createdAt: liveExisting && liveExisting.createdAt ? String(liveExisting.createdAt) : attendance.createdAt
+      };
+      attendance = committed;
       snapshot.attendanceData = [
-        attendance,
-        ...existingRecords.filter(item => Boolean(item) && item.id !== attendance.id && item.deviceId !== attendance.deviceId)
+        committed,
+        ...existingRecords.filter(item => Boolean(item) && item.id !== committed.id && item.deviceId !== committed.deviceId)
       ].slice(0, MAX_ATTENDANCE_RECORDS);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
     if (!outcome.ok) return outcome;
@@ -769,10 +781,24 @@ async function submitMvpVote(db, input, context, rawEvent = {}) {
 
   try {
     const outcome = await withDocumentMutation(db, docId, (snapshot) => {
+      const liveTarget = getReviewTargets(snapshot).find(item =>
+        item.reviewKey === vote.targetKey || (vote.targetNum && String(item.num) === vote.targetNum)
+      );
+      if (!liveTarget) {
+        throw createError('INVALID_MVP_TARGET', 'MVP target is not in the current lineup');
+      }
       const existingVotes = Array.isArray(snapshot.mvpVotesData) ? snapshot.mvpVotesData : [];
+      const liveExisting = existingVotes.find(item => item && item.deviceId === vote.deviceId) || null;
+      const committed = {
+        ...vote,
+        id: liveExisting && liveExisting.id ? String(liveExisting.id) : vote.id,
+        targetName: liveTarget.name,
+        createdAt: liveExisting && liveExisting.createdAt ? String(liveExisting.createdAt) : vote.createdAt
+      };
+      vote = committed;
       snapshot.mvpVotesData = [
-        vote,
-        ...existingVotes.filter(item => Boolean(item) && item.id !== vote.id && item.deviceId !== vote.deviceId)
+        committed,
+        ...existingVotes.filter(item => Boolean(item) && item.id !== committed.id && item.deviceId !== committed.deviceId)
       ].slice(0, MAX_MVP_VOTES);
     }, { updatedBy, clientUpdatedAt: input.clientUpdatedAt });
     if (!outcome.ok) return outcome;
