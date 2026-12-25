@@ -42,7 +42,7 @@ window.LaoheClub = (() => {
   const problem = code => Object.assign(new Error('club'),{clubCode:code});
   let team, ready = false, auth = null, sessionId = '', state = null, scope = 'public';
   let items = [], cursor = '', reading = 0, sending = false, accountChanged = false;
-  let accountSignal, historyReady = false, visitorId = '', trial;
+  let accountSignal, historyReady = false, visitorId = '', trial, dialogOpener = null;
   const avatars = new Map();
   // A private draft never follows the author into the public tab.
   const drafts = new Map();
@@ -55,6 +55,7 @@ window.LaoheClub = (() => {
     return messages[e?.clubCode] || '连接暂时中断，请重试。';
   }
   function show(title, html, focus) {
+    if (!dialog.open) dialogOpener = document.activeElement;
     byId('club-dialog-title').textContent = title;
     inside.innerHTML = html;
     loadPhotos(inside);
@@ -70,7 +71,7 @@ window.LaoheClub = (() => {
   const teamName = id => ({'wings-8':'老和山之翼','zhiyin-8':'老和山只因','legacy-11':'十一人制'})[id] || '';
   function portrait(person, src = person.avatar ?? avatars.get(person.code)) {
     return src && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(src)
-      ? `<img class="club-avatar" src="${escape(src)}" alt="">`
+      ? `<img class="club-avatar" src="${escape(src)}" alt="" decoding="async">`
       : `<span class="club-avatar" aria-hidden="true">${escape(Array.from(person.nickname || '球')[0])}</span>`;
   }
   function author(person, clickable = true) {
@@ -592,6 +593,8 @@ window.LaoheClub = (() => {
       data.reply = form.dataset.reply;
       data.rating = Number(byId('club-edit-rating')?.value || 0);
     }
+    const pendingFiles = op !== 'edit' && (form.photoIds?.length || form.querySelector('input[type=file]')?.files?.length || 0);
+    if (!data.text && !data.rating && !pendingFiles) throw problem('TEXT');
     if (op !== 'edit') data.photos = await images(form);
     await request(op, data);
     if (post) paintComposer();
@@ -895,6 +898,9 @@ window.LaoheClub = (() => {
         url.searchParams.set('club','1');
         history.replaceState(history.state,'',url.href);
       }
+      const prev = dialogOpener;
+      dialogOpener = null;
+      if (prev && prev.isConnected && typeof prev.focus === 'function') prev.focus({preventScroll:true});
     });
     for (const root of [board,dialog]) {
       root.addEventListener('click',e=>{

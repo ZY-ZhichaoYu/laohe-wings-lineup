@@ -191,10 +191,18 @@ function archiveSuccessor(person) {
     p.id === next.id && Number(p.num) === Number(person.num)) || null;
 }
 
+let lastAlumniRenderKey = '';
 function renderAlumniArchive() {
   const section = document.getElementById('alumni-archive');
   const grid = document.getElementById('alumni-grid');
   if (!section || !grid) return;
+  const successorImgs = ALUMNI_DATA.map(p => {
+    const s = archiveSuccessor(p);
+    return s ? resolveImageSource(s.avatarAway) : '';
+  }).join('|');
+  const key = `${ACTIVE_PROFILE.id}:${ALUMNI_DATA.length}:${successorImgs}`;
+  if (key === lastAlumniRenderKey && grid.childNodes.length === ALUMNI_DATA.length) return;
+  lastAlumniRenderKey = key;
   section.hidden = ALUMNI_DATA.length === 0;
   const graduated = ALUMNI_DATA.filter(p => p.status === 'graduated').length;
   const away = ALUMNI_DATA.filter(p => p.status === 'exchange').length;

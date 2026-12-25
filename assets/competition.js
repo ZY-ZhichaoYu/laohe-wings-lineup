@@ -132,9 +132,10 @@
       };
     });
     const chosen = startingNumbers[selected.id];
-    const starters = chosen.map(num => players.find(player => player.num === num));
+    const starters = chosen.map(num => players.find(player => player.num === num)).filter(Boolean);
     const slots = formations8[selected.defaultFormation].slots;
     starters.forEach((player, index) => {
+      if (!slots[index]) return;
       player.pos = slots[index].pos;
       player.role = slots[index].role;
     });
