@@ -10,7 +10,8 @@ const clone=v=>JSON.parse(JSON.stringify(v));
 const press=(dataset={})=>({currentTarget:{dataset},detail:{}});
 function device(){
   const app={globalData:{team:'wings-8'}},saved=new Map(),notices=[],nav=[],warn=[];
-  const wx={showToast:o=>notices.push(o.title),pageScrollTo(){},hideShareMenu(){},navigateTo:o=>nav.push(o.url),
+  const scroll=[];
+  const wx={showToast:o=>notices.push(o.title),pageScrollTo:o=>scroll.push(o),hideShareMenu(){},navigateTo:o=>nav.push(o.url),
     switchTab:o=>nav.push(o.url),getStorageSync:key=>saved.get(key),
     setStorageSync:(key,value)=>saved.set(key,clone(value)),removeStorageSync:key=>saved.delete(key),
     enableAlertBeforeUnload:()=>warn.push(true),disableAlertBeforeUnload:()=>warn.push(false)};
@@ -30,12 +31,12 @@ function device(){
     cache.delete(file);
     load(file);
     const screen=page;
-    screen.setData=o=>Object.assign(screen.data,o);
+    screen.setData=(o,callback)=>{Object.assign(screen.data,o);if(callback)callback();};
     if(screen.onLoad)screen.onLoad(query);
     if(screen.onShow)screen.onShow();
     return screen;
   }
-  return {book:load('book.js'),show,wx,saved,notices,nav,warn};
+  return {book:load('book.js'),show,wx,saved,notices,nav,warn,scroll};
 }
 
 test('personal project is an independent public album with no social, gaming or network code',()=>{
@@ -357,5 +358,120 @@ test('captains, browse stepping, zoom side switching, image fallback retry and t
   const draft=show('draft',{team:'wings-8'});
   draft.open(press({id:draft.current.ids[0]}));
   assert.match(draft.data.selectedDesc,/号/);
+  assert.equal(saved.size,0);
+});
+
+test('substitute tray, reverse swaps, compare and undo leave the working lineup and save guard intact',()=>{
+  for(const team of ['wings-8','zhiyin-8','legacy-11']){
+    const {show,book,saved,warn}=device();
+    const t=book.team(team),base=book.initial(t),draft=show('draft',{team});
+    const from=t.starters[0],to=t.bench.at(-1);
+    draft.open(press({id:from.id}));
+    assert.equal(draft.data.onPitch,true);
+    assert.deepEqual(clone(draft.data.choices.map(p=>p.id)),clone(t.bench.map(p=>p.id)));
+    assert.equal(draft.data.field.bench.at(-1).id,to.id);
+    const choose=press({id:to.id,from:from.id});
+    draft.open(choose);
+    draft.open(choose); // late tap on the same shortcut cannot start a new swap
+    assert.equal(draft.data.selected,'');
+    assert.equal(draft.data.choices.length,0);
+    assert.equal(draft.data.notice,to.name+' 上场 · '+from.name+' 下场');
+    const working=clone(draft.current);
+    assert.equal(working.ids[0],to.id);
+    draft.compare();
+    assert.equal(draft.data.comparing,true);
+    assert.deepEqual(clone(draft.data.field),clone(book.pitch(t,base)));
+    draft.open(press({id:from.id}));
+    draft.formation(press({value:draft.data.options.at(-1).value}));
+    draft.save();draft.undo();draft.reset();draft.redo();
+    assert.equal(draft.data.selected,'');
+    assert.equal(saved.size,0);
+    assert.deepEqual(warn,[true]);
+    assert.deepEqual(clone(draft.current),working);
+    draft.compare();
+    assert.equal(draft.data.comparing,false);
+    assert.deepEqual(clone(draft.data.field),clone(book.pitch(t,working)));
+    draft.undo();
+    assert.equal(draft.data.dirty,false);
+    assert.equal(draft.data.redoable,true);
+    draft.redo();
+    assert.deepEqual(clone(draft.current),working);
+    draft.undo();
+    draft.open(press({id:to.id}));
+    assert.equal(draft.data.onPitch,false);
+    assert.deepEqual(clone(draft.data.choices.map(p=>p.id).sort()),clone(t.starters.map(p=>p.id).sort()));
+    draft.open(press({id:from.id,from:to.id}));
+    assert.deepEqual(clone(draft.current),working);
+    assert.equal(draft.data.redoable,false);
+    assert.equal(draft.data.notice,to.name+' 上场 · '+from.name+' 下场');
+    draft.save();
+    assert.deepEqual(saved.get(book.storage(team)),working);
+    draft.compare();draft.compare();
+    assert.equal(draft.data.dirty,false);
+    draft.undo();draft.redo();
+    assert.equal(draft.data.dirty,false);
+  }
+});
+
+test('every printed starter and substitute can be located by edition, with no focus leaking into shares',()=>{
+  const {show,book,nav,scroll,saved}=device();
+  const home=show('home');
+  for(const p of book.players){
+    const card=show('card',{id:p.id,side:'away'});
+    const t=book.team(p.group);
+    const inTeam=t.starters.concat(t.bench).includes(p);
+    assert.equal(!!card.data.position,inTeam);
+    const old=nav.length;
+    card.locate();
+    if(!inTeam){assert.equal(nav.length,old);continue;}
+    assert.equal(nav.at(-1),'/pages/home/home');
+    home.onShow();
+    assert.equal(home.data.team,p.group);
+    assert.equal(home.data.selected,p.id);
+    assert.ok(home.data.focus.includes(p.name));
+    if(t.bench.includes(p)){
+      assert.equal(scroll.at(-1).selector,'#player-'+p.id);
+      assert.match(home.data.focus,/替补席/);
+    }else{
+      assert.equal(scroll.at(-1).scrollTop,0);
+      const slot=home.data.field.rows.flatMap(row=>row.people).find(q=>q.id===p.id);
+      assert.ok(home.data.focus.includes(slot.role));
+    }
+    assert.equal(home.onShareAppMessage().path,'/pages/home/home?team='+p.group);
+    assert.equal(home.onShareTimeline().query,'team='+p.group);
+    home.onShow();
+    assert.equal(home.data.selected,'');
+  }
+  assert.equal(saved.size,0);
+});
+
+test('album recovers from a narrow search or failed image and preserves kit across shirt histories',()=>{
+  const {show,saved,book}=device(),album=show('album');
+  album.search({detail:{value:'14'}});
+  album.group(press({id:'zhiyin-8'}));
+  assert.equal(album.data.elsewhere,2);
+  album.allResults();
+  assert.equal(album.data.term,'14');
+  assert.equal(album.data.cards.length,2);
+  album.side(press({side:'away'}));
+  const [one,two]=album.data.cards;
+  album.imgError(press({src:one.src}));
+  assert.equal(album.data.failures,1);
+  album.retry();
+  assert.equal(album.data.failures,0);
+  assert.equal(album.data.side,'away');
+  album.open(press({id:one.id}));
+  const card=show('card',{id:one.id,side:'away'});
+  assert.equal(card.data.posText,'1 / 2');
+  card.jump(press({id:two.id}));
+  card.flip({detail:{source:'',current:0}});
+  card.imgError(press({src:one.src}));
+  assert.equal(card.data.failed,false);
+  assert.equal(card.onShareAppMessage().imageUrl,two.src);
+  card.previous();
+  assert.equal(card.onShareAppMessage().imageUrl,one.src);
+  const linked=show('card',{id:one.id,side:'away'});
+  assert.equal(linked.browse.length,book.browse(one.group,'','away').length);
+  assert.ok(linked.browse.every(id=>book.find(id).group===one.group));
   assert.equal(saved.size,0);
 });

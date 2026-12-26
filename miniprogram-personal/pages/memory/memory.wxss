@@ -14,3 +14,17 @@
 .special{display:grid;grid-template-columns:1fr 1fr;gap:22rpx}
 .old-card{flex-direction:column;gap:12rpx;font-size:27rpx}
 .old-card image{background:#e2e9f0;width:100%;height:392rpx;border-radius:12rpx}
+@media(min-width:540px){
+  .heading{padding:22px;border-radius:12px}
+  .heading .headline{margin:8px 0;font-size:32px}
+  .blurb{font-size:17px}
+  .page .story{gap:18px;padding:18px 0;border-bottom-width:1px}
+  .old{width:124px;height:158px;border-radius:6px}
+  .fb-no{font-size:32px}
+  .fb-name{font-size:16px}
+  .note{margin:8px 0 10px}
+  .more{font-size:16px}
+  .special{gap:14px}
+  .old-card{font-size:18px;gap:8px}
+  .old-card image,.special-fallback{height:284px;border-radius:8px}
+}

@@ -1,21 +1,44 @@
 <import src="../../pitch.wxml"/>
-<view class="page draft">
-  <view class="pair"><text class="headline">{{name}}</text><text class="stamp">仅本机</text></view>
-  <view class="tabs">
+<view class="page draft {{choices.length?'picking':''}}">
+  <view class="pair"><text class="headline">{{name}}</text><text class="stamp">{{comparing?'原阵对照 · 只读':'仅本机'}}</text></view>
+  <view class="tabs" wx:if="{{comparing}}">
+    <view wx:for="{{options}}" wx:key="value" class="formation-read {{item.value===field.formation?'current':''}}">{{item.label}}</view>
+  </view>
+  <view class="tabs" wx:else>
     <button wx:for="{{options}}" wx:key="value" bindtap="formation" data-value="{{item.value}}" class="{{item.value===field.formation?'current':''}}">{{item.label}}</button>
   </view>
-  <view class="muted instructions">先点一人，再点另一人换位。首发、替补都能选。</view>
+  <view class="pair instructions">
+    <text class="muted">{{comparing?'正在查看收录时的首发和替补':selected?'点另一人换位，再点本人取消':'点球衣换人，或点两件球衣换位'}}</text>
+    <button wx:if="{{changed && !selected}}" class="link" bindtap="compare">{{comparing?'回到试排':'对照原阵'}}</button>
+  </view>
   <template is="pitch" data="{{field,selected}}"/>
   <template is="bench" data="{{field,selected}}"/>
   <view class="muted end">试排不改变原始名单。每支球队可在这台设备保存一份。</view>
   <view class="dock">
-    <view wx:if="{{selected}}" class="pair">
-      <text class="label">已选 {{selectedDesc||selectedName}}，请点另一人换位</text><button class="soft" bindtap="cancel">取消</button>
+    <view wx:if="{{comparing}}" class="pair">
+      <text class="label">原阵 · {{field.label}}</text><button class="primary" bindtap="compare">回到试排</button>
     </view>
-    <view class="dock-buttons" wx:else>
-      <button class="soft" bindtap="undo" disabled="{{!undoable}}">撤销</button>
-      <button class="soft" bindtap="reset" disabled="{{!changed}}">恢复原阵</button>
-      <button class="primary" bindtap="save" disabled="{{!dirty}}">{{dirty?(changed?'保存到本机':'确认恢复'):changed?'已保存':'暂无改动'}}</button>
+    <view wx:elif="{{selected}}">
+      <view class="pair">
+        <view><view class="label">{{selectedDesc}}</view>
+          <view class="small">{{onPitch?'左右滑动选替补，也可点场上球衣换位':'左右滑动，选择要换下的首发'}}</view>
+        </view>
+        <button class="soft cancel" bindtap="cancel">取消</button>
+      </view>
+      <scroll-view wx:if="{{choices.length}}" scroll-x class="quick" aria-label="{{onPitch?'可换上场的替补':'可换下场的首发'}}">
+        <button wx:for="{{choices}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-from="{{selected}}" class="choice" aria-label="{{onPitch?'换上':'换下'}}{{item.num}}号{{item.name}}">
+          <text class="no">{{item.num}}</text>{{item.name}}
+        </button>
+      </scroll-view>
+    </view>
+    <view wx:else>
+      <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+      <view class="dock-buttons">
+        <button class="soft" bindtap="undo" disabled="{{!undoable}}">撤销</button>
+        <button class="soft" bindtap="redo" disabled="{{!redoable}}">重做</button>
+        <button class="soft" bindtap="reset" disabled="{{!changed}}">恢复原阵</button>
+        <button class="primary" bindtap="save" disabled="{{!dirty}}">{{dirty?(changed?'保存到本机':'确认恢复'):changed?'已保存':'暂无改动'}}</button>
+      </view>
     </view>
   </view>
 </view>

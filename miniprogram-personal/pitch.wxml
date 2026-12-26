@@ -12,7 +12,7 @@
 <template name="bench">
   <view class="pair reserve-heading"><text class="title">替补席</text><text class="muted">{{field.bench.length}} 人</text></view>
   <view class="reserves">
-    <button wx:for="{{field.bench}}" wx:key="id" class="reserve {{item.id===selected?'highlight':''}}" data-id="{{item.id}}" bindtap="open">
+    <button wx:for="{{field.bench}}" wx:key="id" id="player-{{item.id}}" class="reserve {{item.id===selected?'highlight':''}}" data-id="{{item.id}}" bindtap="open">
       <text class="no">{{item.num}}</text><text class="reserve-name">{{item.name}}</text><text wx:if="{{item.captain}}" class="cap-tag">C</text>
     </button>
   </view>

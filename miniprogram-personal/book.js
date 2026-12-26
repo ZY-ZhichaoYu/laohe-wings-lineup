@@ -11,6 +11,17 @@ const numText=p=>p.num===''?p.role:p.num+' 号'
 const caption=p=>p.group==='memory'?'球队往事':p.group==='special'?'纪念卡':team(p.group).title
 const tag=p=>({id:p.id,group:p.group,name:p.name,num:p.num,badge:numText(p),caption:caption(p),role:p.role,jersey:p.jersey,captain:!!p.captain})
 const cover=(p,side)=>Object.assign(tag(p),p.sides.find(s=>s.side===side)||p.sides[0])
+// Only edition-specific entries on a printed roster have a pitch position.
+// A matching number, duplicated portrait or name is not enough.
+function position(id){
+  const p=find(id)
+  const t=p && teams.find(t=>t.id===p.group)
+  if(!t)return null
+  const index=t.starters.indexOf(p)
+  if(index<0)return t.bench.includes(p)?{bench:true,label:'替补席'}:null
+  const role=slots[t.formation].find(s=>s[0]===index)[2]
+  return {bench:false,label:'首发 · '+role}
+}
 const shortGroup={'wings-8':'之翼','zhiyin-8':'只因','legacy-11':'十一人制',memory:'往事',special:'纪念卡'}
 // Fold repeated artwork in the album, without merging people, seasons, or
 // their detail pages. A shirt number by itself is never an identity.
@@ -83,7 +94,10 @@ function open(id,side,list){
   if(!p)return
   if(typeof getApp==='function'){
     const app=getApp()
-    if(app && app.globalData)app.globalData.browseList=Array.isArray(list)?list.slice():[]
+    if(app && app.globalData){
+      app.globalData.browseList=Array.isArray(list)?list.slice():[]
+      app.globalData.browseTarget=id
+    }
   }
   wx.navigateTo({url:cardPath(p,side)})
 }
@@ -101,5 +115,5 @@ function timelineCard(id,side){
 const data=e=>e.currentTarget.dataset
 const toast=title=>wx.showToast({title,icon:'none'})
 const top=()=>wx.pageScrollTo({scrollTop:0,duration:0})
-module.exports={team,groups,categories,players,memory,special,find,caption,tag,cover,picture,browse,albumCards,formationText,options,
+module.exports={team,groups,categories,players,memory,special,find,caption,tag,cover,position,picture,browse,albumCards,formationText,options,
   initial,equal,restore,swap,pitch,storage,saved,open,shareCard,timelineCard,data,toast,top}

@@ -14,8 +14,10 @@ Page({
     const {group,term,side}={...this.data,...patch}
     const bad=this.bad||new Set()
     const cards=book.albumCards(group,term,side).map(c=>bad.has(c.src)?{...c,failed:true}:c)
-    this.setData({...patch,cards})
+    const elsewhere=!cards.length && term && group!=='all'?book.albumCards('all',term,side).length:0
+    this.setData({...patch,cards,elsewhere,failures:cards.filter(c=>c.failed).length})
   },
+  allResults(){this.update({group:'all'});book.top()},
   group(e){
     const group=book.data(e).id
     if(this.data.groups.some(g=>g.id===group)){this.update({group});book.top()}
@@ -39,6 +41,10 @@ Page({
     if(!this.bad)this.bad=new Set()
     if(this.bad.has(src))return
     this.bad.add(src)
+    this.update({})
+  },
+  retry(){
+    for(const c of this.data.cards)if(c.failed)this.bad.delete(c.src)
     this.update({})
   },
   open(e){

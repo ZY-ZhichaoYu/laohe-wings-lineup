@@ -29,6 +29,9 @@
       <text class="muted">{{posText}}</text>
       <button class="soft" bindtap="step" data-dir="next">下一位 ›</button>
     </view>
+    <button class="locate" wx:if="{{position}}" bindtap="locate">
+      <text>{{position.label}}</text><text>在阵容中查看　›</text>
+    </button>
     <view wx:if="{{player.note}}" class="note">{{player.note}}</view>
     <block wx:if="{{player.related.length}}">
       <view class="section-name">同名或同号记录</view>
@@ -45,7 +48,7 @@
       <text class="overlay-hint">双指缩放 · 点图关闭</text>
     </view>
     <movable-area class="full" scale-area>
-      <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" src="{{large}}" mode="aspectFit" class="full"/></movable-view>
+      <movable-view class="full" direction="all" scale scale-min="1" scale-max="4"><image bindtap="close" src="{{large}}" mode="aspectFit" class="full" binderror="imgError" data-src="{{large}}"/></movable-view>
     </movable-area>
     <view class="overlay-bar">
       <view class="overlay-sides" wx:if="{{player.sides.length>1}}">

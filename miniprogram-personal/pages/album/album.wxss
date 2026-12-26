@@ -7,7 +7,8 @@
 .group{display:flex;align-items:center;justify-content:space-between;border-bottom:2rpx solid #cfdbd9}
 .group button{color:#526779;border-bottom:5rpx solid transparent;font-size:25rpx;padding:5rpx 4rpx 0;min-height:88rpx;white-space:nowrap}
 .group button.active{color:#0b604d;border-color:#0b604d;font-weight:800}
-.sub{margin:20rpx 0}
+.sub{padding:12rpx 0 16rpx}
+.sub .link{min-height:74rpx}
 .kits{display:flex;background:white;border-radius:10rpx;padding:4rpx}
 .kits button{min-height:66rpx;padding:8rpx 22rpx;border-radius:8rpx;color:#435d70;font-size:25rpx}
 .kits .red{background:#9b322e;color:white}
@@ -24,3 +25,25 @@
 .who .no{margin-right:8rpx}
 .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:359px){.group button{font-size:26rpx}.kits button{min-height:80rpx}}
+@media(max-height:440px){.filters{position:relative}}
+@media(min-width:540px){
+  .page.album{padding-top:0}
+  .filters{padding-top:14px}
+  .search{gap:12px;min-height:54px;padding:0 16px;border-radius:10px;border-width:1px}
+  .glass{width:18px;height:18px;border-width:2px;margin:0 4px 3px 0}
+  .glass::after{width:9px;height:2px;right:-7px;bottom:-4px;border-radius:1px}
+  .search input{height:52px;font-size:18px}
+  .group{border-bottom-width:1px}
+  .group button{font-size:17px;min-height:56px;padding:3px 5px 0;border-bottom-width:3px}
+  .sub{padding:8px 0 12px}
+  .sub .link{min-height:46px}
+  .kits{padding:3px;border-radius:8px}
+  .kits button{min-height:44px;padding:6px 16px;border-radius:6px;font-size:16px}
+  .tiles{gap:17px 12px}
+  .photo{border-radius:9px}
+  .who{font-size:18px;margin:7px 0 3px}
+  .who .no{margin-right:5px}
+  .fb-no{font-size:28px}
+  .fb-name{font-size:15px}
+  .card-tag{font-size:13px;padding:2px 7px;border-radius:4px;right:6px;bottom:6px}
+}

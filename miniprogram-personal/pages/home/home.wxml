@@ -10,7 +10,10 @@
       </view></view>
       <view class="formation"><view class="score">{{field.label}}</view><text>名单 {{field.count}} 人</text></view>
     </view>
-    <template is="pitch" data="{{field}}"/>
+    <template is="pitch" data="{{field,selected}}"/>
+  </view>
+  <view class="pair focus" wx:if="{{focus}}">
+    <text>{{focus}}</text><button class="link" bindtap="clearFocus">取消定位</button>
   </view>
   <view class="pair foot">
     <text class="muted">点球衣看资料</text>
@@ -20,7 +23,7 @@
     <text>{{hasDraft?'继续本机试排':'在本机试排阵容'}}</text>
     <text class="aside">{{hasDraft?draftLabel:'可换人、换阵型'}}　›</text>
   </button>
-  <template is="bench" data="{{field}}"/>
+  <template is="bench" data="{{field,selected}}"/>
   <view class="staff" wx:if="{{staff.length}}">
     <button wx:for="{{staff}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="staff-row">
       <text class="muted">{{item.role}}</text><text>{{item.name}}　›</text>

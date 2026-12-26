@@ -8,12 +8,13 @@
     <view class="group">
       <button wx:for="{{groups}}" wx:key="id" bindtap="group" class="{{group===item.id?'active':''}}" data-id="{{item.id}}">{{item.label}}</button>
     </view>
-  </view>
-  <view class="pair sub">
-    <text class="muted">{{cards.length}} 张球员卡</text>
-    <view class="kits">
-      <button bindtap="side" data-side="home" class="{{side==='home'?'red':''}}">主场红</button>
-      <button bindtap="side" data-side="away" class="{{side==='away'?'blue':''}}">客场蓝</button>
+    <view class="pair sub">
+      <button wx:if="{{failures}}" class="link" bindtap="retry">重试 {{failures}} 张图片</button>
+      <text wx:else class="muted">{{cards.length}} 张球员卡</text>
+      <view class="kits">
+        <button bindtap="side" data-side="home" class="{{side==='home'?'red':''}}">主场红</button>
+        <button bindtap="side" data-side="away" class="{{side==='away'?'blue':''}}">客场蓝</button>
+      </view>
     </view>
   </view>
   <view class="tiles" wx:if="{{cards.length}}">
@@ -27,6 +28,11 @@
       <text class="small">{{item.caption}}<text wx:if="{{item.num===''}}"> · {{item.role}}</text></text>
     </button>
   </view>
-  <view wx:else class="empty"><view class="title">没找到这条记录</view><view class="muted">换一个名字或背号，也可以试试「全部」。</view><button class="soft" bindtap="clear">清空搜索</button></view>
+  <view wx:else class="empty">
+    <view class="title">{{elsewhere?'当前分组没有匹配的球员':'没找到这条记录'}}</view>
+    <button wx:if="{{elsewhere}}" class="primary" bindtap="allResults">查看其他分组的 {{elsewhere}} 张卡</button>
+    <view wx:else class="muted">试试姓名、背号，或输入「5 号 俞智超」。</view>
+    <button class="soft" bindtap="clear">清空搜索</button>
+  </view>
   <view class="muted end" wx:if="{{cards.length}}">相同的卡只展示一次。点开球员卡，可以翻看同名或同号记录。</view>
 </view>

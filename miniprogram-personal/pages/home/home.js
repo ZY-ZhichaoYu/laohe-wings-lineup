@@ -5,14 +5,26 @@ Page({
   onLoad(query){
     if(query && query.team)getApp().globalData.team=book.team(query.team).id
   },
-  onShow(){this.load(getApp().globalData.team)},
-  load(id){
+  onShow(){
+    const app=getApp().globalData,focus=app.focusId
+    app.focusId=''
+    this.load(app.team,focus)
+  },
+  load(id,focusId){
     const t=book.team(id)
     getApp().globalData.team=t.id
     const base=book.initial(t),draft=book.saved(t)
+    const spot=base.ids.includes(focusId)?book.position(focusId):null
+    const p=spot && book.find(focusId)
     this.setData({team:t.id,name:t.label,season:t.season,staff:t.staff.map(book.tag),field:book.pitch(t,base),
-      hasDraft:!book.equal(base,draft),draftLabel:book.formationText(draft.formation)})
+      selected:p?p.id:'',focus:p?p.num+' 号 '+p.name+' · '+spot.label:'',
+      hasDraft:!book.equal(base,draft),draftLabel:book.formationText(draft.formation)},()=>{
+      if(!p)return
+      if(spot.bench)wx.pageScrollTo({selector:'#player-'+p.id,offsetTop:-160,duration:180})
+      else book.top()
+    })
   },
+  clearFocus(){this.setData({selected:'',focus:''})},
   choose(e){this.load(book.data(e).id)},
   open(e){
     const t=book.team(this.data.team)

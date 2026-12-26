@@ -1,8 +1,30 @@
 @import "../../pitch.wxss";
-.draft{padding-bottom:calc(165rpx + env(safe-area-inset-bottom))}
+.page.draft{padding-bottom:calc(208rpx + env(safe-area-inset-bottom))}
+.page.draft.picking{padding-bottom:calc(268rpx + env(safe-area-inset-bottom))}
 .draft .tabs{margin-top:18rpx}
-.instructions{padding:14rpx 0}
+.instructions{min-height:80rpx}
+.instructions .link{flex-shrink:0;padding:0 6rpx}
 .dock{position:fixed;bottom:0;left:0;right:0;z-index:4;margin:auto;max-width:600px;padding:16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));background:#fff;border-top:2rpx solid #d9e3df;box-shadow:0 -10rpx 22rpx rgba(5,37,37,.06)}
 .dock-buttons{display:flex;gap:12rpx}
+.dock-buttons button{padding:12rpx 20rpx;white-space:nowrap}
 .dock-buttons .primary{flex:1}
 .label{font-weight:600;font-size:27rpx}
+.notice{font-size:25rpx;font-weight:600;color:#0c5b47;text-align:center;padding:0 0 12rpx}
+.cancel{flex-shrink:0}
+.quick{display:block;white-space:nowrap;margin-top:14rpx;width:100%}
+.page .quick .choice{display:inline-flex;padding:0 20rpx;min-height:84rpx;font-size:27rpx;margin-right:12rpx;border:2rpx solid #bbd5cc;border-radius:12rpx;background:#eef7f1;color:#113e35}
+.quick .choice .no{color:#0b604d}
+@media(max-width:359px){.dock-buttons button{padding:12rpx 14rpx;min-height:94rpx}}
+@media(min-width:540px){
+  .page.draft{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  .page.draft.picking{padding-bottom:calc(166px + env(safe-area-inset-bottom))}
+  .draft .tabs{margin-top:12px}
+  .instructions{min-height:52px}
+  .dock{max-width:720px;padding:12px 22px calc(12px + env(safe-area-inset-bottom));border-top-width:1px}
+  .dock-buttons{gap:8px}
+  .dock-buttons button{padding:8px 16px}
+  .label{font-size:18px}
+  .notice{font-size:16px;padding-bottom:7px}
+  .quick{margin-top:10px}
+  .page .quick .choice{padding:0 14px;min-height:54px;font-size:17px;margin-right:8px;border-radius:8px;border-width:1px}
+}

@@ -8,7 +8,23 @@
 .formation{text-align:right;font-size:22rpx;color:#d7e1e5}
 .score{font-size:45rpx;font-weight:800;line-height:1.14;color:#ffd267;letter-spacing:1rpx}
 .foot{padding:0 5rpx}
+.focus{margin-top:14rpx;padding:0 18rpx;background:#fff0c8;color:#102d4c;font-size:26rpx;font-weight:600;border-radius:12rpx}
+.focus button{flex-shrink:0}
 .page button.local{width:100%;justify-content:space-between;padding:18rpx 25rpx;min-height:96rpx;border-radius:15rpx;background:#102d4c;color:#fff;font-weight:650}
 .aside{font-weight:500;color:#ffdb84;font-size:25rpx}
 .staff{margin-top:22rpx}
 .page button.staff-row{width:100%;border-bottom:2rpx solid #dbe3df;justify-content:space-between;min-height:90rpx}
+@media(min-width:540px){
+  .match{margin-top:14px;border-radius:14px}
+  .header{padding:16px 18px}
+  .identity{gap:14px}
+  .crest{width:56px;height:56px;flex-shrink:0}
+  .header .headline{font-size:26px;margin-top:2px}
+  .formation{font-size:15px;white-space:nowrap}
+  .score{font-size:30px;letter-spacing:1px}
+  .focus{margin-top:10px;padding:0 14px;font-size:17px;border-radius:8px}
+  .page button.local{padding:12px 18px;min-height:62px;border-radius:10px}
+  .aside{font-size:16px}
+  .staff{margin-top:14px}
+  .page button.staff-row{min-height:60px}
+}

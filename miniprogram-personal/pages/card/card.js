@@ -5,13 +5,17 @@ Page({
   onLoad(options){
     this.trail=[]
     this.bad=new Set()
-    const app=getApp()
-    const raw=app && app.globalData && Array.isArray(app.globalData.browseList)?app.globalData.browseList:[]
+    const app=getApp().globalData
+    const id=options && options.id
+    const target=book.find(id)
+    const local=app.browseTarget===id && Array.isArray(app.browseList)
+    const raw=local?app.browseList:target?book.browse(target.group,'','home').map(p=>p.id):[]
+    app.browseTarget=''
+    app.browseList=[]
     const list=[]
     for(const item of raw){
       if(book.find(item) && !list.includes(item))list.push(item)
     }
-    const id=options && options.id
     this.browse=id && list.length>1 && list.includes(id)?list:[]
     this.show(id,options && options.side)
   },
@@ -22,7 +26,7 @@ Page({
     const slide=player?player.slide:0
     const idx=player && this.browse?this.browse.indexOf(player.id):-1
     const hasBrowse=idx>=0 && this.browse.length>1
-    this.setData({player,slide,large:'',hasPrevious:this.trail.length>0,hasBrowse,
+    this.setData({player,slide,position:book.position(id),large:'',hasPrevious:this.trail.length>0,hasBrowse,
       posText:hasBrowse?(idx+1)+' / '+this.browse.length:'',
       failed:!!(player && player.sides[slide] && player.sides[slide].failed)})
     book.top()
@@ -39,17 +43,19 @@ Page({
   },
   jump(e){
     const id=book.data(e).id
-    if(!book.find(id))return
     const {player,slide}=this.data
+    if(!player || !player.related.some(p=>p.id===id))return
     this.trail.push({id:player.id,side:player.sides[slide].side})
     if(this.trail.length>20)this.trail.shift()
-    this.show(id,'home')
+    this.show(id,player.sides[slide].side)
   },
   previous(){
     const p=this.trail.pop()
     if(p)this.show(p.id,p.side)
   },
   flip(e){
+    // A programmatic reset on a recycled swiper must not undo a new selection.
+    if(e.detail && e.detail.source==='')return
     const i=Number(e.detail && e.detail.current!=null?e.detail.current:book.data(e).index)
     const {player,large}=this.data
     if(player && player.sides[i]){
@@ -60,7 +66,7 @@ Page({
   imgError(e){
     const {src}=book.data(e)
     const {player,slide}=this.data
-    if(!src || !player)return
+    if(!src || !player || !player.sides.some(s=>s.src===src))return
     if(!this.bad)this.bad=new Set()
     this.bad.add(src)
     const sides=player.sides.map(s=>s.src===src?{...s,failed:true}:s)
@@ -80,6 +86,14 @@ Page({
     if(player && player.sides[slide] && !player.sides[slide].failed)this.setData({large:player.sides[slide].src})
   },
   close(){this.setData({large:''})},
+  locate(){
+    const p=this.data.player
+    if(!p || !book.position(p.id))return
+    const app=getApp().globalData
+    app.team=p.group
+    app.focusId=p.id
+    wx.switchTab({url:'/pages/home/home'})
+  },
   album(){wx.switchTab({url:'/pages/album/album'})},
   onShareAppMessage(){
     const {player,slide}=this.data

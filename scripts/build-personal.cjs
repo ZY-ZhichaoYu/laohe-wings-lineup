@@ -17,6 +17,11 @@ const cardPattern=/^\/generated\/cards\/[a-f0-9]{16}\.jpg$/;
 const pages=['home','album','memory','card','draft'].map(p=>'pages/'+p+'/'+p);
 
 function buildFiles(){
+  // The card URLs are resolved in JS. An IDE can display them in the simulator
+  // even when unused-resource filtering would omit them from a phone package.
+  assert(packOptions && Array.isArray(packOptions.include) && packOptions.include.some(entry=>
+    entry.type==='folder' && entry.value==='generated/cards') && !(packOptions.ignore||[]).length,
+    'The offline album must explicitly package generated/cards without exclusions');
   const files=new Map();
   const put=(name,data)=>files.set(name,Buffer.from(data));
   const pictures=new Set();
@@ -61,6 +66,17 @@ function buildFiles(){
     catalog.teams.push(team);
   }
   const {slots}=require('../cloudfunctions/publishLineup/club-formations');
+  const people=catalog.teams.flatMap(t=>[...t.starters,...t.bench,...t.staff]).concat(catalog.memory,catalog.special);
+  assert(new Set(people.map(p=>p.id)).size===people.length,'Two records have the same share target');
+  for(const p of people){
+    if(p.num!=='')assert(['home','away'].every(side=>p.sides.some(s=>s.side===side)),
+      'Missing home or away card for '+p.id);
+  }
+  for(const t of catalog.teams){
+    const play=slots[t.formation];
+    assert(play && play.length===t.starters.length && t.starters.every((p,i)=>play.some(s=>s[0]===i && s[2])),
+      'Missing original formation position for '+t.id);
+  }
   put('generated/catalog.js',js(catalog));
   put('generated/slots.js',js(slots));
   for(const file of pictures){
