@@ -2,23 +2,40 @@
   <view class="filters">
     <view class="search">
       <view class="glass"></view>
-      <input type="text" value="{{term}}" placeholder="姓名、背号或两者一起搜" placeholder-class="muted" aria-label="查找球员" maxlength="24" bindinput="search" confirm-type="search"/>
+      <input type="text" value="{{term}}" placeholder="姓名、首字母、背号或位置" placeholder-class="muted" aria-label="按姓名、拼音、背号或位置查找" maxlength="24" bindinput="search" bindconfirm="confirm" confirm-type="search"/>
       <button class="link" wx:if="{{term}}" bindtap="clear">清空</button>
     </view>
     <view class="group">
       <button wx:for="{{groups}}" wx:key="id" bindtap="group" class="{{group===item.id?'active':''}}" data-id="{{item.id}}">{{item.label}}</button>
     </view>
     <view class="pair sub">
-      <button wx:if="{{failures}}" class="link" bindtap="retry">重试 {{failures}} 张图片</button>
-      <text wx:else class="muted">{{cards.length}} 张球员卡</text>
+      <view class="view-mode">
+        <text class="muted">{{cards.length}} {{list?'条':'张'}}</text>
+        <button class="link view-link" bindtap="toggleList" aria-label="{{list?'切到球员卡视图':'切到分队名单视图'}}">{{list?'看卡片':'看名单'}}</button>
+      </view>
       <view class="kits">
         <button bindtap="side" data-side="home" class="{{side==='home'?'red':''}}">主场红</button>
         <button bindtap="side" data-side="away" class="{{side==='away'?'blue':''}}">客场蓝</button>
       </view>
     </view>
+    <button wx:if="{{failures}}" class="link retry" bindtap="retry">有 {{failures}} 张图片未显示，点此重试</button>
   </view>
-  <view class="tiles" wx:if="{{cards.length}}">
-    <button wx:for="{{cards}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="tile">
+  <view class="records" wx:if="{{list && cards.length}}">
+    <view wx:for="{{cards}}" wx:key="id" class="row">
+      <button class="profile" bindtap="open" data-id="{{item.id}}" aria-label="{{item.caption}} {{item.badge}} {{item.name}} 查看球员卡">
+        <image wx:if="{{!item.failed}}" class="thumb" src="{{item.src}}" mode="aspectFit" lazy-load binderror="imgError" data-src="{{item.src}}"/>
+        <view wx:else class="thumb fallback">{{item.num!==''?item.num:'·'}}</view>
+        <view class="profile-name">
+          <view class="row-name"><text wx:if="{{item.num!==''}}" class="no">{{item.num}}</text>{{item.name}}<text wx:if="{{item.captain}}" class="captain">C</text></view>
+          <text class="muted">{{item.caption}}</text>
+        </view>
+      </button>
+      <button wx:if="{{item.place}}" class="go" bindtap="locate" data-id="{{item.id}}" aria-label="在{{item.caption}}定位{{item.name}}，{{item.place}}">{{item.place}}　›</button>
+      <text wx:else class="muted status">{{item.role}}</text>
+    </view>
+  </view>
+  <view class="tiles" wx:elif="{{cards.length}}">
+    <button wx:for="{{cards}}" wx:key="id" bindtap="open" data-id="{{item.id}}" class="tile" aria-label="{{item.caption}} {{item.badge}} {{item.name}} {{item.title}}">
       <view class="photo {{item.side}}">
         <image wx:if="{{!item.failed}}" src="{{item.src}}" mode="aspectFit" lazy-load binderror="imgError" data-src="{{item.src}}"/>
         <view wx:else class="photo-fallback"><text class="fb-no">{{item.num!==''?item.num:'·'}}</text><text class="fb-name">{{item.name}}</text></view>
@@ -30,9 +47,9 @@
   </view>
   <view wx:else class="empty">
     <view class="title">{{elsewhere?'当前分组没有匹配的球员':'没找到这条记录'}}</view>
-    <button wx:if="{{elsewhere}}" class="primary" bindtap="allResults">查看其他分组的 {{elsewhere}} 张卡</button>
-    <view wx:else class="muted">试试姓名、背号，或输入「5 号 俞智超」。</view>
+    <button wx:if="{{elsewhere}}" class="primary" bindtap="allResults">查看其他分组的 {{elsewhere}} {{list?'条记录':'张卡'}}</button>
+    <view wx:else class="muted">试试「5 号 俞智超」「YZC」或「门将」。</view>
     <button class="soft" bindtap="clear">清空搜索</button>
   </view>
-  <view class="muted end" wx:if="{{cards.length}}">相同的卡只展示一次。点开球员卡，可以翻看同名或同号记录。</view>
+  <view class="muted end" wx:if="{{cards.length}}">{{list?'按收录的名单分别列出，点位置可在阵容中找到这名队员。':'相同的卡只展示一次。切到名单，可按球队查看不同位置。'}}</view>
 </view>

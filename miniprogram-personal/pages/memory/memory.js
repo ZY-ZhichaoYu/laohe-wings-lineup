@@ -9,7 +9,7 @@ const buildSpecial=bad=>book.special.map(p=>{
   return bad && bad.has(item.src)?{...item,failed:true}:item
 })
 Page({
-  data:{entries:buildEntries(),special:buildSpecial()},
+  data:{entries:buildEntries(),special:buildSpecial(),failures:0},
   onLoad(){this.bad=new Set()},
   open(e){
     const {id,side,group}=book.data(e)
@@ -18,11 +18,15 @@ Page({
   },
   imgError(e){
     const {src}=book.data(e)
-    if(!src)return
+    if(!src || !this.data.entries.concat(this.data.special).some(c=>c.src===src))return
     if(!this.bad)this.bad=new Set()
     if(this.bad.has(src))return
     this.bad.add(src)
-    this.setData({entries:buildEntries(this.bad),special:buildSpecial(this.bad)})
+    this.setData({entries:buildEntries(this.bad),special:buildSpecial(this.bad),failures:this.bad.size})
+  },
+  retry(){
+    this.bad=new Set()
+    this.setData({entries:buildEntries(),special:buildSpecial(),failures:0})
   },
   onShareAppMessage(){return {title:'老和山足球 · 球队往事',path:'/pages/memory/memory',imageUrl:'/generated/crest.jpg'}},
   onShareTimeline(){return {title:'老和山足球 · 球队往事',query:'',imageUrl:'/generated/crest.jpg'}}

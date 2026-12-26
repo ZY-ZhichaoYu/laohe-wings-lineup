@@ -1,19 +1,35 @@
 @import "../../pitch.wxss";
 .match{margin-top:20rpx;border-radius:21rpx;overflow:hidden;background:#102d4c}
 .match .pitch{border-radius:0}
-.header{padding:24rpx 26rpx;color:white}
+.header{padding:20rpx 26rpx;color:white;background:linear-gradient(110deg,#102d4c 45%,#174667)}
 .identity{display:flex;align-items:center;gap:20rpx}
 .crest{width:84rpx;height:84rpx;border-radius:50%;background:#fff}
 .header .headline{font-size:38rpx;margin-top:4rpx}
 .formation{text-align:right;font-size:22rpx;color:#d7e1e5}
 .score{font-size:45rpx;font-weight:800;line-height:1.14;color:#ffd267;letter-spacing:1rpx}
-.foot{padding:0 5rpx}
+.foot{padding:12rpx 0}
+.foot .link{font-size:25rpx;white-space:nowrap;padding:0 4rpx}
+.mode{display:flex;background:#e4e9e7;border-radius:14rpx;padding:4rpx;gap:2rpx}
+.mode button{font-size:25rpx;min-height:72rpx;padding:0 20rpx;color:#395268;border-radius:11rpx;white-space:nowrap}
+.mode .chosen{color:#fff;background:#102d4c}
+.mode .blue{background:#134f8c}
+.mode .red{background:#9b322e}
 .focus{margin-top:14rpx;padding:0 18rpx;background:#fff0c8;color:#102d4c;font-size:26rpx;font-weight:600;border-radius:12rpx}
 .focus button{flex-shrink:0}
-.page button.local{width:100%;justify-content:space-between;padding:18rpx 25rpx;min-height:96rpx;border-radius:15rpx;background:#102d4c;color:#fff;font-weight:650}
+.page button.local{width:100%;justify-content:space-between;padding:16rpx 25rpx;min-height:90rpx;border-radius:15rpx;background:#102d4c;color:#fff;font-weight:650}
 .aside{font-weight:500;color:#ffdb84;font-size:25rpx}
 .staff{margin-top:22rpx}
 .page button.staff-row{width:100%;border-bottom:2rpx solid #dbe3df;justify-content:space-between;min-height:90rpx}
+@media(max-width:359px){
+  .mode button{min-height:80rpx;padding:0 16rpx}
+}
+@media(max-height:620px) and (max-width:539px){
+  .match{margin-top:12rpx}
+  .header{padding:14rpx 24rpx}
+  .header .headline{font-size:34rpx;margin-top:0}
+  .crest{width:76rpx;height:76rpx}
+  .foot{padding:8rpx 0}
+}
 @media(min-width:540px){
   .match{margin-top:14px;border-radius:14px}
   .header{padding:16px 18px}
@@ -22,6 +38,10 @@
   .header .headline{font-size:26px;margin-top:2px}
   .formation{font-size:15px;white-space:nowrap}
   .score{font-size:30px;letter-spacing:1px}
+  .foot{padding:10px 0}
+  .foot .link{font-size:17px;padding:0 6px}
+  .mode{gap:2px;padding:3px;border-radius:10px}
+  .mode button{font-size:16px;min-height:46px;padding:0 15px;border-radius:8px}
   .focus{margin-top:10px;padding:0 14px;font-size:17px;border-radius:8px}
   .page button.local{padding:12px 18px;min-height:62px;border-radius:10px}
   .aside{font-size:16px}

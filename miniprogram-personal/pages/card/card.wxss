@@ -8,7 +8,10 @@
 .switch{margin-top:16rpx}
 .pager{margin:12rpx 0 8rpx}
 .pager button{min-width:172rpx}
-.page .locate{width:100%;justify-content:space-between;margin-top:18rpx;padding:14rpx 22rpx;border-radius:14rpx;color:#0a513f;background:#dfede5;font-size:26rpx;min-height:88rpx}
+.actions{margin-top:16rpx;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14rpx}
+.page .locate{flex-direction:column;align-items:flex-start;padding:12rpx 22rpx;gap:3rpx;border-radius:14rpx;color:#0a513f;background:#dfede5;font-size:26rpx;min-height:96rpx;text-align:left}
+.locate-note{font-size:22rpx;font-weight:500}
+.page .pick{white-space:nowrap}
 .note{margin-top:16rpx;background:#fff;border-left:7rpx solid #d49b25;padding:18rpx 22rpx;color:#28445b}
 .page .entry{width:100%;justify-content:space-between;min-height:94rpx;border-bottom:2rpx solid #d6dfda}
 .full{width:100%;height:100%}
@@ -18,9 +21,20 @@
 .overlay-hint{font-size:22rpx;color:#b8cddb}
 .overlay-bar{position:absolute;left:24rpx;right:24rpx;bottom:calc(20rpx + env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12rpx}
 .overlay-sides{display:flex;gap:8rpx;flex-wrap:wrap}
-.overlay-pill{background:rgba(255,255,255,.16);color:#fff;padding:12rpx 20rpx;border-radius:14rpx;font-size:24rpx;min-height:70rpx}
+.overlay-pill{background:rgba(255,255,255,.16);color:#fff;padding:12rpx 13rpx;border-radius:14rpx;font-size:24rpx;min-height:78rpx;white-space:nowrap}
 .overlay-pill.on{background:#ffd267;color:#102d4c;font-weight:750}
-.close{margin-left:auto;background:white;color:#102d4c;padding:14rpx 26rpx;border-radius:16rpx;font-size:26rpx;min-height:70rpx;flex-shrink:0}
+.close{margin-left:auto;background:white;color:#102d4c;padding:12rpx 18rpx;border-radius:16rpx;font-size:25rpx;min-height:78rpx;flex-shrink:0}
+@media(max-width:359px){
+  .tabs button{font-size:24rpx}
+  .page .locate{padding:12rpx 16rpx}
+  .meta .headline{font-size:38rpx}
+  .meta .soft{flex-shrink:0;font-size:25rpx}
+}
+@media(max-height:620px) and (max-width:539px){
+  .viewer{height:43vh;min-height:400rpx}
+  .pager{margin:8rpx 0}
+  .actions{margin-top:8rpx}
+}
 @media(min-width:540px){
   .meta{margin-bottom:14px}
   .cap-badge{margin-left:6px;padding:2px 8px;border-radius:5px;font-size:14px}
@@ -30,7 +44,9 @@
   .switch{margin-top:10px}
   .pager{margin:9px 0 5px}
   .pager button{min-width:120px}
-  .page .locate{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:17px;min-height:56px}
+  .actions{margin-top:12px;gap:10px}
+  .page .locate{padding:8px 14px;border-radius:10px;font-size:17px;min-height:60px;gap:2px}
+  .locate-note{font-size:14px}
   .note{margin-top:12px;padding:12px 15px;border-left-width:5px}
   .page .entry{min-height:60px;border-bottom-width:1px}
   .overlay-title{font-size:20px}

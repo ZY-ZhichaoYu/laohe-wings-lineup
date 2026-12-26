@@ -10,13 +10,17 @@
       </view></view>
       <view class="formation"><view class="score">{{field.label}}</view><text>名单 {{field.count}} 人</text></view>
     </view>
-    <template is="pitch" data="{{field,selected}}"/>
+    <template is="pitch" data="{{field,selected,faces,mode}}"/>
   </view>
   <view class="pair focus" wx:if="{{focus}}">
     <text>{{focus}}</text><button class="link" bindtap="clearFocus">取消定位</button>
   </view>
   <view class="pair foot">
-    <text class="muted">点球衣看资料</text>
+    <view class="mode">
+      <button class="{{mode==='kit'?'chosen':''}}" bindtap="display" data-mode="kit" aria-label="球衣和背号">球衣</button>
+      <button class="{{mode==='home'?'chosen red':''}}" bindtap="display" data-mode="home" aria-label="主场红球员照">主场红</button>
+      <button class="{{mode==='away'?'chosen blue':''}}" bindtap="display" data-mode="away" aria-label="客场蓝球员照">客场蓝</button>
+    </view>
     <button class="link" bindtap="album">本队球员册　›</button>
   </view>
   <button class="local" bindtap="draft">
@@ -29,5 +33,5 @@
       <text class="muted">{{item.role}}</text><text>{{item.name}}　›</text>
     </button>
   </view>
-  <view class="muted end">按球队资料整理，展示的是收录时的名单。试排只保存在本机。</view>
+  <view class="muted end">点队员看球员卡。这里展示收录时的名单，试排只保存在本机。</view>
 </view>

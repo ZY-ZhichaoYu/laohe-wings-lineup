@@ -1,4 +1,4 @@
-.pitch{position:relative;background:repeating-linear-gradient(to bottom,#135a4c 0%,#135a4c 10%,#166552 10%,#166552 20%);border-radius:16rpx;overflow:hidden;padding:18rpx 14rpx;color:#fff;isolation:isolate}
+.pitch{position:relative;background:#135a4c;background-image:radial-gradient(ellipse at center,rgba(89,183,125,.22),rgba(0,28,25,.16)),repeating-linear-gradient(to bottom,#135a4c 0%,#135a4c 10%,#166552 10%,#166552 20%);border-radius:16rpx;overflow:hidden;padding:18rpx 14rpx;color:#fff;isolation:isolate}
 .markings{position:absolute;top:18rpx;right:18rpx;bottom:18rpx;left:18rpx;inset:18rpx;border:2rpx solid rgba(250,255,232,.54);pointer-events:none}
 .halfway,.circle,.box{position:absolute;border:2rpx solid rgba(250,255,232,.5)}
 .halfway{top:50%;left:0;right:0;border-width:2rpx 0 0}
@@ -6,6 +6,10 @@
 .box{left:28%;width:44%;height:16%}
 .box.top{top:0;border-top:0}
 .box.bottom{bottom:0;border-bottom:0}
+.goal-area{position:absolute;width:50%;left:25%;height:40%;border:2rpx solid rgba(250,255,232,.5)}
+.top .goal-area{top:0;border-top:0}
+.bottom .goal-area{bottom:0;border-bottom:0}
+.circle::before{content:"";position:absolute;left:50%;top:50%;width:5%;height:5%;background:rgba(250,255,232,.72);border-radius:50%;transform:translate(-50%,-50%)}
 .pitch-row{position:relative;display:flex;justify-content:space-around;align-items:center;height:140rpx}
 .pitch.tall .pitch-row{height:122rpx}
 .pitch .slot{background:transparent;color:white;flex-direction:column;font-weight:600;min-height:116rpx;flex:1;max-width:30%;padding:0}
@@ -16,6 +20,17 @@
 .jersey::before{left:-12rpx;transform:rotate(18deg)}
 .jersey::after{right:-12rpx;transform:rotate(-18deg)}
 .jersey.keeper{background:#ffcf63}
+.collar{position:absolute;left:32%;top:0;width:36%;height:11%;background:#123749;border-radius:0 0 50% 50%}
+.head{position:relative;width:86rpx;height:86rpx;margin-bottom:4rpx}
+.portrait{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;border-radius:50%;background:#102d4c;border:3rpx solid #f6f6f0;box-shadow:0 3rpx 8rpx rgba(1,26,26,.35)}
+.portrait image{position:absolute;width:181%;height:241%;left:-40.5%;top:-14%;display:block}
+.head .badge{position:absolute;left:-15rpx;top:0;background:#133e68;border:2rpx solid #fff;color:#fff;min-width:36rpx;height:34rpx;padding:0 6rpx;line-height:30rpx;border-radius:14rpx;font-size:22rpx;font-weight:800;letter-spacing:0;text-align:center}
+.head.home .badge{background:#952723}
+.head.keeper .portrait{border-color:#ffd267}
+.head.keeper .badge{color:#102d4c;background:#ffd267;border-color:#ffd267}
+.head .armband{right:-10rpx;top:0}
+.highlight .portrait{box-shadow:0 0 0 5rpx #ffcf63}
+.tall .head{width:76rpx;height:76rpx;margin-bottom:2rpx}
 .armband{position:absolute;top:-10rpx;right:-14rpx;width:30rpx;height:30rpx;line-height:30rpx;text-align:center;border-radius:50%;background:#ffd267;color:#102d4c;font-size:19rpx;font-weight:900;box-shadow:0 2rpx 4rpx rgba(1,26,26,.28);letter-spacing:0}
 .highlight .jersey{box-shadow:0 0 0 6rpx #ffcf63}
 .highlight .slot-name,.reserves .highlight{background:#ffcf63;color:#102d4c}
@@ -26,12 +41,20 @@
 .reserve-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cap-tag{margin-left:auto;padding:2rpx 8rpx;border-radius:6rpx;background:#ffd267;color:#102d4c;font-size:19rpx;font-weight:800;flex-shrink:0}
 @media(max-width:359px){.slot-name{font-size:26rpx}.reserve{min-height:94rpx}}
+@media(max-height:620px) and (max-width:539px){
+  .pitch-row{height:126rpx}
+  .pitch.tall .pitch-row{height:114rpx}
+  .head{width:76rpx;height:76rpx}
+  .tall .head{width:70rpx;height:70rpx}
+  .pitch .slot{min-height:108rpx}
+}
 @media(min-width:540px){
   .pitch{padding:12px 10px;border-radius:12px}
   .markings{top:12px;right:12px;bottom:12px;left:12px;inset:12px;border-width:1px}
   .circle{width:106px;height:106px;border-width:1px}
   .halfway{border-top-width:1px}
   .box{border-width:1px}
+  .goal-area{border-width:1px}
   .pitch-row{height:104px}
   .pitch.tall .pitch-row{height:90px}
   .pitch .slot{min-height:86px}
@@ -40,6 +63,12 @@
   .jersey::before,.jersey::after{top:2px;width:13px;height:20px;border-radius:3px}
   .jersey::before{left:-8px}
   .jersey::after{right:-8px}
+  .head{width:64px;height:64px;margin-bottom:4px}
+  .tall .head{width:56px;height:56px;margin-bottom:2px}
+  .portrait{border-width:2px;box-shadow:0 2px 5px rgba(1,26,26,.3)}
+  .head .badge{left:-10px;height:23px;min-width:24px;line-height:21px;font-size:15px;padding:0 4px;border-width:1px;border-radius:10px}
+  .head .armband{right:-7px}
+  .highlight .portrait{box-shadow:0 0 0 4px #ffd267}
   .armband{top:-6px;right:-10px;width:20px;height:20px;line-height:20px;font-size:13px}
   .highlight .jersey{box-shadow:0 0 0 4px #ffcf63}
   .reserve-heading{margin:18px 0 10px}

@@ -7,7 +7,7 @@
       <button class="soft" wx:if="{{hasPrevious}}" bindtap="previous">返回上一张</button>
       <button class="soft" wx:else bindtap="album">球员册</button>
     </view>
-    <swiper class="viewer" current="{{slide}}" duration="220" bindchange="flip">
+    <swiper class="viewer" current="{{slide}}" data-id="{{player.id}}" duration="220" bindchange="flip">
       <swiper-item wx:for="{{player.sides}}" wx:key="src">
         <view wx:if="{{!item.failed}}" class="photo {{item.side}}" bindtap="zoom" aria-label="放大{{item.title}}"><image mode="aspectFit" src="{{item.src}}" binderror="imgError" data-src="{{item.src}}"/></view>
         <view wx:else class="photo {{item.side}} card-fallback">
@@ -20,18 +20,21 @@
     <view class="tabs switch" wx:if="{{player.sides.length>1}}">
       <button wx:for="{{player.sides}}" wx:key="src" data-index="{{index}}" bindtap="flip" class="{{index===slide?'current':''}}">{{item.title}}</button>
     </view>
-    <view class="pair foot">
-      <text class="muted">{{failed?'图片暂未显示':player.jersey?'背号卡':'点照片放大'}} · {{slide+1}} / {{player.sides.length}}</text>
-      <button open-type="share" class="link">转发这份资料　›</button>
-    </view>
     <view class="pair pager" wx:if="{{hasBrowse}}">
       <button class="soft" bindtap="step" data-dir="prev">‹ 上一位</button>
       <text class="muted">{{posText}}</text>
       <button class="soft" bindtap="step" data-dir="next">下一位 ›</button>
     </view>
-    <button class="locate" wx:if="{{position}}" bindtap="locate">
-      <text>{{position.label}}</text><text>在阵容中查看　›</text>
-    </button>
+    <view class="actions" wx:if="{{position}}">
+      <button class="locate" bindtap="locate" aria-label="在{{player.caption}}查看{{player.name}}的{{position.label}}位置">
+        <text>{{position.label}}</text><text class="locate-note">在阵容中查看　›</text>
+      </button>
+      <button class="primary pick" bindtap="pick" aria-label="选中{{player.name}}进行本机试排">选他试排　›</button>
+    </view>
+    <view class="pair foot">
+      <text class="muted">{{failed?'图片暂未显示':player.jersey?'背号卡':'点照片放大'}} · {{slide+1}} / {{player.sides.length}}</text>
+      <button open-type="share" class="link">转发这份资料　›</button>
+    </view>
     <view wx:if="{{player.note}}" class="note">{{player.note}}</view>
     <block wx:if="{{player.related.length}}">
       <view class="section-name">同名或同号记录</view>

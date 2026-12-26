@@ -1,3 +1,4 @@
+<page-meta page-style="{{details || expanded?'overflow:hidden':''}}"/>
 <import src="../../pitch.wxml"/>
 <view class="page draft {{choices.length?'picking':''}}">
   <view class="pair"><text class="headline">{{name}}</text><text class="stamp">{{comparing?'原阵对照 · 只读':'仅本机'}}</text></view>
@@ -8,24 +9,34 @@
     <button wx:for="{{options}}" wx:key="value" bindtap="formation" data-value="{{item.value}}" class="{{item.value===field.formation?'current':''}}">{{item.label}}</button>
   </view>
   <view class="pair instructions">
-    <text class="muted">{{comparing?'正在查看收录时的首发和替补':selected?'点另一人换位，再点本人取消':'点球衣换人，或点两件球衣换位'}}</text>
+    <button wx:if="{{changed && !selected && !comparing}}" class="link summary" bindtap="toggleDetails" aria-label="查看调整清单 {{changes.label}}">{{changes.label}}　›</button>
+    <text wx:else class="muted">{{comparing?'正在查看收录时的首发和替补':selected?'点另一人换位，再点本人取消':'点球衣换人，或点两件球衣换位'}}</text>
     <button wx:if="{{changed && !selected}}" class="link" bindtap="compare">{{comparing?'回到试排':'对照原阵'}}</button>
   </view>
   <template is="pitch" data="{{field,selected}}"/>
   <template is="bench" data="{{field,selected}}"/>
   <view class="muted end">试排不改变原始名单。每支球队可在这台设备保存一份。</view>
-  <view class="dock">
+  <view wx:if="{{expanded}}" class="shade" bindtap="toggleChoices"></view>
+  <view class="dock {{expanded?'expanded':''}}">
     <view wx:if="{{comparing}}" class="pair">
       <text class="label">原阵 · {{field.label}}</text><button class="primary" bindtap="compare">回到试排</button>
     </view>
     <view wx:elif="{{selected}}">
       <view class="pair">
-        <view><view class="label">{{selectedDesc}}</view>
-          <view class="small">{{onPitch?'左右滑动选替补，也可点场上球衣换位':'左右滑动，选择要换下的首发'}}</view>
+        <view class="selection"><view class="label">{{selectedDesc}}</view>
+          <view class="small">{{expanded?(onPitch?'点一位替补上场':'点一位首发下场'):(onPitch?'滑动选替补，或点球衣换位':'滑动选择要换下的首发')}}</view>
         </view>
+        <button class="link expand" bindtap="toggleChoices">{{expanded?'收起':'全部 '+choices.length+' 人'}}</button>
         <button class="soft cancel" bindtap="cancel">取消</button>
       </view>
-      <scroll-view wx:if="{{choices.length}}" scroll-x class="quick" aria-label="{{onPitch?'可换上场的替补':'可换下场的首发'}}">
+      <scroll-view wx:if="{{expanded}}" class="options" scroll-y>
+        <view class="reserves">
+          <button wx:for="{{choices}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-from="{{selected}}" class="reserve" aria-label="{{onPitch?'换上':'换下'}}{{item.num}}号{{item.name}}">
+            <text class="no">{{item.num}}</text><text class="reserve-name">{{item.name}}</text>
+          </button>
+        </view>
+      </scroll-view>
+      <scroll-view wx:elif="{{choices.length}}" scroll-x class="quick" aria-label="{{onPitch?'可换上场的替补':'可换下场的首发'}}">
         <button wx:for="{{choices}}" wx:key="id" bindtap="open" data-id="{{item.id}}" data-from="{{selected}}" class="choice" aria-label="{{onPitch?'换上':'换下'}}{{item.num}}号{{item.name}}">
           <text class="no">{{item.num}}</text>{{item.name}}
         </button>
@@ -41,4 +52,26 @@
       </view>
     </view>
   </view>
+  <block wx:if="{{details && changes}}">
+    <view class="shade top-shade" bindtap="toggleDetails"></view>
+    <view class="changes">
+      <view class="pair">
+        <text class="title">调整清单</text>
+        <button class="soft" bindtap="toggleDetails">关闭</button>
+      </view>
+      <view class="pair scheme">
+        <view><text class="small">原阵</text><text class="digits">{{changes.from}}</text></view>
+        <text class="small">{{changes.from===changes.to?'阵型不变':'换阵'}}</text>
+        <view><text class="small">试排</text><text class="digits">{{changes.to}}</text></view>
+      </view>
+      <scroll-view class="changes-scroll" scroll-y>
+        <view wx:for="{{changes.rows}}" wx:key="id" class="movement">
+          <text class="flag {{item.kind}}">{{item.label}}</text>
+          <view class="movement-name"><text class="no">{{item.num}}</text>{{item.name}}</view>
+          <text class="transition">{{item.from}} → {{item.to}}</text>
+        </view>
+        <view wx:if="{{changes.benchChanged}}" class="muted order-note">替补席的排列顺序有调整。</view>
+      </scroll-view>
+    </view>
+  </block>
 </view>

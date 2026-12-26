@@ -9,9 +9,11 @@ Page({
     const id=options && options.id
     const target=book.find(id)
     const local=app.browseTarget===id && Array.isArray(app.browseList)
+    this.kit=(local?app.browseSide:options && options.side)==='away'?'away':'home'
     const raw=local?app.browseList:target?book.browse(target.group,'','home').map(p=>p.id):[]
     app.browseTarget=''
     app.browseList=[]
+    app.browseSide=''
     const list=[]
     for(const item of raw){
       if(book.find(item) && !list.includes(item))list.push(item)
@@ -32,34 +34,37 @@ Page({
     book.top()
   },
   step(e){
-    const {player,slide}=this.data
+    const {player}=this.data
     if(!player || !this.browse || this.browse.length<2)return
     const idx=this.browse.indexOf(player.id)
     if(idx<0)return
     const dir=book.data(e).dir==='prev'?-1:1
     const nextId=this.browse[(idx+dir+this.browse.length)%this.browse.length]
-    const currentSide=player.sides[slide]?player.sides[slide].side:'home'
-    this.show(nextId,currentSide)
+    // A staff card or archive photograph has no home/away variant.
+    // Return to the chosen kit when the next footballer has two cards.
+    this.show(nextId,this.kit)
   },
   jump(e){
     const id=book.data(e).id
     const {player,slide}=this.data
     if(!player || !player.related.some(p=>p.id===id))return
-    this.trail.push({id:player.id,side:player.sides[slide].side})
+    this.trail.push({id:player.id,side:player.sides[slide].side,kit:this.kit})
     if(this.trail.length>20)this.trail.shift()
-    this.show(id,player.sides[slide].side)
+    this.show(id,this.kit)
   },
   previous(){
     const p=this.trail.pop()
-    if(p)this.show(p.id,p.side)
+    if(p){this.kit=p.kit;this.show(p.id,p.side)}
   },
   flip(e){
     // A programmatic reset on a recycled swiper must not undo a new selection.
     if(e.detail && e.detail.source==='')return
     const i=Number(e.detail && e.detail.current!=null?e.detail.current:book.data(e).index)
     const {player,large}=this.data
-    if(player && player.sides[i]){
+    const source=e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id
+    if(player && (!source || player.id===source) && player.sides[i]){
       const next=player.sides[i]
+      if(next.side==='home'||next.side==='away')this.kit=next.side
       this.setData({slide:i,failed:!!next.failed,large:large && !next.failed?next.src:''})
     }
   },
@@ -88,11 +93,10 @@ Page({
   close(){this.setData({large:''})},
   locate(){
     const p=this.data.player
-    if(!p || !book.position(p.id))return
-    const app=getApp().globalData
-    app.team=p.group
-    app.focusId=p.id
-    wx.switchTab({url:'/pages/home/home'})
+    if(p)book.locate(p.id)
+  },
+  pick(){
+    if(this.data.player)book.selectForDraft(this.data.player.id)
   },
   album(){wx.switchTab({url:'/pages/album/album'})},
   onShareAppMessage(){

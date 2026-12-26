@@ -4,7 +4,8 @@ const slots=require('./generated/slots')
 const team=id=>teams.find(t=>t.id===id) || teams[0]
 const order=t=>t.starters.concat(t.bench)
 const players=teams.reduce((a,t)=>a.concat(order(t),t.staff),[]).concat(memory,special)
-const find=id=>players.find(p=>p.id===id)
+const byId=new Map(players.map(p=>[p.id,p]))
+const find=id=>byId.get(id)
 const groups=teams.map(t=>({id:t.id,label:t.title}))
 const categories=[{id:'all',label:'全部'}].concat(groups,[{id:'past',label:'往事'}])
 const numText=p=>p.num===''?p.role:p.num+' 号'
@@ -21,6 +22,20 @@ function position(id){
   if(index<0)return t.bench.includes(p)?{bench:true,label:'替补席'}:null
   const role=slots[t.formation].find(s=>s[0]===index)[2]
   return {bench:false,label:'首发 · '+role}
+}
+function locate(id){
+  const p=find(id)
+  if(!p || !position(id))return
+  const app=getApp().globalData
+  app.team=p.group
+  app.focusId=id
+  wx.switchTab({url:'/pages/home/home'})
+}
+// Only a fixed roster entry goes into the local navigation path. The draft
+// itself is always read from this device, never from the incoming link.
+function selectForDraft(id){
+  const p=find(id)
+  if(p && position(id))wx.navigateTo({url:'/pages/draft/draft?team='+p.group+'&pick='+p.id})
 }
 const shortGroup={'wings-8':'之翼','zhiyin-8':'只因','legacy-11':'十一人制',memory:'往事',special:'纪念卡'}
 // Fold repeated artwork in the album, without merging people, seasons, or
@@ -46,16 +61,62 @@ const picture=(id,side)=>{
     related:players.filter(q=>q!==p && (q.name===p.name || q.num!=='' && q.num===p.num && q.group!==p.group))
       .sort((a,b)=>Number(b.name===p.name)-Number(a.name===p.name)).map(tag)}
 }
+// Local aliases only. Keep the printed names and share URLs untouched.
+const roman={
+  张天乐:'zhang tian le',邓翔宇:'deng xiang yu',汪昌强:'wang chang qiang',张子冲:'zhang zi chong',
+  黄于翀:'huang yu chong',徐多:'xu duo',宋健:'song jian',黄焜宇:'huang kun yu',蒋天鸿:'jiang tian hong',
+  田子玉:'tian zi yu',范小睿:'fan xiao rui',徐潇:'xu xiao',张启行:'zhang qi xing',徐粟一:'xu su yi',
+  黎兆荣:'li zhao rong',许俊秋:'xu jun qiu',李炳灿:'li bing can',王开来:'wang kai lai',张文杰:'zhang wen jie',
+  赖飞扬:'lai fei yang',李骁:'li xiao',俞智超:'yu zhi chao',程志伟:'cheng zhi wei',吴优:'wu you',
+  徐正昊:'xu zheng hao',沈熙洲:'shen xi zhou',徐文浩:'xu wen hao',刘方年:'liu fang nian',孙一凡:'sun yi fan',
+  梁之恒:'liang zhi heng',郑又畅:'zheng you chang',王宇畅:'wang yu chang',张宏飞:'zhang hong fei',
+  徐乾洲:'xu qian zhou',孟红历:'meng hong li',金世纪:'jin shi ji',陈炫:'chen xuan',樊世洲:'fan shi zhou',
+  钱诚浩:'qian cheng hao',万江源:'wan jiang yuan',徐戈:'xu ge',张帆:'zhang fan',许艺:'xu yi',
+  王泊乔:'wang bo qiao',田治华:'tian zhi hua',张柔和:'zhang rou he'
+}
+const variants={张天乐:'zhang tian yue',张启行:'zhang qi hang',王泊乔:'wang po qiao'}
+const simplified={
+  張:'张',樂:'乐',鄧:'邓',強:'强',黃:'黄',沖:'冲',衝:'冲',蔣:'蒋',鴻:'鸿',範:'范',瀟:'潇',啟:'启',啓:'启',
+  榮:'荣',許:'许',燦:'灿',開:'开',來:'来',傑:'杰',賴:'赖',飛:'飞',揚:'扬',驍:'骁',誌:'志',偉:'伟',吳:'吴',
+  優:'优',瀋:'沈',劉:'刘',孫:'孙',恆:'恒',鄭:'郑',暢:'畅',紅:'红',歷:'历',曆:'历',紀:'纪',陳:'陈',錢:'钱',
+  誠:'诚',萬:'万',華:'华',藝:'艺',喬:'乔',號:'号',後:'后',門:'门',將:'将',鋒:'锋',衛:'卫',場:'场',
+  隊:'队',補:'补',練:'练',領:'领',長:'长',發:'发',邊:'边',員:'员',畢:'毕',業:'业',簡:'简'
+}
+function normalize(term){
+  return String(term||'').replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))
+    .replace(/[\u3400-\u9fff]/g,c=>simplified[c]||c).replace(/[\s#号＃·.。'’\-]/g,'').toLowerCase()
+}
+// Index individual editions before folding identical artwork. A player may
+// start in one team, be on the bench in another and appear again in the archive.
+const index=players.map(p=>{
+  const place=position(p.id)
+  const words=[p.role||'',place?place.label:'',p.captain?'队长':'']
+  if(place && !place.bench){
+    const slot=place.label
+    if(slot.includes('门将'))words.push('守门员','gk')
+    if(/中卫|边卫|翼卫/.test(slot))words.push('后卫')
+    if(/前卫|后腰|前腰/.test(slot))words.push('中场')
+    if(/中锋|边锋/.test(slot))words.push('前锋')
+  }
+  const names=[roman[p.name],variants[p.name]].filter(Boolean).map(s=>{
+    const parts=s.split(' ')
+    return {spelling:parts.join(''),initials:parts.map(v=>v[0]).join('')}
+  })
+  return {p,words,names,place}
+}).sort((a,b)=>(a.p.num===''?999:a.p.num)-(b.p.num===''?999:b.p.num))
 function browse(group,term,side){
-  const q=String(term||'').trim().replace(/[\s#号＃]/g,'').replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296)).toLowerCase()
+  const q=normalize(term)
   // Let people paste either “5号 俞智超” or “俞智超 5”. Numeric parts
   // must match the full jersey number, so “5” never includes “55”.
   const number=q.match(/^\d+|\d+$/)
   const name=number?q.slice(0,number.index)+q.slice(number.index+number[0].length):q
-  const matches=p=>(!number || p.num!=='' && p.num===Number(number[0])) && p.name.toLowerCase().includes(name)
-  return players.filter(p=>matches(p) && (group==='all'||p.group===group ||
-    (group==='past'&&['memory','special'].includes(p.group))))
-    .sort((a,b)=>(a.num===''?999:a.num)-(b.num===''?999:b.num)).map(p=>cover(p,side))
+  return index.filter(({p,words,names})=>{
+    if(group!=='all' && p.group!==group && !(group==='past' && (p.group==='memory'||p.group==='special')))return false
+    if(number && (p.num==='' || p.num!==Number(number[0])))return false
+    if(!name || p.name.includes(name) || words.some(w=>w.includes(name)))return true
+    return names.some(n=>n.initials===name || n.spelling.startsWith(name) ||
+      (name.length>=3 && n.spelling.includes(name)))
+  }).map(({p,place})=>({...cover(p,side),place:place?place.label:''}))
 }
 function formationText(v){return String(v).replace(/^8-/,'').split('').join('-')}
 function options(t){
@@ -84,6 +145,45 @@ function pitch(t,state){
   const rows=label.split('-').map(Number).reverse().concat(1).map((n,i)=>({id:i,people:sorted.splice(0,n)}))
   return {label,rows,bench:ids.slice(t.starters.length).map(id=>tag(find(id))),count:ids.length,formation}
 }
+// Compare the actual positions on the two pitches, not the order of the
+// user's taps. The formation table can put a slot in a different column.
+function placements(t,state){
+  const sheet=pitch(t,state)
+  const places=new Map()
+  for(const row of sheet.rows){
+    for(const person of row.people){
+      const same=row.people.filter(p=>p.role===person.role)
+      const suffix=same.length===1?'':same.indexOf(person)===0?'（左）':'（右）'
+      places.set(person.id,person.role+suffix)
+    }
+  }
+  return places
+}
+function changes(t,state){
+  const base=initial(t),work=restore(t,state)
+  const before=placements(t,base),after=placements(t,work)
+  const incoming=[],outgoing=[],moved=[]
+  function record(id,kind,label){
+    const p=find(id)
+    return {id,num:p.num,name:p.name,kind,label,from:before.get(id)||'替补席',to:after.get(id)||'替补席'}
+  }
+  for(const [id,role] of after){
+    if(!before.has(id))incoming.push(record(id,'in','换上'))
+    else if(before.get(id)!==role)moved.push(record(id,'move','换位'))
+  }
+  for(const id of before.keys())if(!after.has(id))outgoing.push(record(id,'out','换下'))
+  // Substitutions alone do not count as rearranging remaining substitutes.
+  const stayed=ids=>ids.filter(id=>!before.has(id) && !after.has(id))
+  const oldBench=stayed(base.ids)
+  const benchChanged=stayed(work.ids).some((id,i)=>id!==oldBench[i])
+  const from=formationText(base.formation),to=formationText(work.formation)
+  const parts=[]
+  if(incoming.length)parts.push('换上 '+incoming.length+' 人')
+  if(moved.length)parts.push('换位 '+moved.length+' 人')
+  if(!parts.length && from!==to)parts.push('阵型有变化')
+  if(!parts.length && benchChanged)parts.push('替补顺序有变化')
+  return {from,to,benchChanged,rows:incoming.concat(outgoing,moved),label:parts.join(' · ')}
+}
 const storage=id=>'album.v1.'+team(id).id
 function saved(t){
   try{return restore(t,wx.getStorageSync(storage(t.id)))}catch(e){return initial(t)}
@@ -97,6 +197,7 @@ function open(id,side,list){
     if(app && app.globalData){
       app.globalData.browseList=Array.isArray(list)?list.slice():[]
       app.globalData.browseTarget=id
+      app.globalData.browseSide=side==='away'?'away':'home'
     }
   }
   wx.navigateTo({url:cardPath(p,side)})
@@ -115,5 +216,5 @@ function timelineCard(id,side){
 const data=e=>e.currentTarget.dataset
 const toast=title=>wx.showToast({title,icon:'none'})
 const top=()=>wx.pageScrollTo({scrollTop:0,duration:0})
-module.exports={team,groups,categories,players,memory,special,find,caption,tag,cover,position,picture,browse,albumCards,formationText,options,
-  initial,equal,restore,swap,pitch,storage,saved,open,shareCard,timelineCard,data,toast,top}
+module.exports={team,groups,categories,players,memory,special,find,caption,tag,cover,position,locate,selectForDraft,picture,browse,albumCards,formationText,options,
+  initial,equal,restore,swap,pitch,changes,storage,saved,open,shareCard,timelineCard,data,toast,top}

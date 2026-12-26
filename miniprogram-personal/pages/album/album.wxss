@@ -9,6 +9,21 @@
 .group button.active{color:#0b604d;border-color:#0b604d;font-weight:800}
 .sub{padding:12rpx 0 16rpx}
 .sub .link{min-height:74rpx}
+.view-mode{display:flex;align-items:center;gap:16rpx}
+.view-mode .muted{font-variant-numeric:tabular-nums;white-space:nowrap}
+.view-mode .view-link{color:#0b5c49;min-height:72rpx;padding:6rpx 17rpx;background:#e2ece5;border-radius:10rpx;white-space:nowrap}
+.filters .retry{width:100%;color:#8a382c;background:#f8e8dc;border-radius:10rpx;margin-bottom:12rpx}
+.records{border-top:2rpx solid #d7e0dc}
+.row{display:flex;align-items:center;justify-content:space-between;border-bottom:2rpx solid #d7e0dc;gap:8rpx}
+.profile{display:flex;flex:1;min-width:0;justify-content:flex-start;text-align:left;gap:18rpx;padding:14rpx 0}
+.thumb{display:block;width:72rpx;height:94rpx;flex-shrink:0;border-radius:8rpx;background:#e0e9e6}
+.fallback{display:flex;align-items:center;justify-content:center}
+.profile-name{min-width:0}
+.row-name{display:flex;align-items:center;font-size:30rpx;margin-bottom:5rpx;font-weight:700;white-space:nowrap}
+.row-name .no{font-size:30rpx;font-variant-numeric:tabular-nums}
+.captain{font-size:20rpx;font-weight:800;line-height:1.25;padding:0 7rpx;background:#ffd267;border-radius:6rpx;margin-left:8rpx}
+.row .go{font-size:25rpx;color:#0b5c49;min-width:120rpx;min-height:88rpx;justify-content:flex-end;text-align:right;padding:0 4rpx;white-space:nowrap}
+.status{padding-right:10rpx}
 .kits{display:flex;background:white;border-radius:10rpx;padding:4rpx}
 .kits button{min-height:66rpx;padding:8rpx 22rpx;border-radius:8rpx;color:#435d70;font-size:25rpx}
 .kits .red{background:#9b322e;color:white}
@@ -26,6 +41,11 @@
 .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:359px){.group button{font-size:26rpx}.kits button{min-height:80rpx}}
 @media(max-height:440px){.filters{position:relative}}
+@media(max-width:359px){
+  .view-mode{gap:12rpx}
+  .view-mode .view-link{min-height:80rpx}
+  .row .go{min-height:98rpx}
+}
 @media(min-width:540px){
   .page.album{padding-top:0}
   .filters{padding-top:14px}
@@ -37,6 +57,15 @@
   .group button{font-size:17px;min-height:56px;padding:3px 5px 0;border-bottom-width:3px}
   .sub{padding:8px 0 12px}
   .sub .link{min-height:46px}
+  .view-mode{gap:12px}
+  .view-mode .view-link{padding:6px 12px;min-height:46px;border-radius:7px}
+  .filters .retry{border-radius:8px;margin-bottom:8px}
+  .records,.row{border-width:1px}
+  .profile{gap:14px;padding:10px 0}
+  .thumb{width:50px;height:66px;border-radius:6px}
+  .row-name,.row-name .no{font-size:20px;margin-bottom:2px}
+  .captain{font-size:14px;margin-left:6px;padding:0 5px;border-radius:4px}
+  .row .go{font-size:17px;min-height:58px;min-width:78px;padding:0 4px}
   .kits{padding:3px;border-radius:8px}
   .kits button{min-height:44px;padding:6px 16px;border-radius:6px;font-size:16px}
   .tiles{gap:17px 12px}

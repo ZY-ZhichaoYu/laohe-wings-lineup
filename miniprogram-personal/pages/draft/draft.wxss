@@ -10,11 +10,34 @@
 .dock-buttons .primary{flex:1}
 .label{font-weight:600;font-size:27rpx}
 .notice{font-size:25rpx;font-weight:600;color:#0c5b47;text-align:center;padding:0 0 12rpx}
-.cancel{flex-shrink:0}
+.selection{flex:1;min-width:0}
+.cancel,.expand{flex-shrink:0}
+.dock .cancel{padding:12rpx 20rpx}
+.dock .expand{padding:0 8rpx;font-size:25rpx}
+.instructions .summary{color:#0a5e47}
+.shade{position:fixed;z-index:3;top:0;bottom:0;left:0;right:0;background:rgba(6,23,36,.48)}
+.shade.top-shade{z-index:5}
+.expanded,.changes{border-radius:26rpx 26rpx 0 0}
+.options{display:block;margin-top:20rpx;max-height:50vh}
+.options .reserves{padding-bottom:10rpx}
+.changes{position:fixed;bottom:0;left:0;right:0;margin:auto;z-index:6;background:#fff;max-width:600px;padding:28rpx 26rpx calc(30rpx + env(safe-area-inset-bottom))}
+.changes-scroll{display:block;max-height:54vh}
+.scheme{padding:19rpx 24rpx;border-radius:16rpx;background:#102d4c;color:white;margin:18rpx 0 6rpx}
+.scheme view{display:flex;align-items:center;gap:14rpx}
+.scheme .small{color:#d8e6eb}
+.digits{color:#ffd267;font-size:32rpx;font-weight:800;font-variant-numeric:tabular-nums}
+.movement{display:flex;align-items:center;gap:18rpx;padding:22rpx 0;border-bottom:2rpx solid #e4e9e7}
+.movement-name{font-size:28rpx;font-weight:650;white-space:nowrap}
+.transition{flex:1;text-align:right;font-size:24rpx;color:#38536a}
+.flag{background:#e4edf7;color:#183f69;font-size:22rpx;padding:5rpx 12rpx;border-radius:8rpx;font-weight:650}
+.flag.in{background:#ddede4;color:#0b5c49}
+.flag.out{background:#f9e6db;color:#813b21}
+.order-note{padding:18rpx 0 4rpx}
 .quick{display:block;white-space:nowrap;margin-top:14rpx;width:100%}
 .page .quick .choice{display:inline-flex;padding:0 20rpx;min-height:84rpx;font-size:27rpx;margin-right:12rpx;border:2rpx solid #bbd5cc;border-radius:12rpx;background:#eef7f1;color:#113e35}
 .quick .choice .no{color:#0b604d}
 @media(max-width:359px){.dock-buttons button{padding:12rpx 14rpx;min-height:94rpx}}
+@media(max-height:460px){.options{max-height:42vh}.changes-scroll{max-height:38vh}.changes{padding-top:10rpx}.scheme{padding:8rpx 14rpx;margin:8rpx 0}}
 @media(min-width:540px){
   .page.draft{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
   .page.draft.picking{padding-bottom:calc(166px + env(safe-area-inset-bottom))}
@@ -24,6 +47,20 @@
   .dock-buttons{gap:8px}
   .dock-buttons button{padding:8px 16px}
   .label{font-size:18px}
+  .dock .cancel{padding:8px 14px}
+  .dock .expand{padding:0 6px;font-size:17px}
+  .expanded,.changes{border-radius:18px 18px 0 0}
+  .options{margin-top:14px}
+  .options .reserves{padding-bottom:7px}
+  .changes{max-width:720px;padding:16px 22px calc(20px + env(safe-area-inset-bottom))}
+  .scheme{padding:12px 18px;border-radius:12px;margin:12px 0 4px}
+  .scheme view{gap:9px}
+  .digits{font-size:22px}
+  .movement{gap:12px;padding:16px 0;border-width:1px}
+  .movement-name{font-size:19px}
+  .transition{font-size:16px}
+  .flag{font-size:15px;padding:4px 9px;border-radius:6px}
+  .order-note{padding:12px 0 4px}
   .notice{font-size:16px;padding-bottom:7px}
   .quick{margin-top:10px}
   .page .quick .choice{padding:0 14px;min-height:54px;font-size:17px;margin-right:8px;border-radius:8px;border-width:1px}

@@ -1,6 +1,7 @@
 .heading{background:#102d4c;color:white;padding:34rpx;border-radius:16rpx;margin-bottom:6rpx}
 .heading .headline{margin:12rpx 0;font-size:48rpx}
 .blurb{font-size:26rpx;color:#dce7ed}
+.page .retry{width:100%;color:#8a382c;background:#f8e8dc;border-radius:10rpx;margin-top:16rpx}
 .page .story{width:100%;text-align:left;justify-content:flex-start;gap:26rpx;padding:28rpx 0;border-bottom:2rpx solid #d6dfda}
 .old{background:#eee5d8;width:184rpx;height:236rpx;border-radius:9rpx;overflow:hidden;flex-shrink:0}
 .old image{display:block;width:100%;height:100%}
@@ -15,6 +16,7 @@
 .old-card{flex-direction:column;gap:12rpx;font-size:27rpx}
 .old-card image{background:#e2e9f0;width:100%;height:392rpx;border-radius:12rpx}
 @media(min-width:540px){
+  .page .retry{border-radius:8px;margin-top:10px}
   .heading{padding:22px;border-radius:12px}
   .heading .headline{margin:8px 0;font-size:32px}
   .blurb{font-size:17px}
