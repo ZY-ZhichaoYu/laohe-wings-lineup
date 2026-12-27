@@ -34,7 +34,7 @@ test('poster rosters have 15 and 18 distinct memberships with eight screenshot s
   assert.equal(wings.competition.lineupSource, 'user-provided');
   assert.equal(competition.profiles['wings-8'].defaultFormation, '8-322');
   assert.equal(competition.profiles['zhiyin-8'].defaultFormation, '8-331');
-  assert.deepEqual(wings.starters.map(player => player.num), [18, 28, 77, 20, 31, 4, 8, 84]);
+  assert.deepEqual(wings.starters.map(player => player.num), [18, 11, 77, 20, 31, 4, 8, 84]);
   assert.deepEqual(zhiyin.starters.map(player => player.num), [9, 37, 10, 47, 2, 5, 15, 1]);
   assert.deepEqual(wings.starters.map(player => player.pos), ['ST', 'ST', 'CM', 'CM', 'LB', 'CB', 'RB', 'GK']);
   assert.deepEqual(zhiyin.starters.map(player => player.pos), ['ST', 'LM', 'CM', 'RM', 'LB', 'CB', 'RB', 'GK']);
@@ -86,7 +86,7 @@ test('captains, staff and match statistics are isolated per competition', () => 
     assert.equal(data.coach.show, false);
     assert.deepEqual(data.legends, []);
     all(data).forEach(player => {
-      assert.equal(player.status, player.name === '蒋天鸿' ? 'injured' : 'fit');
+      assert.equal(player.status, id === 'wings-8' && [7, 28].includes(player.num) ? 'injured' : 'fit');
       assert.deepEqual(player.stats, { goals: 0, assists: 0, appearances: 0 });
     });
   }
@@ -94,7 +94,15 @@ test('captains, staff and match statistics are isolated per competition', () => 
   assert.equal(build('zhiyin-8').manager.avatarAway, 'assets/cup26/coach.webp');
 });
 
-test('current injury updates cover Jiang Tianhong and coach Chen Xuan without copying old discipline into eight-a-side', () => {
+test('Tian replaces Deng up front and the two Wings absences stay on the bench', () => {
+  const wings = build('wings-8');
+  assert.deepEqual(wings.starters.filter(p => p.pos === 'ST').map(p => p.name), ['张天乐', '田子玉']);
+  assert.ok(wings.starters.every(p => p.status === 'fit'));
+  assert.deepEqual(wings.bench.filter(p => p.status === 'injured').map(p => p.name), ['蒋天鸿', '邓翔宇']);
+  assert.deepEqual(build('legacy-11'), master);
+});
+
+test('historical availability remains separate from eight-a-side', () => {
   const legacy = build('legacy-11');
   assert.equal(all(legacy).find(player => player.name === '蒋天鸿').status, 'injured');
   assert.equal(all(legacy).find(player => player.name === '陈炫').status, 'injured');

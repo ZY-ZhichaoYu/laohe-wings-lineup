@@ -14,9 +14,9 @@
       defaultFormation: '8-322',
       roster: [
         { num: 20, name: '张子冲' }, { num: 4, name: '徐多' },
-        { num: 7, name: '蒋天鸿' }, { num: 8, name: '宋健' },
+        { num: 7, name: '蒋天鸿', status: 'injured' }, { num: 8, name: '宋健' },
         { num: 11, name: '田子玉' }, { num: 14, name: '范小睿' },
-        { num: 18, name: '张天乐' }, { num: 28, name: '邓翔宇' },
+        { num: 18, name: '张天乐' }, { num: 28, name: '邓翔宇', status: 'injured' },
         { num: 31, name: '黄于翀' }, { num: 35, name: '徐潇' },
         { num: 55, name: '张启行' }, { num: 77, name: '汪昌强' },
         { num: 82, name: '徐粟一' }, { num: 84, name: '黄焜宇' },
@@ -81,14 +81,11 @@
     }
   };
 
-  // Defaults supplied by the user in the two lineup screenshots. Later edits
-  // remain local drafts until explicitly published.
+  // These are initial lineups. Do not overwrite an existing draft or published lineup.
   const startingNumbers = {
-    'wings-8': [18, 28, 77, 20, 31, 4, 8, 84],
+    'wings-8': [18, 11, 77, 20, 31, 4, 8, 84],
     'zhiyin-8': [9, 37, 10, 47, 2, 5, 15, 1]
   };
-  // Explicit current updates, separate from historical disciplinary/injury data.
-  const currentStatuses = { '蒋天鸿': 'injured', '陈炫': 'injured' };
   const clone = value => JSON.parse(JSON.stringify(value));
   const cleanName = name => String(name || '').trim().normalize('NFKC');
   const playerId = name => 'player-' + Array.from(cleanName(name), char => char.codePointAt(0).toString(16)).join('-');
@@ -127,7 +124,7 @@
         num: member.num, name: member.name, pos: '', role: '',
         positions: Array.isArray(source.positions) ? [...source.positions] : [],
         avatar: source.avatar || '', avatarHome: source.avatarHome || '', avatarAway: source.avatarAway || '',
-        stats: { goals: 0, assists: 0, appearances: 0 }, status: currentStatuses[member.name] || 'fit',
+        stats: { goals: 0, assists: 0, appearances: 0 }, status: member.status || 'fit',
         captain: member.name === selected.captain
       };
     });

@@ -61,12 +61,12 @@ function session(profileId) {
 test('substitution keeps the outgoing player id and reload restores 15 unique members', () => {
   const first = session('wings-8');
   const outgoingIndex = first.SQUAD_DATA.starters.findIndex(player => player.name === '张天乐');
-  const incomingIndex = first.SQUAD_DATA.bench.findIndex(player => player.name === '田子玉');
+  const incomingIndex = first.SQUAD_DATA.bench.findIndex(player => player.name === '范小睿');
   const outgoingId = first.SQUAD_DATA.starters[outgoingIndex].id;
   const membershipIds = all(first.SQUAD_DATA).map(player => player.id).sort();
 
   first.swapBenchToStarter(incomingIndex, outgoingIndex);
-  assert.equal(first.SQUAD_DATA.starters[outgoingIndex].name, '田子玉');
+  assert.equal(first.SQUAD_DATA.starters[outgoingIndex].name, '范小睿');
   assert.equal(first.SQUAD_DATA.bench[incomingIndex].name, '张天乐');
   assert.equal(first.SQUAD_DATA.bench[incomingIndex].id, outgoingId);
   assert.ok(first.savedJson, 'The real swap handler must invoke persistence');
@@ -76,7 +76,7 @@ test('substitution keeps the outgoing player id and reload restores 15 unique me
   assert.deepEqual([reloaded.SQUAD_DATA.starters.length, reloaded.SQUAD_DATA.bench.length], [8, 7]);
   assert.equal(new Set(all(reloaded.SQUAD_DATA).map(player => player.id)).size, 15);
   assert.deepEqual(copy(all(reloaded.SQUAD_DATA).map(player => player.id).sort()), membershipIds);
-  assert.equal(reloaded.SQUAD_DATA.starters[outgoingIndex].name, '田子玉');
+  assert.equal(reloaded.SQUAD_DATA.starters[outgoingIndex].name, '范小睿');
   assert.equal(reloaded.SQUAD_DATA.starters.some(player => player.name === '张天乐'), false);
 
   // A second refresh must not silently append the seed starting player again.
@@ -144,7 +144,7 @@ test('explicit photo deletion persists for staff and legends while old empty rec
 test('older substitutions with a missing id are repaired before roster de-duplication', () => {
   const first = session('wings-8');
   first.swapBenchToStarter(
-    first.SQUAD_DATA.bench.findIndex(player => player.name === '田子玉'),
+    first.SQUAD_DATA.bench.findIndex(player => player.name === '范小睿'),
     first.SQUAD_DATA.starters.findIndex(player => player.name === '张天乐')
   );
   const snapshot = JSON.parse(first.savedJson);
